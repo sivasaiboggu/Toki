@@ -1,0 +1,5 @@
+x = 1
+repeat 2000000 times
+  x = (x * 31 + 7) % 1000003
+end
+say x

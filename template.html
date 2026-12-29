@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toki · Playground</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f9;color:#1b1924;font:16px system-ui,sans-serif}
+header,nav,.row,.bar,footer,button,.brand{display:flex;align-items:center;gap:12px}
+header{background:white;border-bottom:1px solid #e2e2ec;padding:0 5%;height:76px}
+.brand{font-size:30px;font-weight:850;letter-spacing:-1.8px;gap:8px}
+.logo{width:38px;height:38px}nav{margin-left:auto;gap:20px}
+button,select{font:600 14px system-ui;cursor:pointer;border:none;border-radius:9px;padding:11px 14px;background:transparent;color:inherit;justify-content:center}
+button:hover{background:#85819b24}button:active{transform:scale(.97)}
+select,.outline{border:1px solid #d9d9e4;background:white}
+main{width:min(90%,1350px);margin:38px auto}.row{margin-bottom:22px;flex-wrap:wrap}
+h1{font-size:clamp(30px,3vw,42px);letter-spacing:-1.7px;margin:0 auto 0 0}
+#run{background:#6845ec;color:white;padding:13px 21px;box-shadow:0 3px 6px #6541ea25}
+#run:hover{background:#5736cf}kbd{font:13px system-ui;opacity:.85}
+section{display:grid;grid-template-columns:56% 44%;border-radius:17px;box-shadow:0 10px 28px #20144410;overflow:hidden;border:1px solid #dedee8}
+article{background:#1b1b25;color:#ebe9fd;min-width:0;position:relative}
+aside{background:white;min-width:0;position:relative}
+.bar{font-size:14px;font-weight:600;height:58px;padding:0 21px;border-bottom:1px solid #88879d33}
+.bar button{padding:7px;color:inherit;opacity:.78}.push{margin-left:auto}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.edit,#out{height:clamp(350px,54vh,700px);position:relative;overflow:auto}
+pre,textarea,#nums{font:16px/1.8 'SFMono-Regular',Consolas,'Liberation Mono',monospace;margin:0;tab-size:2}
+textarea,#paint{position:absolute;inset:0;width:100%;height:100%;padding:22px 14px 22px 58px;background:none;border:0;white-space:pre;resize:none;overflow:auto;outline:none}
+textarea{color:transparent;caret-color:white;-webkit-text-fill-color:transparent}
+textarea::selection{background:#9366ff55}#paint{pointer-events:none;overflow:hidden}
+#nums{position:absolute;top:0;bottom:0;left:0;padding:22px 0;text-align:right;width:36px;color:#898899;overflow:hidden;white-space:pre;pointer-events:none}
+#paint b{font-weight:500;color:#bc9cff}#paint i{font-style:normal;color:#92e4bd}#paint em{font-style:normal;color:#ffb27e}#paint span{color:#9695ab}
+#out{padding:22px 25px;white-space:pre-wrap;overflow-wrap:anywhere}
+#out.bad{color:#bc2742}
+footer{font-size:13px;border-top:1px solid #88879d30;padding:0 21px;height:44px;color:#686579}article footer{color:#aaa9c0}
+#state{color:#187750;font-weight:600}#state.bad{color:#bc2742}
+#pet{position:absolute;width:118px;height:98px;right:22px;bottom:58px;pointer-events:none;stroke:none}
+#pet:hover{transform:translateY(-3px)}
+.tip{margin-top:22px;color:#656276;font-size:14px;display:flex;gap:10px;align-items:center}
+.tip strong{color:#6342d4}
+dialog{width:min(92%,540px);padding:26px;border:none;border-radius:16px;color:inherit}
+dialog::backdrop{background:#19162a77}dialog pre{background:#f4f2ff;padding:12px;overflow:auto;font-size:14px}h2{margin:4px 0 18px}
+@media(max-width:760px){header{height:62px;padding:0 4%}nav{gap:2px}nav button{padding:8px}.brand{font-size:25px}.logo{width:32px}main{width:94%;margin:20px auto}h1{font-size:28px;width:100%}.row{gap:10px;margin-bottom:14px}select{flex:1;min-width:0}kbd,.version{display:none}section{display:block}.edit{height:320px}#out{height:190px}.bar{height:48px;padding:0 14px}textarea,#paint{padding-left:42px}#nums{width:27px}#pet{width:75px;height:60px;bottom:50px;right:10px}footer{padding:0 14px}.tip{line-height:1.6}}
+</style>
+<header><div class="brand"><svg class="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#6946ec" stroke="none"/><path d="M9 13H31M20 13V28" stroke="white" stroke-width="6"/><circle cx="29" cy="28" r="3" fill="#c7ff8e" stroke="none"/></svg>Toki</div>
+<nav><button id="guide"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></svg>Guide</button><button id="save" class="outline"><svg viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M3 16V21H21V16"/></svg>Download</button></nav></header>
+<main><div class="row"><h1>Playground</h1><select aria-label="Example programs" id="examples"></select><button id="run"><svg viewBox="0 0 24 24"><path fill="white" d="M6 4L20 12L6 20Z"/></svg>Run code <kbd>Ctrl ↵</kbd></button></div>
+<section><article><div class="bar"><svg style="color:#bc9cff" viewBox="0 0 24 24"><path d="M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21"/></svg>main.toki
+<button id="reset" class="push" aria-label="Reset example" title="Reset example"><svg viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10"/></svg></button>
+<button id="copy" aria-label="Copy code" title="Copy code"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3V15H5"/></svg></button></div>
+<div class="edit"><pre id="paint" aria-hidden="true"></pre><textarea aria-label="Toki program" id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="60000"></textarea><div id="nums" aria-hidden="true"></div></div>
+<footer><span id="pos"></span><span class="push" id="saved"></span></footer></article>
+<aside><div class="bar"><svg viewBox="0 0 24 24"><path d="M4 6L10 12L4 18M12 18H21"/></svg>Output<button class="push" id="clear">Clear</button></div>
+<pre id="out" aria-live="polite"></pre>
+<svg id="pet" viewBox="0 0 40 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e8e5fa" d="M3 28H38V30H3Z"/><path fill="#6845ec" d="M5 28V10H8V4H11V7H14V10H22V7H25V4H28V11H31V23H34V17H37V25H34V28H24V26H12V28Z"/><path fill="#987afa" d="M8 12H28V22H8Z"/><path fill="white" d="M11 14H14V18H11ZM22 14H25V18H22Z"/><path fill="#231e3d" d="M11 15H13V18H11ZM22 15H24V18H22ZM16 19H20V20H16Z"/><path fill="#ff9ec8" d="M8 19H12V20H8ZM24 19H28V20H24Z"/><path fill="#987afa" d="M33 4H35V6H37V8H35V10H33V8H31V6H33Z"/></svg>
+<footer><span id="state" role="status"></span><span class="push" id="time"></span></footer></aside></section>
+<div class="tip"><strong>Try it</strong><span id="hint"></span><span class="push version">Toki v0.1.0</span></div></main>
+<dialog id="help"><form method="dialog"><button style="float:right">Close</button></form><h2>Toki guide</h2>
+Use one instruction per line. Text goes in double quotes. Separate values with commas.
+<pre>name = "Sai"
+say "Hello", name</pre>
+<p>Close every block with <code>end</code>. Indentation helps you read the code.</p>
+<pre>for score in [12, 54, 80]
+  if score >= 50
+    say "Fifty!", score
+  else
+    say score
+  end
+end</pre>
+<p>Use <code>repeat 3 times</code> for a fixed count. Lists start at index 0. Try sum, min, max, len, round, abs, upper and lower.</p>
+<pre>fn double(n)
+  return n * 2
+end
+say double(21)</pre>
+<p>Compare with ==, !=, &lt;, &gt;, &lt;= and &gt;=. Combine conditions with and, or and not. Use # for comments.</p>
+<p>Programs run locally. Each example keeps its own draft in this browser when storage is available. Download saves the current .toki file.</p></dialog>
+<script src="app.js"></script></html>
