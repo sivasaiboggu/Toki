@@ -6,6 +6,20 @@ Write a first program with plain words. Grow it into a script, an app, or an HTT
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
 
+## Motion in one line
+
+    particles
+
+[Open Pulse](https://toki-studio.idealnook65.chatgpt.site/pulse) and drag to rotate. Switch between Sphere, Ring and Wave or pause playback. Try `particles ring ice` or `particles wave coral`. The default is a lime sphere. The longer form `particles sphere | lime` still works. Give particles a page of their own.
+
+Start a regular page with its title. Studio uses it as the page name.
+
+    title Hello
+    animate flip 700 90
+    text Welcome to my page.
+
+The optional numbers set the animation duration (100–3000 ms) and delay between elements (0–400 ms). Try `animate bounce` or `animate sweep`. Reduced motion skips entrances and starts Pulse paused.
+
 ## Build a focus timer
 
 [Open Interval](https://toki-studio.idealnook65.chatgpt.site/interval) · [View source](examples/interval.toki)

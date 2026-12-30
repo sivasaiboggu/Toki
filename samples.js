@@ -1,4 +1,5 @@
 const samples={
+ "Pulse":["particles\n","Select Ring or Wave, or drag to rotate."],
  "Interval":["app Interval\ntimer 25 | 5 | Deep work\n", "Edit the task and press Start."],
  "Motif":["site Motif\ndescription A collection of kinetic sculptures made with Toki.\nsculpt Helix | loop | vermilion | A continuous ribbon of fine discs, turning through its own shadow.\nsculpt Bloom | flower | cobalt | Six lobes open and close as the curve turns around its centre.\nsculpt Fold | knot | jade | One strand crosses itself, folding space into a shifting knot.\n", "Drag to turn a sculpture."],
  "Flux":["site Flux\ndescription Design a flowing line print and save it as a high-resolution PNG.\nweave Afterglow | ember | 72 | 48\n", "Try ocean, citrus or iris."],

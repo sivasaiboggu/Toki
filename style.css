@@ -189,3 +189,21 @@ body.day main{background:#faf9f4;--lime:#247449}
 #display.timing .readout{font-size:min(20cqw,76px)}
 #display.timing .timerGrid{gap:12px}
 #display.timing .transport button{padding:12px}
+#display.pulseField{min-height:0;padding:18px}
+@keyframes tokiScan{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(140%) skewX(-20deg)}}
+@keyframes tokiArrival{from{transform:translateX(-12px);opacity:.12}to{transform:none;opacity:1}}
+@keyframes tokiHello{0%{transform:translateY(-25px) rotate(-18deg);opacity:0}45%{transform:translateY(3px) scale(1.1,.85)}70%{transform:translateY(-4px) rotate(7deg)}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.quiet) .logo svg{animation:tokiHello .77s both}
+ body:not(.quiet) #examples>button{animation:tokiArrival .38s var(--ease) backwards}
+ body:not(.quiet) #examples>button:nth-child(n+2){animation-delay:60ms}
+ body:not(.quiet) #examples>button:nth-child(n+4){animation-delay:115ms}
+ body:not(.quiet) #examples>button:nth-child(n+7){animation-delay:165ms}
+ body:not(.quiet) #run{position:relative;overflow:hidden}
+ body:not(.quiet) #run:hover:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff9,transparent);animation:tokiScan .65s ease-out both}
+ body:not(.quiet) #stage #display{transition:max-width .4s var(--ease)}
+ body:not(.quiet) .option:hover .icon{transform:rotate(-8deg) scale(1.14)}
+ body:not(.quiet) .option .icon{transition:transform .26s var(--ease)}
+}
+
+@media(max-width:1450px){#saved{display:none}}

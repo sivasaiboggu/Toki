@@ -4,6 +4,16 @@ const workerURL=URL.createObjectURL(new Blob([$("engine").textContent],{type:"te
 const mobile=()=>matchMedia("(max-width:740px)").matches
 try{document.body.classList.toggle("quiet",localStorage.getItem("toki:quiet")==="yes")}catch{}
 const motion=()=>!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion:reduce)").matches
+function stopMotion(){
+  view.onmotionchange?.()
+  for(const animation of document.getAnimations())animation.cancel()
+}
+matchMedia("(prefers-reduced-motion:reduce)").addEventListener("change",e=>{if(e.matches)stopMotion()})
+function enterPanel(node,dx,dy,ms){
+ if(!motion()||!node)return
+ node.animate([{opacity:.2,transform:"translate("+dx+"px,"+dy+"px)"},{opacity:1,transform:"none"}],
+   {duration:ms,easing:"cubic-bezier(.15,.82,.22,1)"})
+}
 const sitePhotos=new Map()
 const initial={"main.toki":samples["Pocket pet"][0],"hello.toki":samples["First words"][0]}
 let files=new Map(Object.entries(initial)),current="main.toki",live=true,worker,timer,auto,previous="",tabs=[],runtimeId=0
@@ -47,7 +57,8 @@ function consoleMode(input=false){
 }
 function log(text,error=false){
  const box=$("log")
- element("div",box,text,error?"error":"")
+ const entry=element("div",box,text,error?"error":"")
+ if(box.childElementCount<=3)enterPanel(entry,-10,0,240)
  if(box.childElementCount>60)box.firstChild.remove()
  $("drawer").scrollTop=$("drawer").scrollHeight
 }
@@ -71,7 +82,7 @@ function draw(){
  $("nums").textContent=s.split("\n").map((_,i)=>i+1).join("\n")
  paint.replaceChildren()
  let start=0
- const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
+ const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:particles|animate|app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
  for(const m of s.matchAll(token)){
    const t=m[0]
    paint.append(s.slice(start,m.index))
@@ -87,7 +98,7 @@ function stop(){
 function reveal(){
  if(!motion())return
  view.getAnimations().forEach(a=>a.cancel())
- view.animate([{transform:"translateY(7px) scale(.985)",opacity:.5},{transform:"none",opacity:1}],{duration:280,easing:"cubic-bezier(.2,.8,.3,1)"})
+ view.animate([{transform:"perspective(950px) translateY(16px) rotateX(5deg) scale(.94)",opacity:.28},{transform:"scale(1.008)",opacity:1,offset:.75},{transform:"none",opacity:1}],{duration:490,easing:"cubic-bezier(.2,.8,.3,1)"})
 }
 function terminal(text){
  view.className="terminal";view.textContent=text
@@ -163,7 +174,7 @@ function run(explicit=false){
  function done(engine,ms){
    if(explicit&&motion()){
      $("runPulse").animate([{transform:"scaleX(0)",opacity:1},{transform:"scaleX(1)",opacity:1,offset:.7},{opacity:0}],{duration:550,easing:"ease-out"})
-     view.animate([{opacity:.45,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:230,easing:"ease-out"})
+     $("run").animate([{scale:"1"},{scale:".91",offset:.2},{scale:"1.05",offset:.66},{scale:"1"}],{duration:390})
    }
    stop();status("Ready");$("backend").textContent=engine+" · "+ms.toFixed(1)+" ms"
    if(explicit||previous!==current)reveal()
@@ -234,6 +245,8 @@ function select(name,executeNow=true){
  code.value=files.get(name);code.setSelectionRange(0,0);code.scrollTop=code.scrollLeft=0
  $("input").value=answers.get(name)||""
  storeFiles();renderFiles();draw();consoleMode()
+ enterPanel($("tabs").firstElementChild,-16,0,310)
+ enterPanel(document.querySelector(".editor"),0,8,245)
  if(executeNow&&!unreviewed.has(name))run()
  else{terminal("Review the file, then press Run.");$("log").replaceChildren();status("Ready")}
 }
@@ -256,7 +269,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -294,7 +307,7 @@ function exportMenu(){
  const b=openModal("Export "+current)
  button(b,"Back up project", "code",backupProject)
  button(b,"Save Toki source","code",()=>download(current,code.value))
- if(!/^\s*(app|site|page|website|server)\b/im.test(code.value))button(b,"Save WebAssembly module","code",()=>exportWasm(b))
+ if(!/^\s*(particles|title|app|site|page|website|server)\b/im.test(code.value))button(b,"Save WebAssembly module","code",()=>exportWasm(b))
  if(/^\s*server\b/im.test(code.value)){
    button(b,"Save Cloudflare Worker","terminal",()=>{
      try{download(current+".mjs",workerSource(routes(code.value)),"text/javascript")}
@@ -332,12 +345,12 @@ function insertMenu(){
  const b=openModal("Insert a command")
  const source=code.value,rows=source.split("\n")
  const line=source.slice(0,code.selectionStart).split("\n").length-1
- const webMode=/^\s*(app|site|website|page)\s+/im.test(source)
+ const webMode=/^\s*(app|site|website|page|title|particles)\s+/im.test(source)
  const commands=webMode?
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -393,6 +406,7 @@ function guide(){
 function motionMode(){
  const quiet=document.body.classList.toggle("quiet")
  try{localStorage.setItem("toki:quiet",quiet?"yes":"no")}catch{}
+ if(quiet)stopMotion()
  status(quiet?"Reduced motion":"System motion")
 }
 function commands(){
@@ -507,7 +521,7 @@ function debugMenu(){
 function complete(){
  const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
  const b=openModal("Complete · Ctrl Space")
- const words=/^\s*(app|site|page|website) /m.test(code.value)?["timer 25 | 5 | Deep work","sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["let points be 10","add 5 to points","calculate points","class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ const words=/^\s*(app|site|page|website|title|particles) /m.test(code.value)?["animate flip 700 90","animate bounce","animate sweep","timer 25 | 5 | Deep work","sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["particles","particles ring ice","title Welcome","let points be 10","add 5 to points","calculate points","class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
  for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
    modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
  })
@@ -515,7 +529,7 @@ function complete(){
 }
 function builder(){
  const b=openModal("Page builder")
- if(!/^\s*(app|website|site|page) /m.test(code.value)){
+ if(!/^\s*(app|website|site|page|title|particles) /m.test(code.value)){
    button(b,"Create a page","plus",()=>{modal.close();create("page","app My page\ntitle Welcome");builder()});return
  }
  const rows=code.value.split("\n")
@@ -535,7 +549,7 @@ function builder(){
      ctrl.onclick=()=>{rows.splice(i,1);if(j!==i)rows.splice(j,0,field.value);commit()}
    }
  })
- for(const s of ["timer 25 | 5 | Deep work","sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
+ for(const s of ["animate flip 700 90","animate bounce","animate sweep","timer 25 | 5 | Deep work","sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
    button(b,s,"plus",()=>{rows.push(s);commit()})
 }
 function shell(){

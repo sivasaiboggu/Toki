@@ -3,6 +3,9 @@
 function studio(source,photos=new Map()) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
+  const first=lines[0]?.[0]||""
+  if(/^particles(?:$|\s+(?![=:(]))/i.test(first))lines.unshift(["site Pulse",lines[0][1]])
+  else if(/^title\s+(?![=:(])/i.test(first))lines.unshift(["site "+first.slice(5).trim(),lines[0][1]])
   if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
   for(let i=1;i<lines.length;i++){
     if(/^button /i.test(lines[i-1][0])&&/^(open|show) /i.test(lines[i][0])){
@@ -16,6 +19,7 @@ function studio(source,photos=new Map()) {
     const fail=msg=>{throw Error("Line "+line+" · "+msg)}
     const m=s.match(/^(\S+)(?:\s+(.*))?$/)
     let op=m[1].toLowerCase(),v=(m[2]||"").replace(/^"(.*)"$/,"$1")
+    if(op==="particles"&&!v)v="sphere"
     if(!v)fail("Write something after "+op+".")
     if(["page","site","app"].includes(op)){
       if(names.has(v))fail("Give each page its own name.")
@@ -30,6 +34,13 @@ function studio(source,photos=new Map()) {
     if(op==="go"){op="nav";v=v+" open "+v}
     const part={op,v,line}
     if(op==="description"){page.description=v;continue}
+    if(op==="particles"){
+      part.fields=v.toLowerCase().split(/\s*\|\s*|\s+/)
+      if(part.fields.length===1)part.fields.push("lime")
+      const [shape,tint,...extra]=part.fields
+      if(!["sphere","ring","wave"].includes(shape)||!["lime","ice","coral"].includes(tint)||extra.length)
+        fail("Try particles sphere | lime.")
+    }
     if(op==="timer"){
       const [focus,rest,task,...extra]=part.fields=v.split("|").map(t=>t.trim())
       if(!task||task.length>42||extra.length||![focus,rest].every(t=>/^(?:[1-9]|[1-5][0-9]|60)$/.test(t)))
@@ -63,8 +74,12 @@ function studio(source,photos=new Map()) {
         fail(op==="faq"?"Use faq Question | Answer":"Use "+op+" Label | Heading | Description")
     }
     if(op==="animate"){
-      if(!["rise","fade","slide","zoom","spring","reveal","none"].includes(v))fail("Choose rise, slide, fade, zoom, spring, reveal or none.")
-      page.motion=v;continue
+      const [mode,duration,stagger,...extra]=v.split(/\s+/)
+      if(!["rise","slide","fade","zoom","spring","reveal","flip","sweep","bounce","none"].includes(mode))
+        fail("Choose rise, slide, fade, zoom, spring, reveal, flip, sweep, bounce or none.")
+      if(extra.length||duration&&(!/^\d+$/.test(duration)||+duration<100||+duration>3000)||stagger&&(!/^\d+$/.test(stagger)||+stagger>400))
+        fail("Use 100–3000 ms for duration and 0–400 ms for stagger.")
+      page.motion=mode;page.duration=duration?+duration:undefined;page.stagger=stagger?+stagger:undefined;continue
     }
     if(op==="ask"){
       const field=v.match(/^(.+) as ([a-zA-Z_]\w*)$/)
@@ -95,7 +110,7 @@ function studio(source,photos=new Map()) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["timer","sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["particles","timer","sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -104,6 +119,7 @@ function studio(source,photos=new Map()) {
   }
   for(const p of pages)for(const x of p.parts){
     if(x.op==="sculpt"&&(p.parts.length>3||p.parts.some(a=>a.op!=="sculpt")))throw Error("Use one to three sculptures on a dedicated page.")
+    if(x.op==="particles"&&p.parts.length!==1)throw Error("Use particles on a dedicated page.")
     if(x.op==="timer"&&p.parts.length!==1)throw Error("Use timer on a dedicated page.")
     if(x.op==="weave"&&p.parts.length!==1)throw Error("Line "+x.line+" · Use weave on its own page.")
     if(x.action==="open"&&!names.has(x.arg))throw Error("Line "+x.line+" · Add a page named "+x.arg+".")
@@ -185,6 +201,41 @@ function sprite(canvas,kind){
   rows.forEach((row,i)=>line(row,7,i+9))
 }
 // Project a stack of discs along a closed space curve. Shared by the browser and film renderer.
+// A fixed grid gives each particle a stable identity as the surface changes.
+function particleField(c,time,weights,tint,quality=1,angle=0){
+  const {sin,cos,PI}=Math
+  const [sphere,ring,wave]=weights
+  const yaw=time*.53+angle,cy=cos(yaw),sy=sin(yaw),pitch=.54+.4*sin(time*.61)
+  const cp=cos(pitch),sp=sin(pitch),raw={lime:[181,255,89],ice:[114,226,255],coral:[255,110,82]}[tint]
+  const bins=Array.from({length:32},()=>[])
+  const rows=quality===1?46:30,cols=rows*2
+  for(let i=0;i<rows;i++){
+    const v=(i+.5)/rows,b=v*PI*2
+    for(let j=0;j<cols;j++){
+      const u=j/cols,a=u*PI*2
+      const r=310+35*sin(4*a+time*2+b*2)+14*sin(9*b-time*3)
+      const tr=238+101*cos(b)+28*sin(a*3+time*2)
+      const h=(u-.5)*800,d=(v-.5)*690
+      const x=sphere*r*sin(b/2)*cos(a)+ring*tr*cos(a)+wave*h
+      const y=sphere*r*cos(b/2)+ring*(108*sin(b)+75*cos(a*3+time))+wave*(85*sin(h*.013+time*2+d*.006)+48*cos(d*.017-time))
+      const z=sphere*r*sin(b/2)*sin(a)+ring*tr*sin(a)+wave*d
+      const X=x*cy+z*sy,D=z*cy-x*sy,Y=y*cp-D*sp,Z=y*sp+D*cp
+      const k=1650/(1650-Z),band=Math.min(31,Math.max(0,Math.floor(15+Z/24+3*sin(b*4+time*2))))
+      bins[band].push(X*k,Y*k)
+    }
+  }
+  for(let i=0;i<bins.length;i++){
+    const f=i/31,points=bins[i],size=(1.15+3.5*f*f)*(quality===1?1:1.22)
+    c.fillStyle="rgb("+raw.map(x=>Math.round(x*(.17+.83*f))).join(",")+")"
+    c.beginPath()
+    for(let n=0;n<points.length;n+=2){
+      const x=points[n],y=points[n+1]
+      c.moveTo(x+size,y);c.arc(x,y,size,0,2*PI)
+    }
+    c.fill()
+  }
+}
+
 function sculpture(c,shape,color,t,count=156){
   const tau=2*Math.PI,{cos,sin}=Math
   const colors={
@@ -282,6 +333,67 @@ function render(pages,root,notify=()=>{}){
       if(cls)node.className=cls
       if(text!=null)node.textContent=text
       parent.append(node);return node
+    }
+    root.onmotionchange=null
+    const particles=p.parts.find(x=>x.op==="particles")
+    if(particles){
+      const [shape,tint]=particles.fields
+      root.className="paper pulseField"
+      root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52"})[tint])
+      const top=el("div",root,null,"pulseHead")
+      el("b",top,p.title)
+      const toggle=el("button",top)
+      const canvas=el("canvas",root)
+      canvas.width=canvas.height=1080
+      const ctx=canvas.getContext("2d")
+      const bar=el("div",root,null,"pulseBar")
+      const shapes=["sphere","ring","wave"]
+      const reduce=matchMedia("(prefers-reduced-motion:reduce)")
+      const quiet=()=>reduce.matches||document.body.classList.contains("quiet")
+      let selected=shapes.indexOf(shape),running=!quiet(),time=0,angle=0,drag=null,frame,last=0,progress=1
+      const target=()=>shapes.map((_,i)=>Number(i===selected))
+      let weights=target(),from=weights
+      const buttons=shapes.map((name,i)=>{
+        const b=el("button",bar,name)
+        b.onclick=()=>{
+          if(i===selected)return
+          from=weights;selected=i;progress=quiet()||!running?1:0
+          sync()
+        }
+        return b
+      })
+      function paint(){
+        const u=progress*progress*(3-2*progress)
+        weights=target().map((x,i)=>from[i]+(x-from[i])*u)
+        ctx.setTransform(1,0,0,1,540,540);ctx.clearRect(-540,-540,1080,1080)
+        particleField(ctx,time,weights,tint,canvas.clientWidth<520?0:1,angle)
+      }
+      function tick(now){
+        if(!canvas.isConnected||!running)return
+        if(now-last>=30){
+          const dt=Math.min(75,now-last)/1000
+          last=now;time+=dt;progress=Math.min(1,progress+dt/.82)
+          paint()
+        }
+        frame=requestAnimationFrame(tick)
+      }
+      function sync(){
+        cancelAnimationFrame(frame)
+        buttons.forEach((b,i)=>b.setAttribute("aria-pressed",i===selected))
+        canvas.setAttribute("aria-label",shapes[selected]+" particle field")
+        toggle.textContent=running?"Pause":"Play"
+        paint()
+        if(running){last=performance.now();frame=requestAnimationFrame(tick)}
+      }
+      toggle.onclick=()=>{running=!running;sync()}
+      canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX}
+      canvas.onpointermove=e=>{
+        if(drag===null)return
+        angle+=(e.clientX-drag)*.012;drag=e.clientX;paint()
+      }
+      canvas.onlostpointercapture=()=>{drag=null}
+      root.onmotionchange=()=>{if(quiet()){running=false;progress=1;sync()}}
+      sync();return
     }
     const timer=p.parts.find(x=>x.op==="timer")
     if(timer){
@@ -451,7 +563,7 @@ function render(pages,root,notify=()=>{}){
         root.style.setProperty("--pigment",({vermilion:"#e23310",cobalt:"#324bea",jade:"#008059"})[color])
         tabs.forEach((b,j)=>b.setAttribute("aria-pressed",i===j))
         paint()
-        if(!reduced){
+        if(!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
           for(const part of [canvas,title,desc]){
             part.getAnimations().forEach(a=>a.cancel())
             part.animate([{opacity:0,transform:part===canvas?"scale(.84) rotate(-10deg)":"translateY(18px)"},{opacity:1,transform:"none"}],{duration:600,easing:"cubic-bezier(.18,.78,.18,1)"})
@@ -466,6 +578,7 @@ function render(pages,root,notify=()=>{}){
         time+=(e.clientX-drag)*.014;drag=e.clientX;paint()
       }
       canvas.onlostpointercapture=()=>{drag=null}
+      root.onmotionchange=()=>{running=false;sync()}
       select(0);sync();return
     }
     const weave=p.parts.find(x=>x.op==="weave")
@@ -575,6 +688,7 @@ function render(pages,root,notify=()=>{}){
         }
         ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"
       }
+      root.onmotionchange=()=>{playing=false;sync();cancelAnimationFrame(frame)}
       sync();paint();return
     }
     const fields=new Map()
@@ -601,7 +715,7 @@ function render(pages,root,notify=()=>{}){
         draw(pages.find(a=>a.title===x.arg))
         if(root.tagName==="MAIN")window.scrollTo(0,0)
         else if(root.parentElement)root.parentElement.scrollTop=0
-        if(!matchMedia("(prefers-reduced-motion:reduce)").matches)
+        if(!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion:reduce)").matches)
           root.lastElementChild.animate([{opacity:0,transform:"translateX(10px)"},{opacity:1,transform:"none"}],{duration:215,easing:"ease-out"})
         notify(x.v,x.line);return
       }
@@ -815,9 +929,12 @@ function render(pages,root,notify=()=>{}){
       }
     }
     if(p.motion&&p.motion!=="none"&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!document.body.classList.contains("quiet")){
-      const from={rise:{transform:"translateY(15px)"},slide:{transform:"translateX(-20px)"},zoom:{transform:"scale(.86)"},spring:{transform:"translateY(32px) scale(.92)"},reveal:{clipPath:"inset(0 100% 0 0)"},fade:{}}
-      Array.from(box.children).forEach((child,i)=>child.animate([{opacity:0,...from[p.motion]},{opacity:1,transform:"none",clipPath:"inset(0 -100%)"}],{
-        duration:p.motion==="spring"?750:550,delay:Math.min(i,8)*65,fill:"backwards",
+      const from={rise:{transform:"translateY(18px)"},slide:{transform:"translateX(-25px)"},zoom:{transform:"scale(.8)"},spring:{transform:"translateY(34px) scale(.91)"},reveal:{clipPath:"inset(0 100% 0 0)"},fade:{},flip:{transform:"perspective(700px) rotateX(-70deg) translateY(22px)"},sweep:{transform:"translateX(-35px) skewX(-9deg)",clipPath:"inset(0 100% 0 0)"},bounce:{transform:"translateY(-34px)"}}
+      const frames=[{opacity:0,...from[p.motion]}]
+      if(p.motion==="bounce")frames.push({opacity:1,transform:"translateY(5px)",offset:.55},{transform:"translateY(-4px)",offset:.78})
+      frames.push({opacity:1,transform:"none",...(from[p.motion].clipPath?{clipPath:"inset(0 -100%)"}:{})})
+      Array.from(box.children).forEach((child,i)=>child.animate(frames,{
+        duration:p.duration??(p.motion==="spring"?750:550),delay:Math.min(i,8)*(p.stagger??65),fill:"backwards",
         easing:p.motion==="spring"?"cubic-bezier(.18,1.52,.32,1)":"cubic-bezier(.2,.8,.2,1)"}))
     }
     box.append(message)
@@ -847,6 +964,6 @@ function web(source,css,photos){
     return ["text","section","note","brand","footer"].includes(part.op)?"<p>"+escape(part.v)+"</p>":""
   }).join("")
   const description=(pages[0].description||pages[0].parts.find(x=>x.op==="hero")?.fields[2]||pages[0].title).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")
-  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,sculpture,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,sculpture,particleField,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
 }
-if(typeof module!=="undefined")module.exports={sculpture,studio,web,landscape,sprite}
+if(typeof module!=="undefined")module.exports={particleField,sculpture,studio,web,landscape,sprite}

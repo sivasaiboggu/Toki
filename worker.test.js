@@ -10,6 +10,7 @@ async function test(){
  assert.equal((await (await get("/registry.json")).json()).length,5)
  assert.match(await (await get("/registry/learning@1.0.0.toki")).text(),/fn nearest/)
  assert.match(await (await get("/surface")).text(),/Surface Lab/)
+ assert.match(await (await get("/pulse")).text(),/function particleField/)
  assert.match(await (await get("/flux")).text(),/Afterglow/)
  assert.match(await (await get("/motif")).text(),/Helix/)
  assert.match(await (await get("/interval")).text(),/Deep work/)

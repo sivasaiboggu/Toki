@@ -233,3 +233,13 @@
 .timing .transport{margin:16px 0}
 .paper.timing input{font-size:17px}
 }
+.paper.pulseField{width:100%;border-radius:0;min-height:100svh;background:#0c100f;color:#eef2ef;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(16px,3vw,44px);box-sizing:border-box}
+.pulseField .pulseHead{display:flex;align-items:center;justify-content:space-between;width:100%}
+.pulseField b{letter-spacing:-.07em;font:700 clamp(28px,4cqw,52px) Arial;display:flex;align-items:center;gap:12px}
+.pulseField b:before{content:"";display:block;width:28px;height:28px;border:2px dotted var(--signal);border-radius:50%}
+.pulseField canvas{image-rendering:auto;width:min(100%,70svh);cursor:grab;touch-action:pan-y}
+.pulseField canvas:active{cursor:grabbing}
+.paper.pulseField button{flex:none;min-height:44px;background:none;color:#f7fbf2;box-shadow:none;border:1px solid #424a41;font:500 16px Arial;text-transform:capitalize;padding:9px clamp(12px,2cqw,28px);border-radius:50px;transition:background .25s,color .25s}
+.pulseField .pulseBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.paper.pulseField button[aria-pressed=true]{color:#131713;background:var(--signal)}
+.paper.pulseField button:hover{border-color:var(--signal)}

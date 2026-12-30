@@ -34,3 +34,14 @@ for(const bad of ["0 | 5 | Read","61 | 1 | Read","25 | NaN | Read","25 | 1 | Rea
   assert.throws(()=>studio("app Test\ntimer "+bad))
 }
 assert.match(web(interval,css),/sessionCount/)
+assert.equal(studio("title Hi")[0].title,"Hi")
+assert.equal(studio("title = 2"),null)
+assert.equal(studio("particles = 3"),null)
+assert.deepEqual(studio("particles")[0].parts[0].fields,["sphere","lime"])
+assert.deepEqual(studio("particles ring ice")[0].parts[0].fields,["ring","ice"])
+assert.deepEqual(studio("site Art\nparticles wave | coral")[0].parts[0].fields,["wave","coral"])
+assert.match(web(fs.readFileSync("examples/pulse.toki","utf8"),css),/function particleField/)
+const animated=studio("title Hi\nanimate flip 800 0")[0]
+assert.equal(animated.duration,800)
+assert.equal(animated.stagger,0)
+for(const bad of ["particles box","particles ring red","particles\ntitle Hi","title Hi\nanimate flip 10","title Hi\nanimate bounce 600 401"])assert.throws(()=>studio(bad))
