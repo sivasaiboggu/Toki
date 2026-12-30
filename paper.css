@@ -198,3 +198,38 @@
 .paper.motif .works button{flex-direction:column;gap:3px;font-size:16px;padding:10px 0}
 .motif .works canvas{width:50px}
 }
+.paper.timing{background:#afb9bc;background-image:linear-gradient(125deg,#c9d1d3,#a2adaf);font:16px Arial,sans-serif;color:#242520;color-scheme:light;border-radius:0;text-align:left;display:grid;place-items:center;width:100%;min-height:100svh}
+.timing *{box-sizing:border-box}
+.instrument{width:min(88cqw,1120px);margin:5cqw 0;background:linear-gradient(140deg,#faf9f0,#e0dfd4);border-radius:38px;padding:clamp(22px,4.4cqw,58px);box-shadow:inset 0 3px 3px #fff,inset -2px -3px 4px #aaa99e,0 5px #a3a49b,0 10px 7px #1c292924,0 40px 60px -16px #20353a52}
+.timing .faceplate{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #b1b1a7;padding-bottom:22px;margin-bottom:32px;box-shadow:0 1px #fff9}
+.faceplate b{font:bold 32px Arial;letter-spacing:-1.8px;display:flex;align-items:center;gap:12px}
+.faceplate b:before{content:"";width:28px;height:28px;border-radius:50%;background:conic-gradient(#ff5024 0 42%,#262620 42% 100%);mask:radial-gradient(transparent 30%,black 32%)}
+.faceplate span,.sessionCount{font:14px monospace;color:#53544c}
+.faceplate span{letter-spacing:.1em;text-transform:uppercase}
+.timerGrid{display:grid;grid-template-columns:49% 42%;align-items:center;gap:7%}
+.timerGrid canvas{image-rendering:auto}
+.clockControls{min-width:0}
+.paper.timing button{margin:0;flex:none;font:bold 17px Arial;letter-spacing:-.3px;cursor:pointer;border:0;border-radius:10px;padding:12px;background:#f4f3e9;color:#23251f;box-shadow:inset 0 2px #fff,0 3px 0 #a5a599,0 4px 6px #0002;transition:transform .14s}
+.paper.timing button:active{transform:translateY(2px)}
+.timing .modes{display:flex;background:#cfcec3;box-shadow:inset 0 2px 3px #393a3426,0 1px #fff9;border-radius:12px;padding:4px;width:100%}
+.paper.timing .modes button{width:50%;font-size:15px;min-height:40px}
+.paper.timing .modes button[aria-pressed=false]{background:none;box-shadow:none;color:#57584f}
+.timing .readout{font:bold min(12.9cqw,135px)/1.1 Arial;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.042em;margin:25px 0 10px -.035em}
+.paper.timing input{display:block;background:none;border:none;border-bottom:1px solid #b9b8af;border-radius:0;color:#45463e;font:20px Arial;width:100%;padding:7px 0 13px;margin:0;min-width:0}
+.paper.timing input[hidden]{display:none}
+.timing .transport{display:flex;gap:14px;margin:32px 0 22px}
+.paper.timing .transport button{padding:18px;flex:1}
+.paper.timing .transport button:first-child{background:#272822;color:white;flex:1.5;box-shadow:inset 0 2px #53554b,0 3px 0 #0e0f0c,0 4px 6px #0002}
+.timing .sessionLog{max-height:92px;overflow:auto;font-size:15px;line-height:1.6}
+.timing .sessionLog div{margin-top:6px}
+@container(max-width:800px){
+.timing .instrument{width:min(92cqw,475px);padding:6cqw;border-radius:24px}
+.timing .faceplate{padding-bottom:12px;margin-bottom:14px}
+.faceplate b{font-size:25px;gap:8px}
+.timerGrid{display:flex;flex-direction:column;gap:18px}
+.timerGrid canvas{width:min(66cqw,32svh)}
+.clockControls{width:100%}
+.timing .readout{text-align:center;font-size:min(26cqw,104px);margin:14px 0 0}
+.timing .transport{margin:16px 0}
+.paper.timing input{font-size:17px}
+}

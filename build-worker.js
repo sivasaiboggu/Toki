@@ -3,7 +3,7 @@ const {routes,respond}=require("./server")
 require("./build")
 const page=name=>fs.readFileSync("dist/"+name+".html").toString("base64")
 const api=routes(fs.readFileSync("examples/server.toki","utf8"))
-const showcase=Object.fromEntries(["motif","flux","surface","forma","atlas","folio"].map(name=>{
+const showcase=Object.fromEntries(["interval","motif","flux","surface","forma","atlas","folio"].map(name=>{
   const html=require("./studio").web(fs.readFileSync("examples/"+name+".toki","utf8"),fs.readFileSync("paper.css","utf8"))
   return ["/"+name,Buffer.from(html).toString("base64")]
 }))

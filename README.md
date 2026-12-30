@@ -6,6 +6,17 @@ Write a first program with plain words. Grow it into a script, an app, or an HTT
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
 
+## Build a focus timer
+
+[Open Interval](https://toki-studio.idealnook65.chatgpt.site/interval) · [View source](examples/interval.toki)
+
+```toki
+app Interval
+timer 25 | 5 | Deep work
+```
+
+Choose **Interval** in Studio and edit the task under the digits. The dial shows the remaining time. The session log lasts for the current page. Use **Export → Save website or app as HTML** to run it offline.
+
 ## Build an animated gallery
 
 [Open Motif](https://toki-studio.idealnook65.chatgpt.site/motif) · [Open the example source](examples/motif.toki)

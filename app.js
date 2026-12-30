@@ -256,7 +256,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -337,7 +337,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -507,7 +507,7 @@ function debugMenu(){
 function complete(){
  const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
  const b=openModal("Complete · Ctrl Space")
- const words=/^\s*(app|site|page|website) /m.test(code.value)?["sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["let points be 10","add 5 to points","calculate points","class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ const words=/^\s*(app|site|page|website) /m.test(code.value)?["timer 25 | 5 | Deep work","sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["let points be 10","add 5 to points","calculate points","class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
  for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
    modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
  })
@@ -535,7 +535,7 @@ function builder(){
      ctrl.onclick=()=>{rows.splice(i,1);if(j!==i)rows.splice(j,0,field.value);commit()}
    }
  })
- for(const s of ["sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
+ for(const s of ["timer 25 | 5 | Deep work","sculpt Helix | loop | vermilion | A curve in motion.","animate zoom","animate reveal","animate spring","layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
    button(b,s,"plus",()=>{rows.push(s);commit()})
 }
 function shell(){

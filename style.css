@@ -8,8 +8,8 @@ button:active{transform:scale(.96)}
 :focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
 [hidden]{display:none!important}
 .icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-header,.right,.logo,.crumb,.group,.bar,.bar span,.tabbar,#tabs,#consoleBar,footer,.heading{display:flex;align-items:center}
-header{height:68px;flex:none;padding:0 20px;gap:15px;position:relative;border-bottom:1px solid var(--line);background:#151715}
+body>header,.right,.logo,.crumb,.group,.bar,.bar span,.tabbar,#tabs,#consoleBar,body>footer,.heading{display:flex;align-items:center}
+body>header{height:68px;flex:none;padding:0 20px;gap:15px;position:relative;border-bottom:1px solid var(--line);background:#151715}
 .logo{font-weight:850;letter-spacing:-1.55px;font-size:28px;gap:8px}.logo svg{color:var(--lime);width:33px}
 .crumb{font-size:16px;color:#bbc1b9;gap:15px}.crumb span{color:#5c625c}
 .right{margin-left:auto;gap:12px}
@@ -25,7 +25,7 @@ nav{display:flex;flex-direction:column;overflow:auto;padding:8px 12px 14px;borde
 .group button{padding:6px}
 #open,.spacer,#clear,#insert,#phone,#pos,#close,kbd{margin-left:auto}
 .spacer{flex:1;min-height:24px}
-nav>button,nav div:not(.group)>button,dialog .option{width:100%;justify-content:flex-start;padding:11px;gap:11px;text-align:left;min-height:41px;color:#c3cac2;font-weight:470}
+nav>button,nav div:not(.group)>button,body>dialog .option{width:100%;justify-content:flex-start;padding:11px;gap:11px;text-align:left;min-height:41px;color:#c3cac2;font-weight:470}
 nav button span,#tabs button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 nav div:not(.group)>button.selected{color:var(--lime);background:#293524}
 #files .icon,#tabs .icon{color:var(--lime)}
@@ -68,15 +68,15 @@ input{padding:11px;border:1px solid #555;background:#151714;border-radius:6px;wi
 #display.terminal{background:#1b1e1b;padding:24px;max-width:600px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.7 var(--mono);border:1px solid #3d423d;border-radius:8px}
 .barplot{display:flex;align-items:center;gap:12px;font:14px var(--mono);margin-top:14px}
 .barplot span{background:var(--lime);height:17px;animation:grow .4s var(--ease);transform-origin:left}
-footer{gap:24px;height:32px;flex:none;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding:0 20px}
+body>footer{gap:24px;height:32px;flex:none;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding:0 20px}
 #status{color:var(--lime)}#status.bad{color:#ffa590}
 #mobile,#shade{display:none}
-dialog{width:min(94vw,530px);padding:20px;max-height:85dvh;color:var(--fg);background:#1e211e;border:1px solid #454b43;border-radius:13px;box-shadow:0 20px 80px #0006}
-dialog[open]{animation:enter .2s var(--ease)}dialog::backdrop{background:#050705ab}
+body>dialog{width:min(94vw,530px);padding:20px;max-height:85dvh;color:var(--fg);background:#1e211e;border:1px solid #454b43;border-radius:13px;box-shadow:0 20px 80px #0006}
+body>dialog[open]{animation:enter .2s var(--ease)}body>dialog::backdrop{background:#050705ab}
 h2{font-size:22px;letter-spacing:-.6px;margin:0}.heading{margin-bottom:12px}
-dialog p{line-height:1.65;color:#c9d0c9}dialog .option{border-bottom:1px solid var(--line);color:var(--fg)}
-dialog pre{background:#121412;padding:12px;border-radius:6px;color:var(--lime);white-space:pre-wrap}
-dialog .primary{background:var(--lime);color:#161916;margin-top:14px}
+body>dialog p{line-height:1.65;color:#c9d0c9}body>dialog .option{border-bottom:1px solid var(--line);color:var(--fg)}
+body>dialog pre{background:#121412;padding:12px;border-radius:6px;color:var(--lime);white-space:pre-wrap}
+body>dialog .primary{background:var(--lime);color:#161916;margin-top:14px}
 #body .snippet{font:14px var(--mono);color:#bde989}
 @keyframes enter{from{opacity:0;transform:translateY(8px) scale(.988)}}
 @keyframes grow{from{transform:scaleX(.01)}}
@@ -89,13 +89,13 @@ body.show #shade{display:block;position:fixed;inset:0;background:#0009;z-index:5
 #saved{display:none}.right{gap:5px}#stage{padding:16px}
 }
 @media(max-width:740px){
-header{height:57px;padding:0 10px;gap:6px}.logo{font-size:22px;gap:5px}.logo svg{width:26px}
+body>header{height:57px;padding:0 10px;gap:6px}.logo{font-size:22px;gap:5px}.logo svg{width:26px}
 .crumb,#guide,#export,#run{font-size:0;gap:0}.crumb{display:none}#run{min-width:0;padding:9px 13px;gap:5px;font-size:14px}
 #export,#guide,#toggle{padding:10px}
 #work{display:flex}main,aside{flex:1}aside{display:none}body.view aside{display:flex}body.view main{display:none}
 #mobile{display:flex;flex:none;height:52px;background:#191c19;border-top:1px solid var(--line)}
 #mobile button{width:50%}body:not(.view) #editMode,body.view #viewMode{color:var(--lime)}
-footer{height:27px;padding:0 10px;gap:10px}.version{display:none}
+body>footer{height:27px;padding:0 10px;gap:10px}.version{display:none}
 #code,#paint,#nums{font-size:16px;padding:16px 10px 16px 41px}#nums{width:40px;padding-left:0}
 #drawer{height:115px;padding:10px}
 #tabs button{padding:0 10px;max-width:160px}
@@ -108,8 +108,8 @@ body.full #work{display:flex}body.full main,body.full nav{display:none}body.full
 #format,#tools,#insert{flex:none}
 #insert svg{width:16px}
 .heading{position:sticky;top:-20px;background:#1e211e;z-index:2;padding:10px 0}
-dialog pre{font:15px/1.6 var(--mono)}
-dialog button.snippet{white-space:pre-wrap}
+body>dialog pre{font:15px/1.6 var(--mono)}
+body>dialog button.snippet{white-space:pre-wrap}
 #commands kbd{white-space:nowrap}
 button:focus-visible{outline-offset:-2px}
 #mobile button{min-height:44px}
@@ -117,7 +117,7 @@ body.view #viewMode,body:not(.view) #editMode{box-shadow:inset 0 2px var(--lime)
 body.show nav{z-index:10}
 #log button{min-height:40px}
 @media(max-width:740px){.bar button,.tabbar>button,#consoleBar button{min-height:42px;min-width:40px}#tabs button{max-width:142px}#code,#paint{padding-right:4px}#stage.small #display{max-width:270px}}
-@media(max-height:590px){#drawer{height:85px}.bar,.tabbar{height:43px}header{height:49px}#stage{padding:9px}#display.paper{max-width:380px}}
+@media(max-height:590px){#drawer{height:85px}.bar,.tabbar{height:43px}body>header{height:49px}#stage{padding:9px}#display.paper{max-width:380px}}
 body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;transition:none!important}
 #collapse[aria-expanded=false] svg{transform:rotate(180deg)}
 #collapse svg{transition:transform .18s var(--ease)}
@@ -145,7 +145,7 @@ body.day main{background:#faf9f4;--lime:#247449}
 .day #line{background:#2137040a}.day #consoleBar{background:#202521}
 .day #tabs .selected{background:#343d31}
 @media(max-width:900px){#lab{font-size:0;gap:0}}
-@media(max-width:460px){.right{gap:0}header{padding:0 4px;gap:2px}#lab,#guide,#export,#toggle{padding:7px}}
+@media(max-width:460px){.right{gap:0}body>header{padding:0 4px;gap:2px}#lab,#guide,#export,#toggle{padding:7px}}
 #files summary{cursor:pointer;padding:8px 12px;color:var(--dim);font-size:14px}
 #files details button{padding-left:24px}
 #files details button.selected{color:var(--lime);background:#293524}
@@ -174,7 +174,7 @@ body.day main{background:#faf9f4;--lime:#247449}
 @keyframes tokiLift{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
 @keyframes tokiMark{0%,100%{rotate:0deg}35%{rotate:-12deg;scale:1.13}70%{rotate:9deg}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.quiet) .starter,body:not(.quiet) #work>*,body:not(.quiet) dialog[open] .option{animation:tokiLift .28s var(--ease) backwards}
+ body:not(.quiet) .starter,body:not(.quiet) #work>*,body:not(.quiet)>dialog[open] .option{animation:tokiLift .28s var(--ease) backwards}
  body:not(.quiet) .starter:nth-child(n+3){animation-delay:55ms}
  body:not(.quiet) .starter:nth-child(n+5){animation-delay:110ms}
  body:not(.quiet) .logo:hover svg,body:not(.quiet) .starter:hover .cover{animation:tokiMark .56s var(--ease)}
@@ -182,3 +182,10 @@ body.day main{background:#faf9f4;--lime:#247449}
  body:not(.quiet) .starter:hover{border-color:var(--lime);transform:translateY(-2px)}
  body:not(.quiet) #run:hover{box-shadow:0 3px 22px #bdfa7638}
 }
+
+#display.timing,#display.loom,#display.motif{min-height:0;color-scheme:light}
+#display.timing .instrument{margin:16px auto;padding:20px}
+#display.timing .timerGrid canvas{width:min(53cqw,25vh)}
+#display.timing .readout{font-size:min(20cqw,76px)}
+#display.timing .timerGrid{gap:12px}
+#display.timing .transport button{padding:12px}

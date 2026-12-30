@@ -12,6 +12,7 @@ async function test(){
  assert.match(await (await get("/surface")).text(),/Surface Lab/)
  assert.match(await (await get("/flux")).text(),/Afterglow/)
  assert.match(await (await get("/motif")).text(),/Helix/)
+ assert.match(await (await get("/interval")).text(),/Deep work/)
  for(const [path,name] of [["/","index"],["/docs","docs"]])
    assert.equal(await (await get(path)).text(),fs.readFileSync("dist/"+name+".html","utf8"))
  for(const path of ["/forma","/atlas","/folio"])assert.match(await (await get(path)).text(),/className="paper /)

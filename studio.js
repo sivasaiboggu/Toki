@@ -30,6 +30,11 @@ function studio(source,photos=new Map()) {
     if(op==="go"){op="nav";v=v+" open "+v}
     const part={op,v,line}
     if(op==="description"){page.description=v;continue}
+    if(op==="timer"){
+      const [focus,rest,task,...extra]=part.fields=v.split("|").map(t=>t.trim())
+      if(!task||task.length>42||extra.length||![focus,rest].every(t=>/^(?:[1-9]|[1-5][0-9]|60)$/.test(t)))
+        fail("Try timer 25 | 5 | Deep work. Use 1 to 60 minutes.")
+    }
     if(op==="sculpt"){
       const [title,shape,color,copy,...extra]=part.fields=v.split("|").map(t=>t.trim())
       if(!title||title.length>10||!copy||extra.length||!["loop","flower","knot"].includes(shape)||!["vermilion","cobalt","jade"].includes(color))
@@ -90,7 +95,7 @@ function studio(source,photos=new Map()) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["timer","sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -99,6 +104,7 @@ function studio(source,photos=new Map()) {
   }
   for(const p of pages)for(const x of p.parts){
     if(x.op==="sculpt"&&(p.parts.length>3||p.parts.some(a=>a.op!=="sculpt")))throw Error("Use one to three sculptures on a dedicated page.")
+    if(x.op==="timer"&&p.parts.length!==1)throw Error("Use timer on a dedicated page.")
     if(x.op==="weave"&&p.parts.length!==1)throw Error("Line "+x.line+" · Use weave on its own page.")
     if(x.action==="open"&&!names.has(x.arg))throw Error("Line "+x.line+" · Add a page named "+x.arg+".")
     if(["add","take","reset"].includes(x.action)&&!p.parts.some(y=>y.op==="score"))throw Error("Line "+x.line+" · Add a line like score Points first.")
@@ -276,6 +282,112 @@ function render(pages,root,notify=()=>{}){
       if(cls)node.className=cls
       if(text!=null)node.textContent=text
       parent.append(node);return node
+    }
+    const timer=p.parts.find(x=>x.op==="timer")
+    if(timer){
+      root.className="paper timing"
+      const [focus,rest,task]=timer.fields
+      const panel=el("div",root,null,"instrument")
+      const top=el("div",panel,null,"faceplate")
+      el("b",top,p.title)
+      const state=el("span",top,"Ready")
+      const grid=el("div",panel,null,"timerGrid")
+      const dial=el("canvas",grid)
+      dial.width=dial.height=1040
+      dial.setAttribute("aria-hidden","true")
+      const ctx=dial.getContext("2d")
+      const controls=el("div",grid,null,"clockControls")
+      const modes=el("div",controls,null,"modes")
+      const btn=(parent,name,fn)=>{
+        const b=el("button",parent,name);b.type="button";b.onclick=fn;return b
+      }
+      let mode=0,remaining,deadline=null,frame,session=0,last=-1
+      const tabs=["Focus","Break"].map((name,i)=>btn(modes,name,()=>{if(mode!==i)reset(i)}))
+      const readout=el("div",controls,null,"readout")
+      readout.setAttribute("role","timer")
+      const input=el("input",controls)
+      input.value=task;input.maxLength=42;input.setAttribute("aria-label","Focus task")
+      input.placeholder="What are you working on?"
+      const row=el("div",controls,null,"transport")
+      const start=btn(row,"Start",()=>{
+        if(deadline!==null){
+          update()
+          if(deadline===null)return
+          deadline=null;cancelAnimationFrame(frame)
+          state.textContent="Paused";start.textContent="Resume"
+        }else{
+          if(!remaining)reset(mode)
+          deadline=Date.now()+remaining
+          start.textContent="Pause";state.textContent=mode?"Resting":"Focusing";tick()
+        }
+      })
+      btn(row,"Reset",()=>reset(mode))
+      const summary=el("div",controls,null,"sessionCount")
+      const log=el("div",controls,null,"sessionLog")
+      log.setAttribute("aria-live","polite")
+      function drawDial(seconds){
+        const arc=Math.PI*2
+        ctx.setTransform(1,0,0,1,520,520)
+        ctx.clearRect(-520,-520,1040,1040)
+        function circle(r,fill){
+          ctx.beginPath();ctx.arc(0,0,r,0,arc);ctx.fillStyle=fill;ctx.fill()
+        }
+        const rim=ctx.createLinearGradient(0,-510,0,510)
+        rim.addColorStop(0,"#a8a696");rim.addColorStop(1,"#fffef7")
+        circle(514,rim);circle(507,"#ebe9de")
+        ctx.textAlign="center";ctx.textBaseline="middle"
+        for(let i=0;i<120;i++){
+          const a=i*arc/120
+          ctx.save();ctx.rotate(a)
+          ctx.fillStyle="#24241e"
+          const w=i%10===0?6:i%2===0?3:2
+          ctx.fillRect(-w/2,-408,w,i%10===0?56:i%2===0?30:16)
+          ctx.restore()
+          if(i%10===0){
+            ctx.font="bold 37px Arial"
+            ctx.fillStyle="#24241e"
+            ctx.fillText(String(i/2).padStart(2,"0"),Math.sin(a)*458,-Math.cos(a)*458)
+          }
+        }
+        const angle=seconds/3600*arc
+        ctx.fillStyle=mode?"#19806c":"#ff5024"
+        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,339,-Math.PI/2,angle-Math.PI/2);ctx.closePath();ctx.fill()
+        ctx.save();ctx.rotate(angle)
+        ctx.fillStyle="#22231f";ctx.fillRect(-5,-398,10,488);ctx.restore()
+        circle(65,"#d0cfc2");circle(58,"#22231f");circle(12,"#f9f8ef")
+      }
+      function update(){
+        if(deadline!==null)remaining=Math.max(0,deadline-Date.now())
+        const seconds=Math.ceil(remaining/1000)
+        if(last!==seconds){
+          last=seconds
+          readout.textContent=[Math.floor(seconds/60),seconds%60].map(v=>String(v).padStart(2,"0")).join(":")
+          drawDial(seconds)
+        }
+        if(!remaining&&deadline!==null){
+          deadline=null;state.textContent="Finished";start.textContent="Restart"
+          if(mode===0){
+            session++
+            summary.textContent=session+" focus session"+(session===1?"":"s")+" completed"
+            const entry=el("div",log,(input.value.trim()||"Focus")+" · "+focus+" min")
+            log.prepend(entry)
+          }
+        }
+      }
+      function tick(){
+        if(!panel.isConnected)return
+        update()
+        if(deadline!==null)frame=requestAnimationFrame(tick)
+      }
+      function reset(next){
+        cancelAnimationFrame(frame);deadline=null;last=-1;mode=next
+        remaining=Number(mode?rest:focus)*60000
+        tabs.forEach((b,i)=>b.setAttribute("aria-pressed",mode===i))
+        state.textContent="Ready";start.textContent="Start";input.hidden=!!mode
+        update()
+      }
+      summary.textContent="0 focus sessions completed"
+      reset(0);return
     }
     const works=p.parts.filter(x=>x.op==="sculpt")
     if(works.length){

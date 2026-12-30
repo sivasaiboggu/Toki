@@ -28,3 +28,9 @@ for(const name of ["pocket-pet","my-website","name-game","score-keeper","to-do-l
  execFileSync(process.execPath,["cli.js","check",file])
 }
 console.log("Plain text, page validation and five standalone web example builds passed.")
+const interval=fs.readFileSync("examples/interval.toki","utf8")
+assert.deepEqual(studio(interval)[0].parts[0].fields,["25","5","Deep work"])
+for(const bad of ["0 | 5 | Read","61 | 1 | Read","25 | NaN | Read","25 | 1 | Read\ntitle Next","5 | 10 | "]){
+  assert.throws(()=>studio("app Test\ntimer "+bad))
+}
+assert.match(web(interval,css),/sessionCount/)

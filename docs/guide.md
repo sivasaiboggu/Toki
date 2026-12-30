@@ -557,3 +557,12 @@ Each point has two coordinates. Supply initial centres and one to 100 iterations
     say total
 
 The numeric WebAssembly target accepts a single literal range bound from 0 to 100000. Indices start at 1. Nested loops remain unsupported. Seed accepts repeat 3 times say 42. Type reports propagate a shared result type when a multi-line function ends with an unconditional return and all observed returns agree.
+
+## Focus timer
+
+    app Interval
+    timer 25 | 5 | Deep work
+
+The first two numbers set the focus and break lengths in whole minutes from 1 to 60. The last field names the task and accepts up to 42 characters. Keep timer on its own page. Change the task by editing the text under the digits. Pause and resume preserve elapsed time. Reset and switching modes start a fresh countdown. Completed focus sessions stay in memory until you close, reload or rebuild the preview.
+
+Export the app as HTML to use it offline. The timer checks the clock when you return to a background tab. It does not issue background alarms.
