@@ -22,3 +22,28 @@ for(const name of ["atlas","folio"]){
  assert.ok(all(root).some(n=>n.tag==="h1"||n.tag==="h2"))
 }
 console.log("Collections, recovery and exported site navigation passed in a DOM fixture.")
+assert.equal(run(read("classes")),"Siva true\n(92, 97)\n")
+assert.equal(run('fn first(x: tuple) = x[0]\nsay first(("hello", 2))'),"hello\n")
+assert.throws(()=>run('fn same<T>(a:T,b:T) = a\nsay same(1,"1")'),/Expected number/)
+assert.throws(()=>run(read("classes").replace("bonus(5)","bonus()")),/needs 1/)
+assert.throws(()=>run(read("classes").replace("return marks >= 40","marks = 0")),/read-only/)
+assert.throws(()=>compile(read("classes"),"cpp"),/JavaScript/)
+assert.equal(run('x: dict = {ok:true}\nsay x.ok'),"true\n")
+const appSource=fs.readFileSync("app.js","utf8")
+const restore=new Function(appSource.slice(appSource.indexOf("function readBackup("))+";return readBackup")()
+const backup={version:1,current:"main.toki",files:[["main.toki","say 1"]]}
+assert.equal(restore(backup).get("main.toki"),"say 1")
+assert.throws(()=>restore({...backup,files:[...backup.files,...backup.files]}))
+assert.throws(()=>restore({...backup,files:[...backup.files,["../bad.toki",""]] }))
+const vm=require("node:vm")
+async function debug(){
+ let result
+ const context={postMessage:r=>{result=r},performance,setTimeout}
+ vm.runInNewContext("let onmessage;"+fs.readFileSync("toki.js","utf8")+";this.worker=onmessage",context)
+ await context.worker({data:{source:read("concurrent"),debug:true,start:1,until:5,input:[]}})
+ assert.equal(result.frame?.line,5,result.error)
+ await context.worker({data:{source:read("classes"),debug:true,start:1,until:14,input:[]}})
+ assert.equal(result.frame?.line,14,result.error)
+ console.log("Classes, generic checks, tuples, backup validation and worker replay passed.")
+}
+debug().catch(err=>{console.error(err);process.exitCode=1})

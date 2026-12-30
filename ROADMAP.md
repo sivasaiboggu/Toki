@@ -39,3 +39,7 @@ RC6 adds responsive HTML layouts, two illustrated templates, Studio imports, CLI
 - Ecosystem work includes versioned packages, dependency locks, registry, permissions, release automation, installers, native interoperability and multilingual syntax.
 - Application work includes persistent authenticated backends, deployment integrations, mobile and desktop parity, iOS, device testing and signing.
 - Libraries remain open for AI agents, vision, dataframes, machine learning, 3D rendering, physics, audio and networking.
+
+## RC7 progress
+
+Initial JavaScript classes, immutable tuples and generic argument checks are available. Remaining work includes static type inference, generic return types, richer class semantics and parity across compiler targets. Studio now offers project search, JSON backup and isolated restore, reverse stepping by replay and imported and async script debugging. Source maps, debugger snapshots and cross-device verification remain open.

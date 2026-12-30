@@ -251,7 +251,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Atlas journal","Developer portfolio","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -286,6 +286,7 @@ function download(name,content,type="text/plain"){
 }
 function exportMenu(){
  const b=openModal("Export "+current)
+ button(b,"Back up project", "code",backupProject)
  button(b,"Save Toki source","code",()=>download(current,code.value))
  if(!/^\s*(app|site|page|website|server)\b/im.test(code.value))button(b,"Save WebAssembly module","code",()=>exportWasm(b))
  if(/^\s*server\b/im.test(code.value)){
@@ -329,7 +330,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Atlas journal","Developer portfolio","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -471,7 +472,9 @@ function debugMenu(){
  const b=openModal("Script debugger")
  const line=element("input",b);line.type="number";line.min=1;line.placeholder="Breakpoint line";line.setAttribute("aria-label",line.placeholder)
  const report=element("pre",b,"Step through a script or stop before a line runs.")
- let start=1,running=false
+ let start=1,running=false,source
+ try{source=projectSource()}catch(e){report.textContent=e.message;return}
+ if(source!==code.value)element("p",b,"Line numbers refer to the expanded project, including imports.")
  function step(until){
    if(running)return
    const w=new Worker(workerURL)
@@ -481,18 +484,19 @@ function debugMenu(){
    w.onmessage=({data:d})=>{
      if(!d.frame){start=1;return finish(d.error||"Finished.\n"+d.output)}
      const f=d.frame;start=f.step+1
-     finish("Line "+f.line+"   ·   Step "+f.step+"\n"+code.value.split("\n")[f.line-1]+"\n\n"+f.vars.map(([k,v])=>k+" = "+v).join("\n"))
+     finish("Line "+f.line+"   ·   Step "+f.step+"\n"+source.split("\n")[f.line-1]+"\n\n"+f.vars.map(([k,v])=>k+" = "+v).join("\n"))
    }
-   w.postMessage({source:code.value,debug:true,start,until,input:$("input").value.split("|").map(x=>x.trim())})
+   w.postMessage({source,debug:true,start,until,input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
  }
  button(b,"Step","arrow",()=>step(0))
+ button(b,"Step back","arrow",()=>{if(!running){start=Math.max(1,start-2);step(0)}})
  button(b,"Continue to breakpoint","run",()=>line.valueAsNumber>0?step(line.valueAsNumber):report.textContent="Enter a line number.")
  button(b,"Restart","code",()=>{if(!running){start=1;step(0)}})
 }
 function complete(){
  const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
  const b=openModal("Complete · Ctrl Space")
- const words=/^\s*(app|site|page|website) /m.test(code.value)?["title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ const words=/^\s*(app|site|page|website) /m.test(code.value)?["layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
  for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
    modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
  })
@@ -541,7 +545,7 @@ function shell(){
 }
 $("lab").onclick=()=>{
  const b=openModal("Workshop")
- for(const [name,fn] of [["Compiler lab",compilerLab],["Local coding assistant",localAssistant],["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
+ for(const [name,fn] of [["Find in project",searchProject],["Back up project",backupProject],["Restore project",restoreProject],["Compiler lab",compilerLab],["Local coding assistant",localAssistant],["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
    const list=openModal("Learn by changing code")
    for(const [name,task] of [["First words","Print your own greeting"],["Calculator","Add a new operation"],["Functions","Change squares to cubes"]])
      button(list,task,"arrow",()=>{modal.close();example(name)})
@@ -610,4 +614,76 @@ function localAssistant(){
    }catch(e){answer.textContent=e.name==="AbortError"?"Request stopped.":e.name==="TypeError"?"Cannot reach Ollama. Check the local server and browser origin permissions, or use toki ai in the CLI.":e.message}
    finally{clearTimeout(timer);send.disabled=false}
  })
+}
+
+function searchProject(){
+ const b=openModal("Find in project")
+ const q=element("input",b)
+ q.placeholder="Search all files";q.setAttribute("aria-label",q.placeholder)
+ const results=element("div",b)
+ q.oninput=()=>{
+   results.replaceChildren()
+   if(!q.value)return
+   let count=0
+   for(const [name,source] of files){
+     let offset=0,line=0
+     for(const row of source.split("\n")){
+       line++
+       const i=row.indexOf(q.value),pos=offset+i
+       offset+=row.length+1
+       if(i<0)continue
+       button(results,name+" · "+line+"   "+row.slice(Math.max(0,i-20),i+50),"code",()=>{
+         select(name,false);code.focus();code.setSelectionRange(pos,pos+q.value.length)
+         code.scrollTop=Math.max(0,(lineNumber(source,pos)-3)*parseFloat(getComputedStyle(code).lineHeight))
+         draw()
+       })
+       if(++count===100){element("p",results,"Showing the first 100 lines.");return}
+     }
+   }
+   if(!count)element("p",results,"No matching lines.")
+ }
+ q.focus()
+}
+function lineNumber(source,pos){return source.slice(0,pos).split("\n").length}
+function backupProject(){
+ download("toki-project.json",JSON.stringify({version:1,files:[...files],current},null,2),"application/json")
+}
+function restoreProject(){
+ const b=openModal("Restore project")
+ element("p",b,"Restore source files into a new folder. Existing files stay unchanged. Review each file before running it.")
+ const input=element("input",b)
+ input.type="file";input.accept=".json";input.setAttribute("aria-label","Choose project backup")
+ const info=element("p",b,"")
+ input.onchange=async()=>{
+   try{
+     const file=input.files[0]
+     if(!file)return
+     if(file.size>8000000)throw Error("Backup exceeds 8 MB.")
+     const data=JSON.parse(await file.text())
+     if(!input.isConnected)return
+     const restored=readBackup(data)
+     let index=1
+     while([...files.keys()].some(k=>k.startsWith("restore"+index+"/")))index++
+     const folder="restore"+index+"/"
+     for(const [name,source] of restored){
+       files.set(folder+name,source);unreviewed.add(folder+name)
+     }
+     select(folder+data.current,false)
+   }catch(e){info.textContent=e.message}
+ }
+}
+function readBackup(data){
+ const bad=()=>{throw Error("Invalid Toki project backup.")}
+ if(data?.version!==1||!Array.isArray(data.files)||!data.files.length)bad()
+ const result=new Map()
+ for(const entry of data.files){
+   if(!Array.isArray(entry)||entry.length!==2)bad()
+   const [name,source]=entry
+   if(typeof name!=="string"||!name.endsWith(".toki")||name.includes("\\")||
+     name.split("/").some(s=>!s.trim()||s==="."||s==="..")||
+     result.has(name)||typeof source!=="string"||source.length>60000)bad()
+   result.set(name,source)
+ }
+ if(!result.has(data.current))bad()
+ return result
 }

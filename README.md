@@ -1,10 +1,31 @@
-# Toki 1.0 RC6
+# Toki 1.0 RC7
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio (owner access)](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://raw.githubusercontent.com/sivasaiboggu/Toki/main/dist/index.html)
+## New in RC7
+
+Choose **Student class** in Studio or run `node cli.js run examples/classes.toki`. The example prints `Siva true` and `(92, 97)`.
+
+```toki
+class Student
+  name: text
+  marks: number
+  fn passed() = marks >= 40
+end
+
+fn pair<T>(a: T, b: T) = (a, b)
+student = Student("Siva", 92)
+say student.name, student.passed()
+say pair(student.marks, 97)
+```
+
+Classes have read-only typed fields and positional methods. Tuples and single-parameter generics use runtime checks. These features target JavaScript in Studio and Node. [Read the language limits](docs/guide.md#classes-and-tuples).
+
+In **Workshop**, search across files, download a project backup or restore one into a separate folder. The debugger now expands imports and replays async programs. **Step back** reruns the script to the previous step. [Project guide](docs/guide.md#managing-studio-projects).
+
 
 ## Build a website with RC6
 

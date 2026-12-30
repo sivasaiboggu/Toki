@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.6 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.7 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -331,7 +331,7 @@ Choose Export → Save WebAssembly module. The exported run() returns 30. A host
     end
     say parallel(square, [2, 3, 4, 5])
 
-delay waits a whole number of milliseconds before returning its second argument. The value is evaluated before waiting. parallel applies a one-argument function concurrently and preserves input order. Use up to 64 outstanding tasks. Each delay accepts at most 10 seconds, with a combined budget of 30 seconds. Studio also stops scripts after three seconds. Use the Node CLI for longer runs. Async scripts currently require the JavaScript runtime and do not support debugger replay.
+delay waits a whole number of milliseconds before returning its second argument. The value is evaluated before waiting. parallel applies a one-argument function concurrently and preserves input order. Use up to 64 outstanding tasks. Each delay accepts at most 10 seconds, with a combined budget of 30 seconds. Studio also stops scripts after three seconds. Use the Node CLI for longer runs. Async scripts require the JavaScript runtime. Debugger replay repeats delays.
 
 ## Local coding assistant
 
@@ -376,10 +376,36 @@ Dictionaries use unique text keys. Write a literal on one line. Use set(list) to
 
 ## Studio imports and project setup
 
-Create math.toki with a function, then add use "math.toki" on its own line before calling it in another file. Studio expands reviewed files once for Run, compiler inspection and Wasm export. Errors point to the expanded script. Debugger replay still uses a single file.
+Create math.toki with a function, then add use "math.toki" on its own line before calling it in another file. Studio expands reviewed files once for Run, compiler inspection and Wasm export. Errors point to the expanded script. Debugger replay also expands imports.
 
     node cli.js doctor
     node cli.js new journal atlas
     node cli.js web journal/main.toki journal.html
 
 Use atlas, folio, calculator, records or arcade as the template. Choose a new directory name. The records template is a script, so use run instead of web.
+
+## Classes and tuples
+
+Open Student class in Studio or run node cli.js run examples/classes.toki. Declare fields before methods. The constructor takes values in declaration order and checks the field types. Methods read fields directly. Fields are read-only. Method arguments are positional and untyped. Inheritance and mutable instances are unsupported.
+
+    class Student
+      name: text
+      marks: number
+      fn passed() = marks >= 40
+    end
+    student = Student("Siva", 92)
+    say student.name, student.passed()
+
+Tuples group two or more values. Use zero-based indexing. A tuple is immutable and list operations that create new sequences can return ordinary lists. The dict and tuple annotations check the runtime type.
+
+    fn pair<T>(a: T, b: T) = (a, b)
+    marks: tuple = pair(92, 97)
+    say marks[1]
+
+The first T argument determines the required runtime type for other T arguments in that call. Generic functions accept one uppercase type parameter. This check is shallow and does not examine the types of list elements. Use Studio or the JavaScript CLI for these features.
+
+## Managing Studio projects
+
+Workshop → Find in project searches literal, case-sensitive text across files. Choose a result to jump to its first match on that line. Back up project exports the source files and active filename as JSON. The backup excludes input answers, preferences and history. Keep it private if your code contains sensitive information. Restore project adds files under a new folder. Review and run imported dependencies before the entry file.
+
+Script debugger replays the program to reach each step. Step back reruns earlier instructions. Async timers also replay. The three-second timeout applies to each replay. Breakpoint numbers count lines after expanding imports.

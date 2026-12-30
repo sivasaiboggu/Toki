@@ -1,0 +1,14 @@
+class Student
+  name: text
+  marks: number
+  fn passed()
+    return marks >= 40
+  end
+  fn bonus(points) = marks + points
+end
+
+fn pair<T>(a: T, b: T) = (a, b)
+student = Student("Siva", 92)
+say student.name, student.passed()
+result: tuple = pair(student.marks, student.bonus(5))
+say result

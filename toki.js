@@ -1,7 +1,7 @@
 "use strict";
 // Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
 function compile(source,target="js") {
-  const cpp=target==="cpp",asyncMode=target==="async"
+  const cpp=target==="cpp",asyncMode=target==="async"||target==="asyncTrace"
   const literal=text=>cpp?"V(std::string("+Array.from(new TextEncoder().encode(text),v=>"char("+v+")").join(",").replace(/^(.+)$/,"{$1}")+"))":JSON.stringify(text)
   const values=parts=>cpp?"List{"+parts.join(",")+"}":"["+parts.join(",")+"]"
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
@@ -29,7 +29,7 @@ function compile(source,target="js") {
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
   }
-  const functions=new Map(),types=new Map()
+  const functions=new Map(),types=new Map(),readonly=new Set()
   let scope=new Map()
   function name(){
     let s=peek()
@@ -44,7 +44,16 @@ function compile(source,target="js") {
   function expr(min=0){
     const s=peek(),n=line()
     let x
-    if(eat("(")){x=expr();need(")")}
+    if(eat("(")){
+      x=expr()
+      if(eat(",")){
+        if(cpp)fail("Tuples require the JavaScript runtime.")
+        const parts=[x]
+        do{parts.push(expr())}while(eat(","))
+        x="tuple("+values(parts)+","+n+")"
+      }
+      need(")")
+    }
     else if(eat("{")){
       if(cpp)fail("Use the JavaScript runtime for dictionaries.")
       const seen=new Set()
@@ -114,6 +123,12 @@ function compile(source,target="js") {
       if(dot&&cpp)fail("Use the JavaScript runtime for dictionary fields.")
       if(!dot)need("[")
       const index=dot?JSON.stringify(name()):expr()
+      if(dot&&eat("(")){
+        const args=items(")",()=>expr())
+        x="invoke("+x+","+index+","+values(args)+","+n+")"
+        if(asyncMode)x="(await "+x+")"
+        continue
+      }
       x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";if(!dot)need("]")}
     while(ops.get(peek())>min){
       const op=peek();p++
@@ -135,7 +150,7 @@ function compile(source,target="js") {
         break
       }
       const n=line(),outer=scope
-      if(target==="trace")code+="trace("+n+",["+Array.from(scope,([k,v])=>'["'+k+'",'+v+']').join(",")+"]);"
+      if(target==="trace"||target==="asyncTrace")code+="trace("+n+",["+Array.from(scope,([k,v])=>'["'+k+'",'+v+']').join(",")+"]);"
 
       const body=(inner=new Map(outer),fn=inFn)=>{
         need("\n");scope=inner
@@ -176,15 +191,61 @@ function compile(source,target="js") {
         const seq=expr()
         code+=(cpp?"for(V "+id+" : sequence("+seq+","+n+"))":"for(let "+id+" of list("+seq+","+n+"))")+"{tick();"+body(new Map(outer).set(key,id))+"}"
         need("end")
+      }else if(peek()==="class"&&tokens[p+1]?.[0]!=="="){
+        if(depth||cpp)fail("Define classes at top level in JavaScript mode.")
+        p++
+        const key=name(),id="f"+serial++,fields=new Map(),methods=new Set()
+        if(functions.has(key)||built.includes(key))fail("Choose a new class name.")
+        need("\n")
+        const skip=()=>{while(eat("\n")){}}
+        skip()
+        while(peek()&&!["fn","end"].includes(peek())){
+          const field=name();need(":")
+          if(fields.has(field))fail("Duplicate field "+field)
+          const type=name()
+          if(!["text","number","bool","list","tuple","dict"].includes(type))fail("Unknown field type "+type)
+          fields.set(field,{type,slot:"v"+serial++});readonly.add(fields.get(field).slot)
+          need("\n");skip()
+        }
+        const local=new Map([...fields].map(([k,v])=>[k,v.slot]))
+        functions.set(key,{id,count:fields.size})
+        code+="function "+id+"("+[...local.values()].join(",")+"){tick();"
+        for(const {slot,type} of fields.values())code+='typed('+slot+',"'+type+'",'+n+');'
+        code+="return instance("+JSON.stringify(key)+",["+[...local].map(([k,v])=>"["+JSON.stringify(k)+","+v+"]").join(",")+"],["
+        while(eat("fn")){
+          const method=name()
+          if(fields.has(method)||methods.has(method))fail("Duplicate member "+method)
+          methods.add(method);need("(")
+          const inner=new Map(local)
+          const args=items(")",()=>{
+            const arg=name()
+            if(inner.has(arg))fail("Choose a unique parameter name.")
+            const slot="v"+serial++;inner.set(arg,slot);return slot
+          })
+          code+="["+JSON.stringify(method)+","+(asyncMode?"async ":"")+"("+args.join(",")+")=>{tick();"
+          if(eat("=")){
+            scope=inner;code+="return "+expr()+";";scope=outer
+          }else{
+            code+=body(inner,true)+"return null;";need("end")
+          }
+          code+="}],";need("\n");skip()
+        }
+        need("end");code+="],"+n+");}"
       }else if(eat("fn")){
         if(depth)fail("Define functions at the top level.",n)
         const key=name(),id="f"+serial++
         if(functions.has(key))fail(key+" is already defined.",n)
+        let generic
+        if(eat("<")){
+          if(cpp)fail("Generics require JavaScript mode.")
+          generic=name();need(">")
+          if(!/^[A-Z]$/.test(generic))fail("Use a type parameter like T.")
+        }
         need("(");const annotations=new Map()
         const params=items(")",()=>{
           const k=name()
           if(eat(":")){
-            if(!["number","text","bool","list"].includes(peek()))fail("Choose number, text, bool or list.")
+            if(!(cpp?["number","text","bool","list"]:["number","text","bool","list","tuple","dict",generic]).includes(peek())||!peek())fail("Choose number, text, bool or list.")
             annotations.set(k,peek());p++
           }
           return k
@@ -193,7 +254,14 @@ function compile(source,target="js") {
         if(local.size!==params.length)fail("Use different parameter names.",n)
         functions.set(key,{id,count:params.length})
         let checks=""
+        let first
         for(const [k,type] of annotations){
+          if(type===generic){
+            const slot=local.get(k)
+            if(first)checks+="typed("+slot+",kind("+first+"),"+n+");"
+            first??=slot
+            continue
+          }
           const slot=local.get(k);types.set(slot,type)
           checks+='typed('+slot+',"'+type+'",'+n+');'
         }
@@ -217,10 +285,11 @@ function compile(source,target="js") {
         code+="return "+expr()+";"
       }else{
         const key=name()
+        if(readonly.has(scope.get(key)))fail("Class fields are read-only.")
         let annotation
         if(eat(":")){
           annotation=peek()
-          if(!["number","text","bool","list"].includes(annotation))fail("Choose number, text, bool or list.")
+          if(!(cpp?["number","text","bool","list"]:["number","text","bool","list","tuple","dict"]).includes(annotation))fail("Choose number, text, bool or list.")
           if(scope.has(key))fail("Add the type on the first assignment.")
           p++
         }
@@ -261,15 +330,31 @@ function format(source){
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
     if(/^(else|end|catch .+)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if((/^(for|if|while|repeat|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if((/^(for|if|while|repeat|class|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
 }
 function run(source,opts={}){
   let allocation=2000000
   function spend(size,n){allocation-=size;check(allocation>=0,n,"Program created too much data.")}
+  const objects=new WeakMap()
+  function instance(name,fields,methods,n){
+    const obj=dictionary(fields,n)
+    objects.set(obj,{name,methods:new Map(methods)})
+    return obj
+  }
+  function invoke(obj,key,args,n){
+    const fn=objects.get(obj)?.methods.get(key)
+    check(!!fn,n,"Unknown method "+key+".")
+    check(fn.length===args.length,n,key+" needs "+fn.length+" arguments.")
+    return fn(...args)
+  }
+  function tuple(items,n){return Object.freeze(array(items,n))}
+  function kind(x){
+    return (objects.has(x)?"class "+objects.get(x).name:null)??(x instanceof Map?"dict":Array.isArray(x)?(Object.isFrozen(x)?"tuple":"list"):typeof x==="boolean"?"bool":typeof x==="string"?"text":x===null?"null":typeof x)
+  }
   function typed(x,type,n){
-    const actual=Array.isArray(x)?"list":typeof x==="boolean"?"bool":typeof x==="string"?"text":x===null?"null":typeof x
+    const actual=kind(x)
     check(type===actual,n,"Expected "+type+", got "+actual+".")
     return x
   }
@@ -400,7 +485,7 @@ function run(source,opts={}){
       return write("}")
     }
     if(!Array.isArray(x))return write(String(x))
-    write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
+    write(Object.isFrozen(x)?"(":"[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write(Object.isFrozen(x)?")":"]")
   }
   function say(...args){args.forEach((a,i)=>{if(i)write(" ");show(a)});write("\n")}
   let pending=0,waitBudget=30000
@@ -418,10 +503,10 @@ function run(source,opts={}){
     try{return await Promise.all(items.map(item=>fn(item)))}
     finally{pending-=size}
   }
-  const api={recover,dictionary,delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  const api={instance,invoke,kind,tuple,recover,dictionary,delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
   if(opts.asyncMode){
     const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor
-    const program=new AsyncFunction(...Object.keys(api),'"use strict";\n'+compile(source,"async"))
+    const program=new AsyncFunction(...Object.keys(api),'"use strict";\n'+compile(source,opts.trace?"asyncTrace":"async"))
     return program(...Object.values(api)).then(()=>output)
   }
   new Function(...Object.keys(api),'"use strict";\n'+compile(source,opts.trace?'trace':'js'))(...Object.values(api))
@@ -675,10 +760,10 @@ else if(typeof document==="undefined")onmessage=async e=>{
       const frames=[],until=e.data.until
       let step=0,output="",error
       const pause={}
-      try{output=run(source,{ask:()=>input.shift(),trace:(line,vars)=>{
+      try{output=await run(source,{asyncMode:usesAsync(source),ask:()=>input.shift(),trace:(line,vars)=>{
         if(++step>10000)throw Error("Debug limit reached.")
         if(step>=e.data.start&&(!until||line===until)){
-          frames.push({step,line,vars:vars.slice(0,40).map(([k,v])=>[k,Array.isArray(v)?"List ("+v.length+")":String(v).slice(0,120)])})
+          frames.push({step,line,vars:vars.slice(0,40).map(([k,v])=>[k,v instanceof Map?"Record ("+v.size+")":Array.isArray(v)?"List ("+v.length+")":String(v).slice(0,120)])})
           throw pause
         }
       }})}catch(err){if(err!==pause)error=err.message}

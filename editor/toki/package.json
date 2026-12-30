@@ -1,7 +1,7 @@
 {
   "name":"toki-language",
   "displayName":"Toki Language",
-  "version":"1.0.0-rc.6",
+  "version":"1.0.0-rc.7",
   "publisher":"toki-local",
   "engines":{"vscode":"^1.85.0"},
   "contributes":{
