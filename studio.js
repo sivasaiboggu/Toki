@@ -15,7 +15,7 @@ function studio(source,photos=new Map()) {
   for(const [s,line] of lines){
     const fail=msg=>{throw Error("Line "+line+" · "+msg)}
     const m=s.match(/^(\S+)(?:\s+(.*))?$/)
-    const op=m[1].toLowerCase(),v=(m[2]||"").replace(/^"(.*)"$/,"$1")
+    let op=m[1].toLowerCase(),v=(m[2]||"").replace(/^"(.*)"$/,"$1")
     if(!v)fail("Write something after "+op+".")
     if(["page","site","app"].includes(op)){
       if(names.has(v))fail("Give each page its own name.")
@@ -24,6 +24,10 @@ function studio(source,photos=new Map()) {
       page={title:v,theme:"mint",parts:[],line}
       pages.push(page);continue
     }
+    if(op==="headline")op="title"
+    if(op==="subtitle")op="text"
+    if(op==="photo")op="image"
+    if(op==="go"){op="nav";v=v+" open "+v}
     const part={op,v,line}
     if(op==="description"){page.description=v;continue}
     if(op==="poster"){

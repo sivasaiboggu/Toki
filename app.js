@@ -161,6 +161,10 @@ function run(explicit=false){
  if(!source.trim()){terminal("Start with show Hello or open an example.");status("Ready");return}
  const start=performance.now()
  function done(engine,ms){
+   if(explicit&&motion()){
+     $("runPulse").animate([{transform:"scaleX(0)",opacity:1},{transform:"scaleX(1)",opacity:1,offset:.7},{opacity:0}],{duration:550,easing:"ease-out"})
+     view.animate([{opacity:.45,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:230,easing:"ease-out"})
+   }
    stop();status("Ready");$("backend").textContent=engine+" · "+ms.toFixed(1)+" ms"
    if(explicit||previous!==current)reveal()
    previous=current
@@ -252,7 +256,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Easy math","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -333,7 +337,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Easy math","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -499,7 +503,7 @@ function debugMenu(){
 function complete(){
  const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
  const b=openModal("Complete · Ctrl Space")
- const words=/^\s*(app|site|page|website) /m.test(code.value)?["layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ const words=/^\s*(app|site|page|website) /m.test(code.value)?["layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["let points be 10","add 5 to points","calculate points","class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
  for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
    modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
  })
@@ -570,6 +574,8 @@ function compilerLab(){
    w.onerror=()=>finish("Compiler unavailable.")
    try{w.postMessage({source:projectSource(),inspect:mode,seed:$("seed").textContent})}catch(e){finish(e.message)}
  }
+ button(panel,"Show expanded syntax","code",()=>inspect("expand"))
+ button(panel,"Inspect inferred types","code",()=>inspect("types"))
  button(panel,"Inspect standard compiler","code",()=>inspect("js"))
  button(panel,"Inspect Seed · written in Toki","code",()=>inspect("seed"))
  button(panel,"View Seed compiler source","arrow",()=>{modal.close();create("seed-compiler",$("seed").textContent,"",false)})
@@ -710,6 +716,27 @@ function photoMenu(){
    button(b,"Remove "+name,"code",()=>{photos.delete(name);photoMenu();schedule()})
  }
 }
+function startStudio(){
+ const panel=openModal("Start a project")
+ element("p",panel,"Pick a starting point. Your existing files stay in the project.")
+ const grid=element("div",panel,null,"starterGrid")
+ for(const [name,style,badge,description] of [
+   ["Easy math","math","1+2","Try plain words"],
+   ["Forma prints","forma","✳","Build a gallery"],
+   ["Atlas journal","atlas","◒","Publish a story"],
+   ["Orbit","orbitGame","✦","Make a game"],
+   ["Predict a score","predict","↗","Fit a line"],
+   ["Calculator","calc","±","Create a tool"]
+ ]){
+   const tile=element("button",grid,null,"starter "+style)
+   element("span",tile,badge,"cover").setAttribute("aria-hidden","true")
+   element("strong",tile,name);element("small",tile,description)
+   tile.onclick=()=>{modal.close();example(name);edit();code.focus()}
+ }
+ button(panel,"Blank script","plus",()=>{modal.close();create("untitled","");edit();code.focus()})
+}
+$("startStudio").onclick=startStudio
+
 function readBackup(data){
  const bad=()=>{throw Error("Invalid Toki project backup.")}
  if(![1,2].includes(data?.version)||!Array.isArray(data.files)||!data.files.length)bad()

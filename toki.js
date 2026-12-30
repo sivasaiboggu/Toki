@@ -1,6 +1,25 @@
 "use strict";
 // Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
-function compile(source,target="js") {
+// Keep one output line per input line so errors and breakpoints stay aligned.
+function simplify(source){
+  if(source.length>60000)throw Error("Keep programs under 60,000 characters.")
+  return source.split(/\r?\n/).map(row=>{
+    const bind=row.match(/^\s*let\s+([\p{L}_][\p{L}\p{M}\d_]*)\s+(?:be|=)\s+(.+)$/u)
+    if(bind)return bind[1]+" = "+bind[2]
+    const update=row.match(/^\s*(add|subtract)\s+(.+?)\s+(to|from)\s+([\p{L}_][\p{L}\p{M}\d_]*)\s*$/u)
+    if(update&&((update[1]==="add")===(update[3]==="to")))
+      return update[4]+(update[1]==="add"?" += ":" -= ")+update[2]
+    const times=row.match(/^\s*(\d+)\s+times(?:\s+(.+))?$/)
+    if(times)return "repeat "+times[1]+(times[2]?" "+times[2]:"")
+    const calc=row.match(/^\s*(?:calculate\s+|=\s*)(.+)$/)
+    if(calc&&!/^\s*=/.test(calc[1])&&!/^\s*calculate\s*[+*-]=/.test(row))return "say "+calc[1]
+    if(/^\s*\d[\d .+*/%()-]*$/.test(row))return "say "+row.trim()
+    return row
+  }).join("\n")
+}
+
+function compile(source,target="js",report=null) {
+  source=simplify(source)
   const cpp=target==="cpp",asyncMode=target==="async"||target==="asyncTrace"
   const literal=text=>cpp?"V(std::string("+Array.from(new TextEncoder().encode(text),v=>"char("+v+")").join(",").replace(/^(.+)$/,"{$1}")+"))":JSON.stringify(text)
   const values=parts=>cpp?"List{"+parts.join(",")+"}":"["+parts.join(",")+"]"
@@ -24,10 +43,25 @@ function compile(source,target="js") {
   function need(s){if(!eat(s))fail(s==="\n"?"Start the next instruction on a new line.":"Expected "+s+".")}
   const ops=new Map([["or",1],["and",2],["==",3],["!=",3],["<",4],[">",4],["<=",4],[">=",4],["+",5],["-",5],["*",6],["/",6],["%",6]])
   const reserved="say if else end repeat times for in fn return true false and or not".split(" ")
-  const built="sum len max min round abs upper lower mean median sorted unique reverse sqrt floor ceil text number range join split contains append take drop ask keys values has set union intersection difference".split(" ")
+  const built="sum len max min round abs upper lower mean median sorted unique reverse sqrt floor ceil text number range join split contains append take drop ask keys values has set union intersection difference fit predict".split(" ")
   function suggestion(key){
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
+  }
+  const inferred=new Map()
+  function infer(value){
+    const plus=value.match(/^binary\("\+",(v\d+|\d+(?:\.\d+)?),(v\d+|\d+(?:\.\d+)?),\d+\)$/)
+    if(plus&&infer(plus[1])==="number"&&infer(plus[2])==="number")return "number"
+    if(types.has(value))return types.get(value)
+    if(inferred.has(value))return inferred.get(value)
+    if(/^\d|^num\(|^builtin\("(len|sum|mean|median|sqrt|abs|round|floor|ceil|number|predict)"/.test(value))return "number"
+    if(/^"|^interpolate\(|^builtin\("(text|upper|lower|join|ask)"/.test(value))return "text"
+    if(/^(true|false)$|^binary\("(==|!=|<|>|<=|>=)"|^builtin\("has"/.test(value))return "bool"
+    if(/^array\(|^builtin\("(range|split|sorted|reverse|take|drop|unique|append|keys|values|set|union|intersection|difference)"/.test(value))return "list"
+    if(/^dictionary\(|^builtin\("fit"/.test(value))return "dict"
+    if(value.startsWith("tuple("))return "tuple"
+    if(/^binary\("[-*/%]"/.test(value))return "number"
+    return "unknown"
   }
   const functions=new Map(),types=new Map(),readonly=new Set()
   let scope=new Map()
@@ -101,8 +135,8 @@ function compile(source,target="js") {
           if(args.length!==2)fail("delay needs milliseconds and a value.",n)
           x="(await delay("+args.join(",")+","+n+"))"
         }else if(built.includes(s)&&!functions.has(s)){
-          if(cpp&&["keys","values","has","set","union","intersection","difference"].includes(s))fail("Use the JavaScript runtime for collections.",n)
-          const arity=["join","split","append","contains","take","drop","has","union","intersection","difference"].includes(s)?2:1
+          if(cpp&&["keys","values","has","fit","predict"].includes(s))fail("Use the JavaScript runtime for collections.",n)
+          const arity=["join","split","append","contains","take","drop","has","union","intersection","difference","fit","predict"].includes(s)?2:1
           if(args.length!==arity)fail(s+" needs "+arity+" argument(s).",n)
           x=cpp?'call("'+s+'",'+values(args)+','+n+')':'builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
         }else{
@@ -307,6 +341,12 @@ function compile(source,target="js") {
         }
         if(!scope.has(key)){scope.set(key,"v"+serial++);code+=cpp?"V ":"let "}
         const slot=scope.get(key)
+        if(report){
+          const actual=infer(value),expected=annotation||types.get(slot)
+          if(expected&&actual!=="unknown"&&actual!==expected)fail(key+" expects "+expected+", got "+actual+".",n)
+          inferred.set(slot,expected||actual)
+          report.push("Line "+n+"   "+key+" · "+(expected||actual))
+        }
         if(annotation)types.set(slot,annotation)
         if(types.has(slot)){
           const expected=types.get(slot)
@@ -330,7 +370,7 @@ function format(source){
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
     if(/^(else|end|catch .+)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if((/^(for|if|while|repeat|class|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if(/^\d+\s+times$/.test(head)||(/^(for|if|while|repeat|class|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
 }
@@ -414,6 +454,24 @@ function run(source,opts={}){
   }
   function builtin(k,x,n,y){
     const str=v=>{check(typeof v==="string",n,"Expected text.");return v}
+    if(k==="fit"){
+      list(x,n);list(y,n)
+      check(x.length===y.length&&x.length>=2,n,"Provide matching lists of at least two numbers.")
+      const a=builtin("mean",x,n),b=builtin("mean",y,n)
+      let xx=0,xy=0
+      for(let i=0;i<x.length;i++){
+        tick()
+        xx+=(x[i]-a)**2
+        xy+=(x[i]-a)*(y[i]-b)
+      }
+      check(xx>0,n,"Training inputs must vary.")
+      const slope=num(xy/xx,n)
+      return dictionary([["slope",slope],["intercept",num(b-a*slope,n)]],n)
+    }
+    if(k==="predict"){
+      check(x instanceof Map,n,"Expected a fitted model.")
+      return num(numeric(at(x,"slope",n),n)*numeric(y,n)+numeric(at(x,"intercept",n),n),n)
+    }
     if(k==="set"){spend(list(x,n).length+1,n);return [...new Set(x)]}
     if(["union","intersection","difference"].includes(k)){
       list(x,n);list(y,n);spend(x.length+y.length+1,n)
@@ -514,6 +572,7 @@ function run(source,opts={}){
 }
 // Lower a bounded integer kernel to a small typed IR. Reject uncertain bounds.
 function kernel(source){
+  source=simplify(source)
   compile(source)
   const lines=source.split(/\r?\n/).map(x=>x.split("#")[0].trim()).filter(Boolean)
   const init=lines.shift()?.match(/^([A-Za-z_]\w*)\s*=\s*(\d+)$/)
@@ -738,6 +797,7 @@ function numericModule(source){
   return bytes
 }
 function wasmProgram(source){
+  source=simplify(source)
   const ir=kernel(source)
   return ir?wasm(ir):numericModule(source)
 }
@@ -766,16 +826,23 @@ function execute(source,opts={}){
   }
   return {output:run(source,opts),backend:"JavaScript"}
 }
-if(typeof module!=="undefined")module.exports={run,compile,format,kernel,emitC,wasm,wasmProgram,validateSeed,usesAsync,execute}
+if(typeof module!=="undefined")module.exports={simplify,run,compile,format,kernel,emitC,wasm,wasmProgram,validateSeed,usesAsync,execute}
 else if(typeof document==="undefined")onmessage=async e=>{
   const t=performance.now(),{source,input}=e.data
   let chart
   try{
+    if(e.data.inspect==="types"){
+      const report=[]
+      compile(source,usesAsync(source)?"async":"js",report)
+      postMessage({listing:report.join("\n")||"No variable assignments."});return
+    }
+    if(e.data.inspect==="expand"){postMessage({listing:simplify(source)});return}
     if(e.data.inspect){
       const listing=compile(source,usesAsync(source)?"async":"js")
       if(e.data.inspect==="seed"){
-        validateSeed(source)
-        postMessage({listing:run(e.data.seed,{ask:()=>source})})
+        const expanded=simplify(source)
+        validateSeed(expanded)
+        postMessage({listing:run(e.data.seed,{ask:()=>expanded})})
       }else postMessage({listing})
       return
     }

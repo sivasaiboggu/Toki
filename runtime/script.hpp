@@ -140,6 +140,22 @@ V call(string k,const List& p,int n){
     return num(std::floor(v)+(v-std::floor(v)>=.5),n);
   }
   const auto& a=list(x,n);
+  if(k=="set"||k=="union"||k=="difference"||k=="intersection"){
+    List result;
+    auto includes=[](const List& items,const V& value){
+      for(const auto& item:items){tick();if(item==value)return true;}
+      return false;
+    };
+    auto add=[&](const V& value){
+      if(!includes(result,value)){spend(1,n);result.push_back(value);}
+    };
+    const auto& b=k=="set"?a:list(y,n);
+    for(const auto& v:a){
+      if(k=="set"||k=="union"||includes(b,v)==(k=="intersection"))add(v);
+    }
+    if(k=="union")for(const auto& v:b)add(v);
+    return V(std::move(result));
+  }
   if(k=="contains")return V(std::find(a.begin(),a.end(),y)!=a.end());
   if(k=="join"){
     const string& sep=str(y);string s;bool first=true;

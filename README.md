@@ -1,10 +1,27 @@
-# Toki 1.0 RC8
+# Toki 1.0 RC9
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio (owner access)](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://raw.githubusercontent.com/sivasaiboggu/Toki/main/dist/index.html)
+## Start a project in RC9
+
+Choose **Start a project → Easy math** in Studio and press Run. Change 5 to 10 to see the result change from 23 to 38.
+
+```toki
+let points be 10
+3 times
+  add 5 to points
+end
+subtract 2 from points
+calculate points
+```
+
+For a quick calculation, enter just `2 + 3 * 4`. In **Workshop → Compiler lab**, inspect the expanded syntax or get a preliminary type report without running the script. **Commands → Reduce motion** disables Studio animations.
+
+The [prediction example](examples/predict.toki) fits a line locally in JavaScript. Native builds now support [set operations](examples/sets.toki). The [CLI guide](docs/guide.md#local-package-checks) explains local module checks.
+
 ## Build an interactive gallery with RC8
 
 [Open Forma](https://toki-studio.idealnook65.chatgpt.site/forma) (owner access) · [View source](examples/forma.toki)

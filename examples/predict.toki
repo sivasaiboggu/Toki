@@ -1,0 +1,4 @@
+let hours be [1, 2, 3, 4]
+let scores be [42, 49, 56, 63]
+model = fit(hours, scores)
+say predict(model, 5)

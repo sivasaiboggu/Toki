@@ -53,3 +53,7 @@ RC8 adds the Forma gallery, image embedding, description metadata, page history 
 3. Move numeric control flow onto a shared typed representation. Compare diagnostics, overflow and branch results across Node, WebAssembly and native targets.
 4. Expand Seed until it compiles the primary compiler and passes the same language suite. Retain the bootstrap comparison.
 5. Validate signed builds on physical devices and verify package integrity and dependency resolution before opening a registry.
+
+## RC9 scope
+
+Studio includes animated starters, syntax expansion and an experimental assignment type report. Local package checks, one-variable regression and native set operations are available. Full compiler self-hosting, whole-language Wasm, control-flow-aware inference, production hosting infrastructure for user applications, public registry services, platform parity, advanced rendering and broader AI libraries remain open. Test mobile input, signing and installation on physical devices before a stable release.

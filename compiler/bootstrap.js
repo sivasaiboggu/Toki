@@ -1,7 +1,7 @@
 "use strict"
 const fs = require("node:fs")
 const path = require("node:path")
-const {run,compile,validateSeed} = require("../toki")
+const {run,compile,validateSeed,simplify} = require("../toki")
 const seed = fs.readFileSync(path.join(__dirname,"seed.toki"),"utf8")
 
 // Only instantiate the compiler generated from our own bundled seed.
@@ -29,6 +29,7 @@ function bootstrap(){
   return instantiate(second)
 }
 function translate(source){
+  source=simplify(source)
   compile(source)
   validateSeed(source)
   return bootstrap()(source)

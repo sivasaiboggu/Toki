@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.8 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.9 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -431,3 +431,34 @@ Images stay in the current tab until reload. Export HTML to embed them, up to 24
 ## Wasm control flow
 
 Numeric modules accept if and optional else with a single numeric comparison. Branches and repeat blocks may update existing variables. Initialize variables before entering the block and put return or say after the block. Use a literal repeat count from 0 to 100000. Nested repeat blocks are unsupported. See examples/branch.toki for a complete program returning 198.
+
+## Shortcuts for beginners
+
+    let points be 10
+    3 times
+      add 5 to points
+    end
+    subtract 2 from points
+    calculate points
+
+This prints 23. For a quick result, type 2 + 3 * 4 or = points * 2 after defining points. Show prints plain words. Calculate evaluates an expression. In a website, headline, subtitle and photo are shortcuts for title, text and image. Use go About to open a page called About.
+
+Choose Start a project in the sidebar or Workshop. The six examples include a gallery, journal, calculator and game. Reduce motion in Commands to disable animations. Compiler lab shows expanded script syntax. Its optional type report uses local assignment information and simple expression patterns. Unknown values, function returns, branching and loops can make the report incomplete or inaccurate. Use node cli.js types examples/easy.toki to inspect the same report.
+
+## Fit a line locally
+
+    let hours be [1, 2, 3, 4]
+    let scores be [42, 49, 56, 63]
+    model = fit(hours, scores)
+    say predict(model, 5)
+
+The fitted line predicts 70 for this illustrative dataset. fit returns slope and intercept using ordinary least squares. Give it matching numeric lists with two or more observations and varying inputs. This feature runs in JavaScript. The native runtime also supports set, union, intersection and difference with a comparison budget.
+
+## Local package checks
+
+    node cli.js pack examples/math.toki
+    node cli.js packages
+    node cli.js lock
+    node cli.js verify
+
+The local catalog checks standalone .toki modules in packages. Lock creates toki.lock with SHA-256 digests and refuses to overwrite an existing file. Commit the reviewed lockfile. Verify compares the current files to it. Verification is explicit and does not authenticate publishers or fetch remote packages.

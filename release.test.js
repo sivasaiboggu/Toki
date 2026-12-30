@@ -68,3 +68,23 @@ const withPhoto={...backup,version:2,images:[["main.toki",[["cover.png",photo]]]
 assert.equal(restore(withPhoto).size,1)
 assert.throws(()=>restore({...withPhoto,images:[["main.toki",[["cover.png","invalid"]]]]}))
 assert.ok(web(read("forma"),"").includes("<h1>Shape studies.</h1>"))
+assert.equal(run(read("easy")),"23\n")
+assert.equal(wasmRun(read("easy")),23)
+assert.equal(run(read("predict")),"70\n")
+assert.throws(()=>run("say fit([1,1],[3,4])"),/vary/)
+assert.equal(run("2 + 3 * 4\n= 5 * 6"),"14\n30\n")
+assert.equal(run("calculate = 2\nsay calculate"),"2\n")
+assert.equal(studio("site Demo\nheadline Hello\ngo Info\npage Info\nsubtitle More")[0].parts[1].arg,"Info")
+const types=[]
+compile(read("easy"),"js",types)
+assert.ok(types.every(t=>t.endsWith("number")))
+assert.throws(()=>compile("x = 1\ny: text = x","js",[]),/expects text/)
+const os9=require("node:os"),path9=require("node:path"),cp9=require("node:child_process")
+const tmp9=fs.mkdtempSync(path9.join(os9.tmpdir(),"toki-catalog-"))
+const cli9=(...args)=>cp9.execFileSync(process.execPath,[path9.resolve("cli.js"),...args],{cwd:tmp9,encoding:"utf8",stdio:"pipe"})
+try{
+ cli9("pack",path9.resolve("examples/math.toki"));cli9("lock")
+ assert.match(cli9("verify"),/Verified 1/)
+ fs.appendFileSync(path9.join(tmp9,"packages/math.toki"),"\n# changed")
+ assert.throws(()=>cli9("verify"),/changed/)
+}finally{fs.rmSync(tmp9,{recursive:true,force:true})}

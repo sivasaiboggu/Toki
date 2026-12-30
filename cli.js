@@ -28,7 +28,8 @@ function ask(prompt){
 async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(["packages","lock","verify"].includes(cmd))return require("./catalog")(cmd)
   if(cmd==="doctor")return require("./project").doctor()
   if(cmd==="new"&&file)return require("./project").createProject(file,args[1])
   if(!file)throw Error("Choose a .toki file. Try toki --help.")
@@ -37,11 +38,7 @@ async function main(){
   const source=load(file,fs.realpathSync(path.dirname(file)))
   const table=routes(source)
   if(table){
-    if(cmd==="seed"){
-    const program=require("./compiler/bootstrap").translate(source)
-    return process.stdout.write(program)
-  }
-  if(cmd==="check")return console.log("Routes OK")
+    if(cmd==="check")return console.log("Routes OK")
     if(cmd==="worker")return fs.writeFileSync(args[1]||file+".mjs",workerSource(table),{flag:"wx"})
     if(!["serve","run"].includes(cmd))throw Error("Use serve for a local API or worker for Cloudflare.")
     const port=Number(args[1]??3000)
@@ -54,6 +51,11 @@ async function main(){
   if(cmd==="web"){
     const html=web(source,fs.readFileSync(path.join(__dirname,"paper.css"),"utf8"))
     return fs.writeFileSync(args[1]||file+".html",html,{flag:"wx"})
+  }
+  if(cmd==="types"){
+    const report=[]
+    compile(source,usesAsync(source)?"async":"js",report)
+    return console.log(report.join("\n")||"No variable assignments.")
   }
   if(cmd==="seed"){
     const program=require("./compiler/bootstrap").translate(source)

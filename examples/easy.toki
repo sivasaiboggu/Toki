@@ -1,0 +1,6 @@
+let points be 10
+3 times
+  add 5 to points
+end
+subtract 2 from points
+calculate points
