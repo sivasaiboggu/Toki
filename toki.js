@@ -48,6 +48,7 @@ function compile(source,target="js",report=null) {
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
   }
+  let returns=null,finalReturn=-1
   const inferred=new Map(),expressions=new Map()
   function infer(value){
     if(expressions.has(value))return expressions.get(value)
@@ -332,11 +333,18 @@ function compile(source,target="js",report=null) {
           code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+result+";}"
           scope=outer;need("\n");continue
         }
-        code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+body(local,true)+"return null;}"
+        returns=[];finalReturn=-1
+        const compiledBody=body(new Map(local),true)
+        if(report&&returns.length&&returns.every(t=>t===returns[0])&&finalReturn===p)
+          functions.get(key).result=returns[0]
+        returns=null
+        code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+compiledBody+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
-        code+="return "+expr()+";"
+        const result=expr()
+        if(report&&returns){returns.push(infer(result));if(depth===1)finalReturn=p+1}
+        code+="return "+result+";"
       }else{
         const key=name()
         if(readonly.has(scope.get(key)))fail("Class fields are read-only.")
@@ -780,6 +788,11 @@ function numericModule(source){
     }
     if(eat("end")&&blocks.length){
       const block=blocks.pop()
+      if(block.kind==="range"){
+        f.code.push(12,0,11)
+        f.locals.delete(block.key)
+        f.locals.set(Symbol(),block.slot)
+      }
       if(block.kind==="repeat"){
         f.code.push(32,...leb(block.index),68,0,0,0,0,0,0,240,63,161,33,...leb(block.index),12,0,11)
       }
@@ -798,9 +811,21 @@ function numericModule(source){
     }else if(eat("else")){
       if(blocks.at(-1)?.kind!=="if")fail()
       blocks.at(-1).kind="else";f.code.push(5)
+    }else if(eat("for")){
+      const key=name()
+      need("in");need("range");need("(")
+      if(f.locals.has(key)||ids.has("range")||blocks.some(b=>["range","repeat"].includes(b.kind)))fail()
+      if(!/^\d+$/.test(tokens[p])||Number(tokens[p])>100000)fail()
+      const counter=f.locals.size,slot=counter+1
+      f.locals.set(Symbol(),counter);f.locals.set(key,slot)
+      // Each pass copies the next one-based index into the visible loop variable.
+      f.code.push(68,0,0,0,0,0,0,0,0,33,...leb(counter),2,64,3,64,32,...leb(counter))
+      const literalStart=p;expr();if(p!==literalStart+1)fail();need(")")
+      f.code.push(102,13,1,32,...leb(counter),68,0,0,0,0,0,0,240,63,160,34,...leb(counter),33,...leb(slot))
+      blocks.push({kind:"range",key,slot})
     }else if(eat("repeat")){
       const count=tokens[p]
-      if(!/^\d+$/.test(count)||Number(count)>100000||blocks.some(b=>b.kind==="repeat"))fail()
+      if(!/^\d+$/.test(count)||Number(count)>100000||blocks.some(b=>["repeat","range"].includes(b.kind)))fail()
       const index=f.locals.size
       f.locals.set(Symbol(),index)
       expr();if(p!==2)fail();eat("times")
@@ -855,7 +880,7 @@ function validateSeed(source){
   if(source.length>12000)throw Error("Keep Seed programs under 12,000 characters.")
   for(const [i,line] of source.split(/\r?\n/).entries()){
     const plain=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"")
-    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:show|chart|count)\b|^\s*repeat\s+(?!\d+\s*$)/.test(plain.replace(/\b[0-9]+\.[0-9]+\b/g,"0"))||line.includes("${"))
+    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:show|chart|count)\b|^\s*repeat\s+(?!\d+(?:\s+times)?(?:\s+say\b.*)?\s*$)/.test(plain.replace(/\b[0-9]+\.[0-9]+\b/g,"0"))||line.includes("${"))
       throw Error("Line "+(i+1)+" · Outside the Seed subset. Try Seed sum.")
   }
 }

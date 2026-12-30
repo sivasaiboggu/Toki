@@ -1,4 +1,5 @@
 const samples={
+ "Motif":["site Motif\ndescription A collection of kinetic sculptures made with Toki.\nsculpt Helix | loop | vermilion | A continuous ribbon of fine discs, turning through its own shadow.\nsculpt Bloom | flower | cobalt | Six lobes open and close as the curve turns around its centre.\nsculpt Fold | knot | jade | One strand crosses itself, folding space into a shifting knot.\n", "Drag to turn a sculpture."],
  "Flux":["site Flux\ndescription Design a flowing line print and save it as a high-resolution PNG.\nweave Afterglow | ember | 72 | 48\n", "Try ocean, citrus or iris."],
  "Surface Lab":["site Surface Lab\nlayout studio\ntheme ink\nbrand Surface Lab\nnav Wave open Waves\nheadline Ripple\nsubtitle Drag the slider to rotate the mesh.\nsurface ripple\npage Waves\nlayout studio\ntheme ink\nbrand Surface Lab\nnav Ripple open Surface Lab\nheadline Waves\nsurface wave\n", "Try surface saddle."],
  "Easy math":["let points be 10\n3 times\n  add 5 to points\nend\nsubtract 2 from points\ncalculate points\n", "Change the numbers and press Run."],

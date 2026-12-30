@@ -520,3 +520,40 @@ Share the generated file through a host you control. Replace TRUSTED_SHA256 with
 For a Worker with store routes, bind DB to a D1 database initialized with store.sql. Configure TOKI_USERS as a secret containing a JSON object mapping stable, unique account IDs to distinct randomly generated bearer tokens of 32 to 256 printable non-space ASCII characters. Never reuse account IDs. Rotating a token keeps its records. This mode uses separate buckets and takes precedence over TOKI_TOKEN. Existing shared records are not migrated. Without TOKI_USERS the previous shared token mode remains available.
 
 Optionally bind a rate limiter as TOKI_LIMITER. It checks authenticated requests per account or one shared bucket. Set the limit and period in the hosting configuration. This is a service integration example. Configure edge protection for unauthenticated traffic, monitoring, backups and recovery separately. Studio's public demo does not provision user databases.
+
+## Motion and sculpture
+
+    site Motif
+    sculpt Helix | loop | vermilion | A curve in motion.
+    sculpt Bloom | flower | cobalt | Six petals in orbit.
+    sculpt Fold | knot | jade | One continuous strand.
+
+Use up to three sculptures on a dedicated page. Each line gives a short name (up to ten characters), shape, color and caption. Mix the three shapes and colors above. Drag horizontally to rotate. Play resumes from the current angle. Reduced motion starts playback paused.
+
+    site Launch
+    animate spring
+    title Your next exhibition
+    text A new collection arrives in May.
+
+Use zoom, reveal, spring, slide, rise, fade or none on ordinary pages. Motion is a browser feature. Native page renderers have a smaller set of components.
+
+## Clustering points
+
+    node cli.js add clustering
+
+    use "packages/clustering.toki"
+    centres = kmeans([[0,0],[2,2],[8,8],[10,10]], [[0,0],[10,10]], 3)
+    say centres
+    say clusterIndex([9,8], centres)
+
+Each point has two coordinates. Supply initial centres and one to 100 iterations. An empty group keeps its previous centre. The example returns two centres and assigns the new point to group 1 using zero-based indexing.
+
+## Compiler targets in RC12
+
+    total = 0
+    for i in range(5)
+      total += i * i
+    end
+    say total
+
+The numeric WebAssembly target accepts a single literal range bound from 0 to 100000. Indices start at 1. Nested loops remain unsupported. Seed accepts repeat 3 times say 42. Type reports propagate a shared result type when a multi-line function ends with an unconditional return and all observed returns agree.

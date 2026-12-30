@@ -102,8 +102,16 @@ fn emit(tokens)
     return "function " + rest + " {"
   end
   if head == "t_repeat"
-    assert len(tokens) == 2
-    return "for (let i = 0, end = " + tokens[1] + "; i < end; i++) {"
+    loop = "for (let i = 0, end = " + tokens[1] + "; i < end; i++) {"
+    restTokens = drop(tokens, 2)
+    if len(restTokens) > 0 and restTokens[0] == "t_times"
+      restTokens = drop(restTokens, 1)
+    end
+    if len(restTokens) > 0
+      assert restTokens[0] == "t_say"
+      return loop + " t_say(" + join(drop(restTokens, 1), " ") + "); }"
+    end
+    return loop
   end
   if head == "t_if"
     return "if (" + rest + ") {"

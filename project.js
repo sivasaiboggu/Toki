@@ -3,7 +3,7 @@ const fs=require("node:fs"), path=require("node:path")
 const {spawnSync}=require("node:child_process")
 function createProject(name,template="atlas"){
   if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(name))throw Error("Choose a simple project name.")
-  if(!["forma","atlas","folio","calculator","records","arcade"].includes(template))throw Error("Choose forma, atlas, folio, calculator, records or arcade.")
+  if(!["motif","flux","forma","atlas","folio","calculator","records","arcade"].includes(template))throw Error("Choose motif, flux, forma, atlas, folio, calculator, records or arcade.")
   const source=fs.readFileSync(path.join(__dirname,"examples",template+".toki"))
   fs.mkdirSync(name)
   fs.writeFileSync(path.join(name,"main.toki"),source,{flag:"wx"})

@@ -86,3 +86,8 @@ worker.test.js
 examples/flux.toki
 registry/perceptron.toki
 rc11.test.js
+examples/motif.toki
+registry/clustering.toki
+drizzle/0000_catalog.sql
+catalog-store.js
+rc12.test.js

@@ -161,3 +161,40 @@
 .loom dialog::backdrop{background:#12131ace}
 .loom dialog img{width:100%;max-height:60svh;object-fit:contain;display:block;border-radius:10px;margin-bottom:12px}
 .paper.loom dialog a{flex:none;background:#e1f994;box-shadow:none;border:0}
+
+.paper.motif{width:100%;border-radius:0;min-height:100svh;background:#f6f5ef;color:#181914;font:17px/1.45 Arial,sans-serif;text-align:left;display:flex;flex-direction:column}
+.motif *{box-sizing:border-box}
+.motif header,.motif .works,.motif header b{display:flex;align-items:center}
+.motif header,.motif .works{margin:0 5%;justify-content:space-between}
+.motif header{padding:20px 0;border-bottom:1px solid #c6c6bd}
+.motif header b{letter-spacing:-.07em;font-size:34px;gap:13px}
+.motif header b:before{content:"";width:40px;height:32px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,#181914 0 6px,transparent 6px 10px)}
+.paper.motif button{flex:none;margin:0;font:500 16px Arial;border:1px solid #bebeb5;box-shadow:none;background:none;color:inherit;border-radius:40px;padding:10px 23px;transition:background .25s,color .25s}
+.paper.motif button:hover{background:#e6e5de;transform:none}
+.motif .exhibit{position:relative;display:flex;align-items:center;flex:1;min-height:48cqw;margin:0 5%}
+.motif .caption{z-index:1;width:40%}
+.motif small{font:14px monospace;letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.motif small:before{content:"";background:var(--pigment);height:12px;width:12px;border-radius:50%}
+.paper.motif h1{font:normal 11.8cqw/.97 Georgia,"Liberation Serif",serif;letter-spacing:-.085em;margin:2cqw 0 1.5cqw -.04em}
+.paper.motif .caption p{font-size:clamp(18px,1.55cqw,28px);max-width:29ch;letter-spacing:-.022em;line-height:1.45;color:#51524c;margin:0 0 2.6cqw}
+.paper.motif .caption button{background:#181914;color:#fff;padding:16px 25px;gap:12px}
+.motif .caption button:before{content:"";border-left:10px solid white;border-block:6px solid transparent}
+.motif .caption button.playing:before{border:0;border-inline:3px solid white;height:13px;width:4px}
+.motif .exhibit>canvas{position:absolute;width:56cqw;right:-2%;image-rendering:auto;touch-action:pan-y;cursor:grab;filter:drop-shadow(0 26px 18px #50240c16)}
+.motif .exhibit>canvas:active{cursor:grabbing}
+.motif .works{border-top:1px solid #c6c6bd;z-index:1}
+.paper.motif .works button{flex:1;border:none;border-radius:0;gap:16px;font-size:20px;padding:18px 0;position:relative}
+.motif .works button[aria-pressed=true]:before{content:"";position:absolute;top:-2px;width:100%;height:3px;background:var(--pigment)}
+.motif .works canvas{width:70px;image-rendering:auto}
+.motif dialog{max-width:min(90%,440px);background:#f6f5ef;padding:30px;border:0;border-radius:18px}
+.motif dialog::backdrop{background:#1118}
+@container(max-width:740px){
+.motif header{padding:10px 0}.motif header b{font-size:26px}
+.motif .exhibit{flex-direction:column;justify-content:center;padding-bottom:22px}
+.motif .exhibit>canvas{position:static;order:-1;width:min(89cqw,42svh);margin:-4px 0}
+.motif .caption{width:100%}
+.paper.motif h1{font-size:clamp(56px,17cqw,90px);margin:10px 0}
+.paper.motif .caption p{font-size:17px;margin-bottom:16px;max-width:38ch}
+.paper.motif .works button{flex-direction:column;gap:3px;font-size:16px;padding:10px 0}
+.motif .works canvas{width:50px}
+}

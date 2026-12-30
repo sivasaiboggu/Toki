@@ -1,0 +1,50 @@
+# Lloyd's algorithm for two-dimensional data with explicit initial centres.
+fn clusterIndex(point: list, centres: list)
+  assert len(point) == 2 and len(centres) > 0
+  best = 0
+  minimum = 0
+  for step in range(len(centres))
+    centre = centres[step - 1]
+    assert len(centre) == 2
+    x = point[0] - centre[0]
+    y = point[1] - centre[1]
+    distance = x*x + y*y
+    if step == 1 or distance < minimum
+      best = step - 1
+      minimum = distance
+    end
+  end
+  return best
+end
+
+fn kmeans(points: list, seeds: list, iterations: number)
+  assert len(points) > 0 and len(seeds) > 0
+  assert iterations >= 1 and iterations <= 100 and floor(iterations) == iterations
+  centres = seeds
+  for epoch in range(iterations)
+    labels = []
+    for point in points
+      labels = append(labels, clusterIndex(point, centres))
+    end
+    updated = []
+    for k in range(len(centres))
+      x = 0
+      y = 0
+      size = 0
+      for i in range(len(points))
+        if labels[i - 1] == k - 1
+          x += points[i - 1][0]
+          y += points[i - 1][1]
+          size += 1
+        end
+      end
+      if size > 0
+        updated = append(updated, [x / size, y / size])
+      else
+        updated = append(updated, centres[k - 1])
+      end
+    end
+    centres = updated
+  end
+  return centres
+end

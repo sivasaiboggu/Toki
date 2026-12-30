@@ -69,3 +69,11 @@ Seed adds literal repeat blocks and single-expression functions. Wasm can reduce
 - The perceptron example ran in JavaScript and a local C++ build. Expand model coverage, graphics APIs and native target tests. Physical Android, iOS and desktop device validation and signing remain open.
 - Community bundles can be distributed independently. A hosted upload service still needs publisher identity, moderation, revocation and abuse controls.
 - Exported Workers support isolated account buckets and an optional limiter. Tests use simulated bindings. Live D1 testing, operational monitoring, backups, recovery and production identity management remain open.
+
+## RC12 verification scope
+
+Motif and the three new entrance effects target the web. The gallery uses projected disc geometry and Canvas. The standalone export and browser preview share the renderer. Browser tests covered a desktop viewport and a 390 px frame. Physical devices, signed native builds and graphics parity remain open.
+
+Seed gained inline repetition. The full compiler still depends on JavaScript. Numeric WebAssembly accepts bounded range loops. General collections, strings and whole-program inference remain future work. K-means runs in JavaScript and the C++ script target. Neural network libraries and GPU rendering remain open.
+
+The hosted catalog mirrors reviewed release files into D1 when bound. Source and digest must match the release before serving a package. The package path is public and read-only. Open publisher enrollment, moderation, account recovery, production service monitoring and restoration tests remain future work. A catalog database does not provision databases for visitor projects.

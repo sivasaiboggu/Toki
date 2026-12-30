@@ -30,6 +30,11 @@ function studio(source,photos=new Map()) {
     if(op==="go"){op="nav";v=v+" open "+v}
     const part={op,v,line}
     if(op==="description"){page.description=v;continue}
+    if(op==="sculpt"){
+      const [title,shape,color,copy,...extra]=part.fields=v.split("|").map(t=>t.trim())
+      if(!title||title.length>10||!copy||extra.length||!["loop","flower","knot"].includes(shape)||!["vermilion","cobalt","jade"].includes(color))
+        fail("Try sculpt Helix | loop | vermilion | A curve in motion.")
+    }
     if(op==="weave"){
       const [title,color,n,a,...other]=part.fields=v.split("|").map(t=>t.trim())
       if(!title||other.length||!["ember","ocean","citrus","iris"].includes(color)||!/^\d+$/.test(n)||!/^\d+$/.test(a)||+n<12||+n>120||+a>100)
@@ -53,7 +58,7 @@ function studio(source,photos=new Map()) {
         fail(op==="faq"?"Use faq Question | Answer":"Use "+op+" Label | Heading | Description")
     }
     if(op==="animate"){
-      if(!["rise","fade","slide","none"].includes(v))fail("Choose rise, slide, fade or none.")
+      if(!["rise","fade","slide","zoom","spring","reveal","none"].includes(v))fail("Choose rise, slide, fade, zoom, spring, reveal or none.")
       page.motion=v;continue
     }
     if(op==="ask"){
@@ -85,7 +90,7 @@ function studio(source,photos=new Map()) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -93,6 +98,7 @@ function studio(source,photos=new Map()) {
     page.parts.push(part)
   }
   for(const p of pages)for(const x of p.parts){
+    if(x.op==="sculpt"&&(p.parts.length>3||p.parts.some(a=>a.op!=="sculpt")))throw Error("Use one to three sculptures on a dedicated page.")
     if(x.op==="weave"&&p.parts.length!==1)throw Error("Line "+x.line+" · Use weave on its own page.")
     if(x.action==="open"&&!names.has(x.arg))throw Error("Line "+x.line+" · Add a page named "+x.arg+".")
     if(["add","take","reset"].includes(x.action)&&!p.parts.some(y=>y.op==="score"))throw Error("Line "+x.line+" · Add a line like score Points first.")
@@ -172,6 +178,53 @@ function sprite(canvas,kind){
   else [" XXX ","XwwwX","XoooX"," XooX"," XooX","XsooX","oooX ","XXX  "].forEach((r,i)=>line(r,23,19+i))
   rows.forEach((row,i)=>line(row,7,i+9))
 }
+// Project a stack of discs along a closed space curve. Shared by the browser and film renderer.
+function sculpture(c,shape,color,t,count=156){
+  const tau=2*Math.PI,{cos,sin}=Math
+  const colors={
+    vermilion:["#400908","#a91b08","#fa3508","#ff6330","#ffb387"],
+    cobalt:["#090941","#1b1e9c","#334fff","#6b8aff","#bdd6ff"],
+    jade:["#062d25","#00624a","#02986b","#42ce95","#ceffa8"]
+  }[color]
+  const turn=t*.45, tilt=.57+.27*sin(t*.7)
+  function point(a){
+    let x,y,z
+    if(shape==="loop"){
+      const r=238+35*cos(3*a+t)
+      x=r*cos(a);y=r*sin(a);z=138*sin(2*a+t*.7)
+    }else if(shape==="flower"){
+      const r=208+(62+28*sin(t))*cos(6*a)
+      x=r*cos(a);y=r*sin(a);z=65*sin(3*a+t)
+    }else{
+      const r=158+80*cos(3*a)
+      x=r*cos(2*a);y=r*sin(2*a);z=117*sin(3*a)
+    }
+    const u=x*cos(turn)-y*sin(turn),v=x*sin(turn)+y*cos(turn)
+    return [u,v*cos(tilt)-z*sin(tilt),v*sin(tilt)+z*cos(tilt)]
+  }
+  const discs=[]
+  for(let i=0;i<count;i++){
+    const a=tau*i/count+t*.08,[x,y,z]=point(a),[u,v,w]=point(a+.001)
+    const dx=u-x,dy=v-y,dz=w-z,mag=Math.hypot(dx,dy,dz)
+    const k=1800/(1800-z),radius=(shape==="loop"?111+24*cos(3*a-t):shape==="flower"?71:65)*k
+    discs.push({x:x*k,y:y*k,z,radius,angle:Math.atan2(dy,dx),ratio:Math.max(.015,Math.abs(dz/mag))})
+  }
+  c.save()
+  c.scale(.96,.96)
+  c.rotate(-.34)
+  for(const {x,y,z,radius:r,angle,ratio} of discs.sort((a,b)=>a.z-b.z)){
+    const g=c.createLinearGradient(x-.56*r,y-.82*r,x+.56*r,y+.82*r)
+    g.addColorStop(0,colors[4]);g.addColorStop(.15,colors[3]);g.addColorStop(.44,colors[2])
+    g.addColorStop(.76,colors[1]);g.addColorStop(1,colors[0])
+    c.beginPath();c.ellipse(x,y,r*ratio,r,angle,0,tau)
+    c.fillStyle=g;c.fill()
+    c.strokeStyle=colors[0];c.lineWidth=1.6;c.stroke()
+    c.strokeStyle=colors[4];c.lineWidth=.68;c.stroke()
+    if(z<0){c.fillStyle="rgba(12,6,12,"+Math.min(.39,-z/600)+")";c.fill()}
+  }
+  c.restore()
+}
+
 function render(pages,root,notify=()=>{}){
   const counts=new Map(),lists=new Map()
   function printArt(canvas,style){
@@ -223,6 +276,85 @@ function render(pages,root,notify=()=>{}){
       if(cls)node.className=cls
       if(text!=null)node.textContent=text
       parent.append(node);return node
+    }
+    const works=p.parts.filter(x=>x.op==="sculpt")
+    if(works.length){
+      root.className="paper motif"
+      const header=el("header",root)
+      el("b",header,p.title)
+      const btn=(parent,name,action)=>{
+        const b=el("button",parent,name)
+        b.type="button";b.onclick=action;return b
+      }
+      const info=btn(header,"About",()=>dialog.showModal())
+      const dialog=el("dialog",root)
+      dialog.setAttribute("aria-label","About "+p.title)
+      el("h2",dialog,p.title);el("p",dialog,p.description||"Kinetic sculptures")
+      el("p",dialog,"Select a sculpture or drag across the artwork to turn it. Use the motion control to play or pause.")
+      btn(dialog,"Close",()=>dialog.close())
+      const hero=el("div",root,null,"exhibit")
+      const caption=el("div",hero,null,"caption")
+      const label=el("small",caption,"Kinetic collection")
+      const title=el("h1",caption),desc=el("p",caption)
+      const canvas=el("canvas",hero)
+      canvas.width=canvas.height=1280
+      const c=canvas.getContext("2d")
+      const foot=el("div",root,null,"works")
+      let selected=0,time=0,frame,last=0,drag=null
+      const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches||document.body.classList.contains("quiet")
+      let running=!reduced
+      const tabs=works.map(({fields:[name,shape,color]},i)=>{
+        const b=btn(foot,"",()=>select(i))
+        const thumb=el("canvas",b);thumb.width=thumb.height=144
+        const ctx=thumb.getContext("2d");ctx.translate(72,72);ctx.scale(.17,.17)
+        sculpture(ctx,shape,color,0,76)
+        el("span",b,name)
+        return b
+      })
+      function paint(){
+        const [name,shape,color]=works[selected].fields
+        c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1280,1280)
+        c.translate(640,640);c.scale(1.43,1.43)
+        sculpture(c,shape,color,time)
+      }
+      function tick(now){
+        if(!running||!canvas.isConnected)return
+        if(now-last>=32){
+          time+=Math.min(now-last,65)*.00068;last=now;paint()
+        }
+        frame=requestAnimationFrame(tick)
+      }
+      function sync(){
+        cancelAnimationFrame(frame)
+        toggle.textContent=running?"Pause motion":"Play motion"
+        toggle.classList.toggle("playing",running)
+        if(running){last=performance.now();frame=requestAnimationFrame(tick)}
+      }
+      const toggle=btn(caption,"",()=>{running=!running;sync()})
+      function select(i){
+        selected=i;time=0
+        const [name,shape,color,copy]=works[i].fields
+        title.textContent=name;desc.textContent=copy
+        canvas.setAttribute("aria-label",name+" in "+color)
+        root.style.setProperty("--pigment",({vermilion:"#e23310",cobalt:"#324bea",jade:"#008059"})[color])
+        tabs.forEach((b,j)=>b.setAttribute("aria-pressed",i===j))
+        paint()
+        if(!reduced){
+          for(const part of [canvas,title,desc]){
+            part.getAnimations().forEach(a=>a.cancel())
+            part.animate([{opacity:0,transform:part===canvas?"scale(.84) rotate(-10deg)":"translateY(18px)"},{opacity:1,transform:"none"}],{duration:600,easing:"cubic-bezier(.18,.78,.18,1)"})
+          }
+        }
+      }
+      canvas.onpointerdown=e=>{
+        canvas.setPointerCapture(e.pointerId);drag=e.clientX;running=false;sync()
+      }
+      canvas.onpointermove=e=>{
+        if(drag===null)return
+        time+=(e.clientX-drag)*.014;drag=e.clientX;paint()
+      }
+      canvas.onlostpointercapture=()=>{drag=null}
+      select(0);sync();return
     }
     const weave=p.parts.find(x=>x.op==="weave")
     if(weave){
@@ -570,8 +702,12 @@ function render(pages,root,notify=()=>{}){
         }
       }
     }
-    if(p.motion&&p.motion!=="none"&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!document.body.classList.contains("quiet"))
-      Array.from(box.children).forEach((child,i)=>child.animate([{opacity:0,transform:p.motion==="fade"?"none":p.motion==="rise"?"translateY(15px)":"translateX(-20px)"},{opacity:1,transform:"none"}],{duration:390,delay:Math.min(i,8)*48,fill:"backwards",easing:"cubic-bezier(.2,.8,.2,1)"}))
+    if(p.motion&&p.motion!=="none"&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!document.body.classList.contains("quiet")){
+      const from={rise:{transform:"translateY(15px)"},slide:{transform:"translateX(-20px)"},zoom:{transform:"scale(.86)"},spring:{transform:"translateY(32px) scale(.92)"},reveal:{clipPath:"inset(0 100% 0 0)"},fade:{}}
+      Array.from(box.children).forEach((child,i)=>child.animate([{opacity:0,...from[p.motion]},{opacity:1,transform:"none",clipPath:"inset(0 -100%)"}],{
+        duration:p.motion==="spring"?750:550,delay:Math.min(i,8)*65,fill:"backwards",
+        easing:p.motion==="spring"?"cubic-bezier(.18,1.52,.32,1)":"cubic-bezier(.2,.8,.2,1)"}))
+    }
     box.append(message)
     if(!p.parts.length)el("h1",box,p.title)
     root.scrollTop=0
@@ -599,6 +735,6 @@ function web(source,css,photos){
     return ["text","section","note","brand","footer"].includes(part.op)?"<p>"+escape(part.v)+"</p>":""
   }).join("")
   const description=(pages[0].description||pages[0].parts.find(x=>x.op==="hero")?.fields[2]||pages[0].title).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")
-  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,sculpture,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
 }
-if(typeof module!=="undefined")module.exports={studio,web,landscape,sprite}
+if(typeof module!=="undefined")module.exports={sculpture,studio,web,landscape,sprite}

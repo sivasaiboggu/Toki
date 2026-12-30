@@ -1,10 +1,25 @@
-# Toki 1.0 RC11
+# Toki 1.0 RC12
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
+
+## Build an animated gallery
+
+[Open Motif](https://toki-studio.idealnook65.chatgpt.site/motif) · [Open the example source](examples/motif.toki)
+
+```toki
+site Motif
+sculpt Helix | loop | vermilion | A curve in motion.
+sculpt Bloom | flower | cobalt | Six petals in orbit.
+sculpt Fold | knot | jade | One continuous strand.
+```
+
+Choose **Motif** in Studio. Drag the artwork to turn it, switch sculptures or pause playback. Export the page as standalone HTML. On the command line, run `node cli.js new gallery motif` and then `node cli.js web gallery/main.toki gallery.html`.
+
+RC12 adds spring, zoom and reveal entrances for ordinary pages, inline repetition in Seed, bounded numeric range loops in WebAssembly, type reports for explicit function returns, and [two-dimensional clustering](registry/clustering.toki). The [package index](https://toki-studio.idealnook65.chatgpt.site/registry.json) lists reviewed modules. See [release scope](ROADMAP.md#rc12-verification-scope).
 
 ## Make a print with RC11
 

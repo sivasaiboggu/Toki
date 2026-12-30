@@ -2,7 +2,10 @@
 const fs=require("node:fs"),path=require("node:path"),{createHash}=require("node:crypto")
 const {compile}=require("./toki")
 function registry(){
-  return ["learning","geometry","scaling","perceptron"].map(name=>{
+  const modules=fs.readFileSync(path.join(__dirname,"release-files.txt"),"utf8").split(/\r?\n/).filter(f=>f.startsWith("registry/")&&f.endsWith(".toki")).map(f=>f.slice(9)).sort()
+  return modules.map(file=>{
+    const name=file.slice(0,-5)
+    if(!/^[a-z][a-z0-9-]{0,47}$/.test(name))throw Error("Invalid module name")
     const source=fs.readFileSync(path.join(__dirname,"registry",name+".toki"),"utf8")
     compile(source)
     return {name,version:"1.0.0",source,sha256:createHash("sha256").update(source).digest("hex")}
