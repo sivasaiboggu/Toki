@@ -1,10 +1,37 @@
-# Toki 1.0 RC7
+# Toki 1.0 RC8
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio (owner access)](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://raw.githubusercontent.com/sivasaiboggu/Toki/main/dist/index.html)
+## Build an interactive gallery with RC8
+
+[Open Forma](https://toki-studio.idealnook65.chatgpt.site/forma) (owner access) · [View source](examples/forma.toki)
+
+In Studio, choose **Forma prints**, select a category and open a print. Each poster has an 800 × 960 PNG download. The exported gallery runs offline.
+
+```toki
+site Forma
+layout gallery
+description A collection of geometric prints.
+brand Forma
+hero Print archive | Shape studies. | Explore the collection.
+poster Motion | Signal | wave | A single frequency folds back into itself.
+poster Geometry | Noon | sun | A study of shadows.
+footer Independent print studio
+```
+
+Choose **Workshop → Website images** to embed your own photos. Add an image after a hero to create a split layout on wide screens. Export HTML before reloading the tab. Project backups include photos up to a total backup size of 64 MB.
+
+```sh
+node cli.js new prints forma
+node cli.js web prints/main.toki gallery.html
+node cli.js wasm examples/branch.toki fare.wasm
+```
+
+[Gallery and image limits](docs/guide.md#gallery-and-images) · [Numeric control flow](docs/guide.md#wasm-control-flow)
+
 ## New in RC7
 
 Choose **Student class** in Studio or run `node cli.js run examples/classes.toki`. The example prints `Siva true` and `(92, 97)`.

@@ -608,7 +608,8 @@ function wasm(ir){
 // Use the normal frontend first for name, scope and arity diagnostics.
 function numericModule(source){
   compile(source)
-  const funcs=[], ids=new Map()
+  const funcs=[], ids=new Map(),blocks=[]
+  const comparisons=new Map([["==",97],["!=",98],["<",99],[">",100],["<=",101],[">=",102]])
   const leb=n=>{
     const bytes=[]
     do{const b=n&127;n>>>=7;bytes.push(n?b|128:b)}while(n)
@@ -634,7 +635,7 @@ function numericModule(source){
     line++
     const row=raw.split("#")[0].trim()
     if(!row)continue
-    const tokens=row.match(/\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|[+*-]=|\S/gu)
+    const tokens=row.match(/\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|[+*!=<>-]=|\S/gu)
     let p=0
     const eat=s=>tokens[p]===s?(p++,true):false
     const need=s=>{if(!eat(s))fail()}
@@ -669,12 +670,36 @@ function numericModule(source){
         f.code.push(opcodes[op])
       }
     }
-    if(eat("end")){
+    if(eat("end")&&blocks.length){
+      const block=blocks.pop()
+      if(block.kind==="repeat"){
+        f.code.push(32,...leb(block.index),68,0,0,0,0,0,0,240,63,161,33,...leb(block.index),12,0,11)
+      }
+      f.code.push(11)
+    }else if(tokens[0]==="end"){
       if(f===main)fail()
       finish()
     }else if(f.finished)fail()
-    else if(eat("fn")){
-      if(f!==main)fail()
+    else if(eat("if")){
+      expr()
+      const op=tokens[p++]
+      if(!comparisons.has(op))fail()
+      expr()
+      f.code.push(comparisons.get(op),4,64)
+      blocks.push({kind:"if"})
+    }else if(eat("else")){
+      if(blocks.at(-1)?.kind!=="if")fail()
+      blocks.at(-1).kind="else";f.code.push(5)
+    }else if(eat("repeat")){
+      const count=tokens[p]
+      if(!/^\d+$/.test(count)||Number(count)>100000||blocks.some(b=>b.kind==="repeat"))fail()
+      const index=f.locals.size
+      f.locals.set(Symbol(),index)
+      expr();if(p!==2)fail();eat("times")
+      f.code.push(33,...leb(index),2,64,3,64,32,...leb(index),68,0,0,0,0,0,0,0,0,97,13,1)
+      blocks.push({kind:"repeat",index})
+    }else if(eat("fn")){
+      if(f!==main||blocks.length)fail()
       const key=name(),args=[]
       need("(")
       if(!eat(")")){
@@ -684,6 +709,7 @@ function numericModule(source){
       f=make(key,args)
       if(eat("=")){expr();f.finished=true;finish()}
     }else if(f===main?(eat("say")||eat("print")):eat("return")){
+      if(blocks.length)fail()
       expr();f.finished=true
     }else{
       const key=name()
@@ -695,12 +721,13 @@ function numericModule(source){
       }
       expr()
       if(op!=="=")f.code.push(opcodes[op[0]])
+      if(blocks.length&&!f.locals.has(key))fail()
       if(!f.locals.has(key))f.locals.set(key,f.locals.size)
       f.code.push(33,...leb(f.locals.get(key)))
     }
     if(p!==tokens.length)fail()
   }
-  if(f!==main||!main.finished)fail()
+  if(f!==main||!main.finished||blocks.length)fail()
   funcs.push(main)
   const bytes=Uint8Array.from([0,97,115,109,1,0,0,0,
     ...section(1,funcs.map(g=>[96,...sized(g.args.map(()=>124)),1,124])),

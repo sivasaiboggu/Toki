@@ -1,0 +1,21 @@
+site Forma
+layout gallery
+description Explore six geometric prints from Forma, a small digital print studio.
+brand Forma®
+nav About open Studio
+hero Print archive   /   01—06 | Shape studies. | An ongoing collection of digital prints exploring rhythm, colour and negative space.
+poster Motion | Signal | wave | A single frequency folds back into itself.
+poster Geometry | Noon | sun | A study of shadows under the midday sun.
+poster Motion | Drift | tide | Lines trace a current moving across a still surface.
+poster Geometry | Interval | arch | A sequence of doorways in terracotta and ink.
+poster Motion | Pulse | pulse | Two orbits collide on a field of chartreuse.
+poster Geometry | Eclipse | moon | A pale circle slips behind the horizon.
+footer Forma   /   Digital print studio
+page Studio
+layout editorial
+theme peach
+brand Forma®
+nav Archive open Forma
+hero Studio notes | Made with code. | Each print begins as a small set of drawing instructions. Change the last two colours, move one curve and a new composition emerges.
+art orbit
+button Explore the prints open Forma

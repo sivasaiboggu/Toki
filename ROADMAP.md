@@ -43,3 +43,13 @@ RC6 adds responsive HTML layouts, two illustrated templates, Studio imports, CLI
 ## RC7 progress
 
 Initial JavaScript classes, immutable tuples and generic argument checks are available. Remaining work includes static type inference, generic return types, richer class semantics and parity across compiler targets. Studio now offers project search, JSON backup and isolated restore, reverse stepping by replay and imported and async script debugging. Source maps, debugger snapshots and cross-device verification remain open.
+
+## RC8 and next priorities
+
+RC8 adds the Forma gallery, image embedding, description metadata, page history and numeric WebAssembly control flow. The next milestones have concrete acceptance checks.
+
+1. Verify image backup and restore across browsers. Test exported sites at phone, tablet and desktop widths with keyboard navigation and reduced motion.
+2. Expand the initial HTML text fallback to include images and navigation. Verify meaningful content without JavaScript and keep interactions available after startup.
+3. Move numeric control flow onto a shared typed representation. Compare diagnostics, overflow and branch results across Node, WebAssembly and native targets.
+4. Expand Seed until it compiles the primary compiler and passes the same language suite. Retain the bootstrap comparison.
+5. Validate signed builds on physical devices and verify package integrity and dependency resolution before opening a registry.

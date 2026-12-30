@@ -6,7 +6,7 @@ async function test(){
  const get=(path,options)=>worker.fetch(new Request("https://example.org"+path,options))
  for(const [path,name] of [["/","index"],["/docs","docs"]])
    assert.equal(await (await get(path)).text(),fs.readFileSync("dist/"+name+".html","utf8"))
- for(const path of ["/atlas","/folio"])assert.match(await (await get(path)).text(),/className="paper /)
+ for(const path of ["/forma","/atlas","/folio"])assert.match(await (await get(path)).text(),/className="paper /)
  assert.equal((await get("/missing")).status,404)
  assert.equal((await get("/",{method:"POST"})).status,405)
  assert.equal(await (await get("/api/hello/Sai")).text(),"Hello, Sai!")

@@ -47,3 +47,24 @@ async function debug(){
  console.log("Classes, generic checks, tuples, backup validation and worker replay passed.")
 }
 debug().catch(err=>{console.error(err);process.exitCode=1})
+const {wasmProgram}=require("./toki")
+const wasmRun=s=>new WebAssembly.Instance(new WebAssembly.Module(wasmProgram(s))).exports.run()
+assert.equal(wasmRun(read("branch")),198)
+for(const op of ["<","<=",">",">=","==","!="]){
+ for(const count of [0,1,5,17]){
+   const s="x = 0.5\nrepeat "+count+" times\nif x "+op+" 0.5\nx += 1\nelse\nx -= 2\nend\nend\nsay x"
+   assert.equal(wasmRun(s),Number(run(s)))
+ }
+}
+assert.throws(()=>wasmProgram("x=0.5\nrepeat 100001\nx+=1\nend\nsay x"))
+assert.equal(studio(read("forma"))[0].parts.filter(x=>x.op==="poster").length,6)
+assert.throws(()=>studio("site Home\nposter Bad | X | unknown | Bad"))
+const photo="data:image/png;base64,AAAA"
+assert.ok(web("site Gallery\nimage cover.png | A tree","",new Map([["cover.png",photo]])).includes(photo))
+assert.throws(()=>studio("site Home\nimage ../cover.jpg | Tree"))
+assert.ok(!web('site Gallery\ndescription A "quote" <tag>',"").includes("<tag>"))
+console.log("Wasm branches, repeat blocks, gallery and photo exports passed.")
+const withPhoto={...backup,version:2,images:[["main.toki",[["cover.png",photo]]]]}
+assert.equal(restore(withPhoto).size,1)
+assert.throws(()=>restore({...withPhoto,images:[["main.toki",[["cover.png","invalid"]]]]}))
+assert.ok(web(read("forma"),"").includes("<h1>Shape studies.</h1>"))

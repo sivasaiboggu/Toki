@@ -1,6 +1,6 @@
 "use strict"
 // Toki's page compiler. Only data crosses the boundary into the app renderer.
-function studio(source) {
+function studio(source,photos=new Map()) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
@@ -25,8 +25,15 @@ function studio(source) {
       pages.push(page);continue
     }
     const part={op,v,line}
+    if(op==="description"){page.description=v;continue}
+    if(op==="poster"){
+      part.fields=v.split("|").map(t=>t.trim())
+      if(part.fields.length!==4||part.fields.some(t=>!t)||!["wave","sun","tide","arch","pulse","moon"].includes(part.fields[2]))
+        fail("Use poster Category | Name | wave | Caption.")
+      if(page.parts.filter(a=>a.op==="poster").length>=12)fail("Use up to 12 prints per page.")
+    }
     if(op==="layout"){
-      if(!["editorial","studio"].includes(v))fail("Choose editorial or studio.")
+      if(!["editorial","studio","gallery"].includes(v))fail("Choose editorial, studio or gallery.")
       page.layout=v;continue
     }
     if(op==="art"&&!["coast","orbit"].includes(v))fail("Choose coast or orbit.")
@@ -44,7 +51,13 @@ function studio(source) {
       if(!field||page.parts.some(a=>a.key===field[2]))fail("Try ask Your number as a with a new name.")
       part.key=field[2];part.v=field[1]
     }
-    if(op==="image"&&!/^[a-zA-Z0-9_-]+\.(png|jpg|webp|jpeg)$/i.test(v))fail("Use a local filename like profile.png.")
+    if(op==="image"){
+      const [file,...alt]=v.split("|")
+      part.v=file.trim();part.alt=alt.join("|").trim()||part.v
+      const src=photos.get(part.v)
+      if(src&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/i.test(src))part.src=src
+    }
+    if(op==="image"&&!/^[a-zA-Z0-9_-]+\.(png|jpg|webp|jpeg)$/i.test(part.v))fail("Use a local filename like profile.png.")
     if(op==="game"&&v!=="comet")fail("Try game comet.")
     if(op==="cube"&&!["Coral","Sky","Mint"].includes(v))fail("Try cube Coral, Sky or Mint.")
     if(op==="theme"){
@@ -62,7 +75,7 @@ function studio(source) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -150,8 +163,48 @@ function sprite(canvas,kind){
 }
 function render(pages,root,notify=()=>{}){
   const counts=new Map(),lists=new Map()
+  function printArt(canvas,style){
+    const colors={
+      wave:["#ff552a","#241b18"],sun:["#ffc847","#a02b14"],
+      tide:["#223fcc","#e6f1ff"],arch:["#e9875a","#372430"],
+      pulse:["#d3f451","#143f34"],moon:["#382a6c","#f9d7bd"]
+    }
+    const [bg,ink]=colors[style]
+    canvas.width=800;canvas.height=960
+    const c=canvas.getContext("2d")
+    c.fillStyle=bg;c.fillRect(0,0,800,960)
+    c.strokeStyle=c.fillStyle=ink
+    if(style==="wave"||style==="pulse"){
+      c.translate(400,480);c.lineWidth=6
+      for(let i=0;i<46;i++){
+        c.rotate(Math.PI/46);c.beginPath()
+        c.ellipse(style==="wave"?115:0,0,315,style==="wave"?130:175,0,0,Math.PI*2)
+        c.stroke()
+      }
+    }else if(style==="arch"){
+      c.lineWidth=32
+      for(let i=0;i<6;i++){
+        const r=356-i*60
+        c.beginPath();c.moveTo(400-r,960);c.arc(400,460,r,Math.PI,Math.PI*2)
+        c.lineTo(400+r,960);c.stroke()
+      }
+    }else if(style==="tide"){
+      c.lineWidth=6
+      for(let i=0;i<60;i++){
+        c.beginPath();c.moveTo(-10,100+i*13)
+        c.bezierCurveTo(200,950-i*12,560,-300+i*20,810,560+i*7);c.stroke()
+      }
+    }else{
+      c.beginPath();c.arc(400,395,308,0,Math.PI*2);c.fill()
+      for(let i=0;i<24;i++){
+        c.fillStyle=bg;c.fillRect(0,425+i*23,800,23)
+        c.fillStyle=ink;c.fillRect(style==="sun"?i*15:0,425+i*23,800-i*15,21-i*.8)
+      }
+    }
+  }
   function draw(p){
     root.replaceChildren()
+    if(root.tagName==="MAIN")document.title=p===pages[0]?p.title:p.title+" · "+pages[0].title
     root.className="paper "+p.theme+(p.layout?" spread "+p.layout:"")
     const scene=p.parts.find(x=>x.op==="scene"),pet=p.parts.find(x=>x.op==="pet")
     function el(tag,parent,text,cls){
@@ -178,7 +231,12 @@ function render(pages,root,notify=()=>{}){
     message.setAttribute("role","status")
     function act(x){
       if(x.action==="open"){
+        if(root.tagName==="MAIN"&&location.hash!=="#"+encodeURIComponent(x.arg)){
+          history.pushState(null,"","#"+encodeURIComponent(x.arg))
+        }
         draw(pages.find(a=>a.title===x.arg))
+        if(root.tagName==="MAIN")window.scrollTo(0,0)
+        else if(root.parentElement)root.parentElement.scrollTop=0
         if(!matchMedia("(prefers-reduced-motion:reduce)").matches)
           root.lastElementChild.animate([{opacity:0,transform:"translateX(10px)"},{opacity:1,transform:"none"}],{duration:215,easing:"ease-out"})
         notify(x.v,x.line);return
@@ -209,11 +267,46 @@ function render(pages,root,notify=()=>{}){
       }
       notify(x.v,x.line)
     }
-    let mast,grid,lead
+    let mast,grid,lead,gallery
     for(const x of p.parts){
       if(x.op!=="card")grid=null
       if(!["button","link"].includes(x.op))buttons=null
       switch(x.op){
+        case "poster":{
+          if(!gallery){
+            const filters=el("div",box,null,"filters")
+            gallery=el("div",box,null,"prints")
+            const groups=new Set(p.parts.filter(a=>a.op==="poster").map(a=>a.fields[0]))
+            for(const group of [null,...groups]){
+              const b=el("button",filters,group??"All prints")
+              b.setAttribute("aria-pressed",String(group===null))
+              b.onclick=()=>{
+                for(const other of filters.children)other.setAttribute("aria-pressed",String(other===b))
+                for(const tile of gallery.children)tile.hidden=group!==null&&tile.dataset.group!==group
+              }
+            }
+          }
+          const [group,title,style,caption]=x.fields
+          const tile=el("button",gallery)
+          tile.dataset.group=group
+          const canvas=el("canvas",tile)
+          printArt(canvas,style)
+          el("strong",tile,title+" ↗")
+          el("small",tile,group)
+          tile.onclick=()=>{
+            const dialog=el("dialog",root,null,"printDialog")
+            dialog.setAttribute("aria-label",title)
+            const close=el("button",dialog,"Close ×")
+            close.onclick=()=>dialog.close()
+            dialog.onclose=()=>{dialog.remove();tile.focus()}
+            printArt(el("canvas",dialog),style)
+            el("h2",dialog,title);el("p",dialog,caption)
+            const save=el("a",dialog,"Download PNG")
+            save.download=style+".png";save.href=canvas.toDataURL()
+            dialog.showModal()
+          }
+          break
+        }
         case "brand":case "nav":{
           mast??=el("div",box,null,"mast")
           if(x.op==="brand")el("strong",mast,x.v)
@@ -251,8 +344,9 @@ function render(pages,root,notify=()=>{}){
           f.inputMode="decimal";f.maxLength=64;fields.set(x.key,f);break
         }
         case "image":{
-          const img=el("img",box);img.alt=x.v;img.style.maxWidth="100%"
-          if(location.protocol==="file:")img.src=x.v
+          const img=el("img",lead||box);lead=null;img.alt=x.alt;img.loading="lazy";img.style.maxWidth="100%"
+          if(x.src)img.src=x.src
+          else if(root.tagName==="MAIN")img.src=x.v
           else img.alt="Place "+x.v+" beside the exported HTML."
           break
         }
@@ -328,13 +422,29 @@ function render(pages,root,notify=()=>{}){
     if(!p.parts.length)el("h1",box,p.title)
     root.scrollTop=0
   }
-  draw(pages[0])
+  if(root.tagName==="MAIN"){
+    const navigate=()=>draw(pages.find(p=>"#"+encodeURIComponent(p.title)===location.hash)||pages[0])
+    window.addEventListener("popstate",navigate)
+    navigate()
+  }else draw(pages[0])
 }
-function web(source,css){
-  const pages=studio(source)
+function web(source,css,photos){
+  const pages=studio(source,photos)
   if(!pages)throw Error("Start with app or site to make a web page.")
+  const used=pages.flatMap(p=>p.parts).reduce((n,x)=>n+(x.src?.length||0),0)
+  if(used>24000000)throw Error("Embedded images exceed 24 MB. Use fewer or smaller images.")
   const data=JSON.stringify(pages).replace(/</g,"\\u003c")
   const title=pages[0].title.replaceAll("&","&amp;").replaceAll("<","&lt;")
-  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+  const escape=value=>value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+  const initial=pages[0].parts.map(part=>{
+    const fields=part.fields?.map(escape)
+    if(part.op==="hero")return "<small>"+fields[0]+"</small><h1>"+fields[1]+"</h1><p>"+fields[2]+"</p>"
+    if(part.op==="faq")return "<details><summary>"+fields[0]+"</summary>"+fields[1]+"</details>"
+    if(fields)return "<h2>"+fields[1]+"</h2><p>"+fields.at(-1)+"</p>"
+    if(part.op==="title")return "<h1>"+escape(part.v)+"</h1>"
+    return ["text","section","note","brand","footer"].includes(part.op)?"<p>"+escape(part.v)+"</p>":""
+  }).join("")
+  const description=(pages[0].description||pages[0].parts.find(x=>x.op==="hero")?.fields[2]||pages[0].title).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
 }
 if(typeof module!=="undefined")module.exports={studio,web,landscape,sprite}

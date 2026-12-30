@@ -88,3 +88,22 @@
  .spread .print.orbit:hover i{transform:rotate(calc(var(--r,0deg) + 90deg)) scaleX(.33)}
  .spread .print.orbit i{transition:transform 1s ease}
 }
+.paper.gallery{--paper:#f5f3ec;--ink:#20211e;--action:#f95b34}
+.gallery .mast strong{font-size:clamp(26px,3.6cqi,48px);letter-spacing:-.07em}
+.gallery .lead{padding:6cqi 0 3cqi}
+.gallery .lead h1{font-size:clamp(44px,10.5cqi,150px);letter-spacing:-.08em}
+.gallery .lead p{max-width:48ch}
+.paper .filters{display:flex;flex-wrap:wrap;gap:6px;margin:25px 0}
+.paper .filters button,.paper .printDialog :is(a,button){flex:none;border:1px solid currentColor;box-shadow:none;padding:8px 16px;font-size:14px;background:transparent;color:inherit;border-radius:40px;min-height:40px}
+.paper .filters [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.prints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:32px 2cqi;margin-bottom:55px}
+.paper .prints button{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;text-align:left;background:none;color:inherit;border:0;box-shadow:none;border-radius:0;padding:0}
+.paper .prints button[hidden]{display:none}
+.paper .prints strong{font-size:20px;letter-spacing:-.04em}
+.paper :is(.prints,.printDialog) canvas{grid-column:1/-1;image-rendering:auto}
+.paper .printDialog{background:var(--paper);color:var(--ink);border:0;box-sizing:border-box;width:min(92vw,540px);max-height:92dvh;padding:20px}
+.printDialog::backdrop{background:#101010bb;backdrop-filter:blur(5px)}
+.paper .printDialog canvas{margin:12px auto;width:min(100%,41vh)}
+.paper .printDialog h2{margin:0}
+@media(prefers-reduced-motion:no-preference){.prints canvas{transition:transform .4s}.prints button:hover canvas{transform:translateY(-6px) rotate(-1deg)}}
+.spread img{display:block;width:100%;height:auto;border-radius:12px}.spread .lead img{aspect-ratio:4/5;object-fit:cover}.paper .prints button{min-width:0;grid-template-columns:minmax(0,1fr) auto}@container(min-width:720px){.spread .lead:has(img){grid-template-columns:1.15fr 1fr}}

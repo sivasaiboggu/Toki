@@ -4,6 +4,7 @@ const workerURL=URL.createObjectURL(new Blob([$("engine").textContent],{type:"te
 const mobile=()=>matchMedia("(max-width:740px)").matches
 try{document.body.classList.toggle("quiet",localStorage.getItem("toki:quiet")==="yes")}catch{}
 const motion=()=>!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion:reduce)").matches
+const sitePhotos=new Map()
 const initial={"main.toki":samples["Pocket pet"][0],"hello.toki":samples["First words"][0]}
 let files=new Map(Object.entries(initial)),current="main.toki",live=true,worker,timer,auto,previous="",tabs=[],runtimeId=0
 const answers=new Map(),unreviewed=new Set()
@@ -167,7 +168,7 @@ function run(explicit=false){
  try{
    const table=routes(source)
    if(table){requestPanel(table);done("Toki Server",performance.now()-start);return}
-   const pages=studio(source)
+   const pages=studio(source,sitePhotos.get(current))
    if(pages){
      render(pages,view,(action,line)=>log("Line "+line+" · "+action))
      log("Built "+current+"  ·  "+pages.length+(pages.length===1?" page":" pages"))
@@ -251,7 +252,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -273,6 +274,7 @@ function fileName(rename=false){
    }
    if(rename){
      if(unreviewed.delete(current))unreviewed.add(key)
+     if(sitePhotos.has(current)){sitePhotos.set(key,sitePhotos.get(current));sitePhotos.delete(current)}
      const v=files.get(current);files.delete(current);files.set(key,v);answers.set(key,$("input").value)
      tabs=tabs.filter(x=>x!==current);select(key)
    }else{create(name,"");code.focus()}
@@ -297,8 +299,9 @@ function exportMenu(){
    return
  }
  element("p",b,"Android, desktop and native builds use the CLI. See Guide → Reference.")
+ button(b,"Website images","site",photoMenu)
  button(b,"Save website or app as HTML","site",()=>{
-   try{download(current.replace(/\.toki$/i,"")+".html",web(code.value,$("paper").textContent),"text/html")}
+   try{download(current.replace(/\.toki$/i,"")+".html",web(code.value,$("paper").textContent,sitePhotos.get(current)),"text/html")}
    catch(e){b.querySelector("p")?.remove();element("p",b,e.message)}
  })
 }
@@ -316,7 +319,7 @@ function toolsMenu(){
  })
  button(b,"Delete","clear",()=>{
    if(!confirm("Delete "+current+" from this browser?"))return
-   files.delete(current);unreviewed.delete(current);answers.delete(current);tabs=tabs.filter(x=>x!==current)
+   files.delete(current);sitePhotos.delete(current);unreviewed.delete(current);answers.delete(current);tabs=tabs.filter(x=>x!==current)
    if(!files.size)files.set("main.toki","")
    select(files.keys().next().value)
  })
@@ -330,7 +333,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -496,7 +499,7 @@ function debugMenu(){
 function complete(){
  const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
  const b=openModal("Complete · Ctrl Space")
- const words=/^\s*(app|site|page|website) /m.test(code.value)?["layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ const words=/^\s*(app|site|page|website) /m.test(code.value)?["layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Label | Title | Description","card 01 | Project | Description","art coast","faq Question | Answer","title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["class Student\n  name: text\nend","try\n  say 1 / 0\ncatch message\n  say message\nend","keys(","values(","parallel(","delay(","show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
  for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
    modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
  })
@@ -524,7 +527,7 @@ function builder(){
      ctrl.onclick=()=>{rows.splice(i,1);if(j!==i)rows.splice(j,0,field.value);commit()}
    }
  })
- for(const s of ["layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
+ for(const s of ["layout gallery","poster Motion | Signal | wave | A study of rhythm.","layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
    button(b,s,"plus",()=>{rows.push(s);commit()})
 }
 function shell(){
@@ -545,7 +548,7 @@ function shell(){
 }
 $("lab").onclick=()=>{
  const b=openModal("Workshop")
- for(const [name,fn] of [["Find in project",searchProject],["Back up project",backupProject],["Restore project",restoreProject],["Compiler lab",compilerLab],["Local coding assistant",localAssistant],["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
+ for(const [name,fn] of [["Website images",photoMenu],["Find in project",searchProject],["Back up project",backupProject],["Restore project",restoreProject],["Compiler lab",compilerLab],["Local coding assistant",localAssistant],["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
    const list=openModal("Learn by changing code")
    for(const [name,task] of [["First words","Print your own greeting"],["Calculator","Add a new operation"],["Functions","Change squares to cubes"]])
      button(list,task,"arrow",()=>{modal.close();example(name)})
@@ -646,7 +649,10 @@ function searchProject(){
 }
 function lineNumber(source,pos){return source.slice(0,pos).split("\n").length}
 function backupProject(){
- download("toki-project.json",JSON.stringify({version:1,files:[...files],current},null,2),"application/json")
+ const images=[...sitePhotos].filter(([name])=>files.has(name)).map(([name,set])=>[name,[...set]])
+ const json=JSON.stringify({version:2,files:[...files],current,images})
+ if(new Blob([json]).size>64000000){element("p",$("body"),"Backup exceeds 64 MB. Remove some photos first.");return}
+ download("toki-project.json",json,"application/json")
 }
 function restoreProject(){
  const b=openModal("Restore project")
@@ -658,7 +664,7 @@ function restoreProject(){
    try{
      const file=input.files[0]
      if(!file)return
-     if(file.size>8000000)throw Error("Backup exceeds 8 MB.")
+     if(file.size>64000000)throw Error("Backup exceeds 64 MB.")
      const data=JSON.parse(await file.text())
      if(!input.isConnected)return
      const restored=readBackup(data)
@@ -668,13 +674,45 @@ function restoreProject(){
      for(const [name,source] of restored){
        files.set(folder+name,source);unreviewed.add(folder+name)
      }
+     if(data.version===2)for(const [name,set] of data.images)sitePhotos.set(folder+name,new Map(set))
      select(folder+data.current,false)
    }catch(e){info.textContent=e.message}
  }
 }
+function photoMenu(){
+ const b=openModal("Website images"),file=current
+ const photos=sitePhotos.get(file)||new Map()
+ element("p",b,"Choose a PNG, JPEG or WebP up to 3 MB for "+file+". Photos stay in this tab until reload. Export HTML or back up the project to keep them.")
+ const pick=element("input",b)
+ pick.type="file";pick.accept="image/png,image/jpeg,image/webp";pick.setAttribute("aria-label","Choose website image")
+ const info=element("p",b,"")
+ pick.onchange=()=>{
+   const image=pick.files[0]
+   if(!image)return
+   if(!/^[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(image.name)||!["image/png","image/jpeg","image/webp"].includes(image.type)||image.size>3000000||photos.size>=8){
+     info.textContent="Use a name like cover.jpg and up to eight images per file.";return
+   }
+   const reader=new FileReader()
+   reader.onload=()=>{
+     if(current!==file||!pick.isConnected)return
+     photos.set(image.name,reader.result);sitePhotos.set(file,photos)
+     photoMenu();schedule()
+   }
+   reader.onerror=()=>{info.textContent="Could not read the selected file."}
+   reader.readAsDataURL(image)
+ }
+ for(const name of photos.keys()){
+   button(b,"Insert "+name,"plus",()=>{
+     const text="\nimage "+name+" | Describe this photo\n"
+     if(code.value.length+text.length>60000){info.textContent="File is full.";return}
+     modal.close();code.setRangeText(text,code.selectionStart,code.selectionStart,"end");code.oninput();code.focus()
+   })
+   button(b,"Remove "+name,"code",()=>{photos.delete(name);photoMenu();schedule()})
+ }
+}
 function readBackup(data){
  const bad=()=>{throw Error("Invalid Toki project backup.")}
- if(data?.version!==1||!Array.isArray(data.files)||!data.files.length)bad()
+ if(![1,2].includes(data?.version)||!Array.isArray(data.files)||!data.files.length)bad()
  const result=new Map()
  for(const entry of data.files){
    if(!Array.isArray(entry)||entry.length!==2)bad()
@@ -685,5 +723,16 @@ function readBackup(data){
    result.set(name,source)
  }
  if(!result.has(data.current))bad()
+ if(data.version===2){
+   if(!Array.isArray(data.images))bad()
+   for(const row of data.images){
+     if(!Array.isArray(row)||!result.has(row[0])||!Array.isArray(row[1])||row[1].length>8)bad()
+     for(const item of row[1]){
+       if(!Array.isArray(item)||item.length!==2||typeof item[0]!=="string"||typeof item[1]!=="string"||
+         !/^[a-zA-Z0-9_-]+\.(png|jpe?g|webp)$/i.test(item[0])||item[1].length>4000100||
+         !/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/i.test(item[1]))bad()
+     }
+   }
+ }
  return result
 }

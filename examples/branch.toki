@@ -1,0 +1,15 @@
+fn fare(km: number)
+  cost = 30
+  if km > 2
+    cost += (km - 2) * 12
+  else
+    cost = 25
+  end
+  return cost
+end
+
+total = 0
+repeat 3
+  total += fare(5)
+end
+say total

@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.7 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.8 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -322,7 +322,7 @@ The standard compiler builds Seed first. The resulting compiler reads its own so
     end
     say calculate(10, 20)
 
-Choose Export → Save WebAssembly module. The exported run() returns 30. A host can also call calculate(2, 5) to get 7. Use a single final say, numeric assignments and previously defined functions. The name run is reserved for the entry point. The floating-point path supports addition, subtraction, multiplication, division, negation, abs, sqrt, ceil and floor. It follows IEEE floating-point rules, so invalid operations can produce infinity or NaN. Avoid recursion, branches, lists, strings and input. The earlier bounded integer loop path still exports run().
+Choose Export → Save WebAssembly module. The exported run() returns 30. A host can also call calculate(2, 5) to get 7. Use a single final say, numeric assignments and previously defined functions. The name run is reserved for the entry point. The floating-point path supports addition, subtraction, multiplication, division, negation, abs, sqrt, ceil and floor. It follows IEEE floating-point rules, so invalid operations can produce infinity or NaN. See Wasm control flow for supported branches. Avoid recursion, lists, strings and input. The earlier bounded integer loop path still exports run().
 
 ## Concurrent tasks
 
@@ -359,7 +359,7 @@ Open Atlas journal or Developer portfolio in Examples. Expand the preview to see
     title Our story
     button Home open Home
 
-Choose layout editorial or studio on each page. The optional art coast and art orbit illustrations are CSS shapes. Use a vertical bar to separate the three fields of a hero or card, or the two fields of a FAQ. Use nav Label open Page or nav Label visit https://example.org. Layout commands target HTML.
+Choose layout editorial, gallery or studio on each page. The optional art coast and art orbit illustrations are CSS shapes. Use a vertical bar to separate the three fields of a hero or card, or the two fields of a FAQ. Use nav Label open Page or nav Label visit https://example.org. Layout commands target HTML.
 
 ## Records and recovery
 
@@ -382,7 +382,7 @@ Create math.toki with a function, then add use "math.toki" on its own line befor
     node cli.js new journal atlas
     node cli.js web journal/main.toki journal.html
 
-Use atlas, folio, calculator, records or arcade as the template. Choose a new directory name. The records template is a script, so use run instead of web.
+Use forma, atlas, folio, calculator, records or arcade as the template. Choose a new directory name. The records template is a script, so use run instead of web.
 
 ## Classes and tuples
 
@@ -409,3 +409,25 @@ The first T argument determines the required runtime type for other T arguments 
 Workshop → Find in project searches literal, case-sensitive text across files. Choose a result to jump to its first match on that line. Back up project exports the source files and active filename as JSON. The backup excludes input answers, preferences and history. Keep it private if your code contains sensitive information. Restore project adds files under a new folder. Review and run imported dependencies before the entry file.
 
 Script debugger replays the program to reach each step. Step back reruns earlier instructions. Async timers also replay. The three-second timeout applies to each replay. Breakpoint numbers count lines after expanding imports.
+
+## Gallery and images
+
+    site Prints
+    layout gallery
+    description Six original digital prints
+    brand Forma
+    hero Collection | Shape studies | Explore the collection.
+    poster Motion | Signal | wave | A repeating curve.
+    poster Geometry | Noon | sun | Shadows at midday.
+
+The poster fields are category, title, drawing style and caption. Group up to twelve posters together per page. Choose wave, sun, tide, arch, pulse or moon. Categories produce filter buttons. Each print opens in a dialog with an 800 × 960 PNG download. Exported HTML supports page links through URL fragments, browser history and description metadata.
+
+For your own photography, open Workshop → Website images. Select up to eight JPEG, WebP or PNG files per source file, each at most 3 MB. Use simple filenames without spaces. Choose Insert and replace the alternative text. Example below.
+
+    image portrait.jpg | Designer working at a desk
+
+Images stay in the current tab until reload. Export HTML to embed them, up to 24 MB of encoded image data. Project backups include photos and source up to 64 MB. Restore the backup after reloading to recover photos. With CLI export, place the referenced images beside the HTML file.
+
+## Wasm control flow
+
+Numeric modules accept if and optional else with a single numeric comparison. Branches and repeat blocks may update existing variables. Initialize variables before entering the block and put return or say after the block. Use a literal repeat count from 0 to 100000. Nested repeat blocks are unsupported. See examples/branch.toki for a complete program returning 198.
