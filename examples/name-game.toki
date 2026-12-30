@@ -1,0 +1,5 @@
+app Greeting
+theme sky
+title Who's there?
+input Your name
+button Hello show Hi, {input}!

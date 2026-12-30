@@ -1,0 +1,7 @@
+app Score
+theme lemon
+title Cricket practice
+score Runs
+button Four add 4
+button Six add 6
+button Restart reset

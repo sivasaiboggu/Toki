@@ -4,6 +4,8 @@ function compile(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const tokens=[]
   source.split(/\r?\n/).forEach((row,i)=>{
+    const plain=row.match(/^(\s*(?:repeat\s+\d+\s+(?:times\s+)?)?)show\s+(.+)$/)
+    if(plain&&!/^[=:(]/.test(plain[2].trim()))row=plain[1]+"say "+JSON.stringify(plain[2].trim())
     for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|\+=|-=|\*=|==|!=|<=|>=|\S/gu)){
       if(s.startsWith("#"))break
       tokens.push([s,i+1])
@@ -185,7 +187,7 @@ function format(source){
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
     if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\bsay\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
 }

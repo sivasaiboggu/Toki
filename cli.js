@@ -3,6 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),os=require("node:os")
 const {compile,format,kernel,emitC,wasm,execute}=require("./toki")
 const {spawnSync}=require("node:child_process")
+const {studio,web}=require("./studio")
 const args=process.argv.slice(2)
 function load(file,root,seen=new Set()){
   const real=fs.realpathSync(file)
@@ -25,11 +26,16 @@ function ask(prompt){
 function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(!file||cmd==="--help")return console.log("toki run|check|test|fmt|build|wasm file.toki [output]")
+  if(!file||cmd==="--help")return console.log("toki run|check|test|fmt|web|build|wasm file.toki [output]")
   if(cmd==="fmt")return process.stdout.write(format(fs.readFileSync(file,"utf8")))
   const source=load(file,fs.realpathSync(path.dirname(file)))
-  if(cmd==="check"){compile(source);return console.log("Syntax OK")}
+  if(cmd==="web"){
+    const html=web(source,fs.readFileSync(path.join(__dirname,"paper.css"),"utf8"))
+    return fs.writeFileSync(args[1]||file+".html",html,{flag:"wx"})
+  }
+  if(cmd==="check"){if(!studio(source))compile(source);return console.log("Syntax OK")}
   if(cmd==="run"||cmd==="test"){
+    if(studio(source))throw Error("Use toki web "+file+" to export your page.")
     const result=execute(source,{ask})
     process.stdout.write(result.output)
     if(cmd==="test")console.log("Completed without assertion failures.")

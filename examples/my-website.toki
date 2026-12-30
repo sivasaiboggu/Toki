@@ -1,0 +1,11 @@
+site Home
+scene sunset
+title Siva's journal
+text My little corner of the web.
+button About me open About
+
+page About
+theme peach
+title Hello, I'm Siva!
+text I make games and write code.
+button Back open Home

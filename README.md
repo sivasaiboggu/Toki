@@ -1,6 +1,73 @@
-# Toki 1.0.0-rc.1
+# Toki Studio · 1.0.0-rc.2
 
-Toki is a small language for writing useful programs with very little setup. Open dist/index.html in a modern browser, edit the program and press Run code. No installation or network required. The editor keeps one local draft per example. Download exports main.toki.
+Open dist/index.html in a modern browser. No account or installation is needed for the offline file. Start with main.toki and choose Insert, then pet bunny. Change the name after title. Press Feed in Preview.
+
+For a first text program, open hello.toki or start a new file.
+
+    show Hello, world!
+    repeat 3 show I made this!
+
+The plain form prints the rest of the line. Use say for calculations and variables. Keep comments on their own lines in page programs.
+
+## Build a website
+
+    site Home
+    scene sunset
+    title My first website
+    text Welcome to my page.
+    button About me open About
+
+    page About
+    theme peach
+    title I love cricket
+    list Batting, Bowling, Fielding
+    button Back open Home
+
+Use Export → Save website or app as HTML. The output contains everything it needs to run offline. Navigation switches views inside the exported file. To compile a site from the terminal, run the following in this repository.
+
+    node cli.js web examples/my-website.toki index.html
+
+## Build an app
+
+    app Pocket Pet
+    scene meadow
+    pet cat
+    title Mochi
+    score Love
+    button Feed add 1
+
+Try a checklist with just three lines.
+
+    app Today
+    title My day
+    tasks Things to do
+
+Start with app, site or page to use the page compiler. It checks each line and builds a page model. The renderer creates text and controls from this model. Export embeds the model and a small browser runtime. The examples folder contains five complete starter projects.
+
+| Command | What it does |
+| --- | --- |
+| title, text, note | Write a heading, paragraph or small note |
+| theme | Choose mint, sky, peach, lemon or ink |
+| scene | Draw meadow, sunset or night |
+| pet | Draw a cat, bunny or fox |
+| list | Display comma-separated items |
+| tasks | Make a checklist with add, complete and remove actions |
+| input | Give the text field a prompt |
+| button Greet show Hello {input} | Put the answer in a greeting |
+| score Points | Start a counter for the current page |
+| button Win add 2 | Increase the counter |
+| button Undo take 1 | Decrease the counter |
+| button Clear reset | Reset the counter |
+| button Next open Info | Go to a page called Info |
+| link Read visit https://example.org | Open an HTTPS address in a new tab |
+
+Use up to 40 pages and 120 content lines per page. One counter, task list, text field, scene and pet can appear per page. Button labels end at an action word. Each run resets the app. Counters and tasks survive switching pages during a run. Data does not sync to a server or persist after reload. Page programs and general scripts use separate syntax. Use the console for loops, functions and arithmetic. Web export currently targets browser apps only.
+
+## Work in Studio
+
+The sidebar holds files and examples. The three most recently selected files appear as tabs. Changes save in browser storage when available, including imported files. Export a copy before clearing browser data. Imports wait for an explicit Run. Only open trusted code. Live mode rebuilds edits after a short pause. Turn it off to run manually. Press Ctrl or Command with Enter to run, K for commands, or S to save source. Choose Reduce motion in Commands to disable animation. System reduced motion is respected automatically.
+
+On a phone use Code and Preview at the bottom. The files button opens the sidebar. Guide includes working examples. A compiler error links to the affected line in the console.
 
 ## From a terminal
 
@@ -71,7 +138,7 @@ Type annotations are optional. The compiler rejects obvious literal mismatches a
 | number, text | Convert scalar values |
 | round, abs, floor, ceil, sqrt | Numeric operations |
 
-Chart accepts 1 to 80 numbers. The playground draws the last series. Terminal output uses text bars. The formatter adjusts indentation. Open loads local files in memory. Download saves the current editor contents. Never use the input field for secrets.
+Chart accepts 1 to 80 numbers. The playground draws the last series. Terminal output uses text bars. The formatter adjusts indentation. Open adds a local file to the browser workspace. Export saves the editor contents. Never use the input field for secrets.
 
 ## Command line
 

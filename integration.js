@@ -28,3 +28,13 @@ try{
   for(const file of fs.readdirSync("editor/toki"))JSON.parse(fs.readFileSync("editor/toki/"+file,"utf8"))
   console.log("CLI, imports, exports, editor metadata and playground bundle passed.")
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
+const webdir=fs.mkdtempSync(path.join(os.tmpdir(),"toki-web-"))
+try{
+ const output=path.join(webdir,"index.html")
+ cli(["web","examples/pocket-pet.toki",output])
+ const html=fs.readFileSync(output,"utf8")
+ assert.ok(html.includes("Mochi"))
+ cli(["web","examples/pocket-pet.toki",output],"",1)
+ const bundle=fs.readFileSync("dist/index.html","utf8")
+ for(const path of ["studio.js","samples.js","style.css","paper.css","icons.js"])assert.ok(bundle.includes(fs.readFileSync(path,"utf8")))
+}finally{fs.rmSync(webdir,{recursive:true,force:true})}

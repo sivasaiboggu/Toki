@@ -1,0 +1,241 @@
+"use strict"
+// Toki's page compiler. Only data crosses the boundary into the app renderer.
+function studio(source) {
+  if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
+  const lines=source.split(/\r?\n/).map((s,i)=>[s.trim(),i+1]).filter(([s])=>s&&!s.startsWith("#"))
+  if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
+  const pages=[],names=new Set()
+  let page
+  const themes=["mint","peach","ink","lemon","sky"]
+  for(const [s,line] of lines){
+    const fail=msg=>{throw Error("Line "+line+" · "+msg)}
+    const m=s.match(/^(\S+)(?:\s+(.*))?$/)
+    const op=m[1].toLowerCase(),v=(m[2]||"").replace(/^"(.*)"$/,"$1")
+    if(!v)fail("Write something after "+op+".")
+    if(["page","site","app"].includes(op)){
+      if(names.has(v))fail("Give each page its own name.")
+      if(names.size>=40)fail("Use up to 40 pages.")
+      names.add(v)
+      page={title:v,theme:"mint",parts:[],line}
+      pages.push(page);continue
+    }
+    const part={op,v,line}
+    if(op==="theme"){
+      if(!themes.includes(v))fail("Choose mint, peach, ink, lemon or sky.")
+      page.theme=v;continue
+    }
+    if(op==="scene"&&!["meadow","sunset","night"].includes(v))fail("Choose meadow, sunset or night.")
+    if(op==="pet"&&!["cat","bunny","fox"].includes(v))fail("Try pet cat, pet bunny or pet fox.")
+    if(op==="button"||op==="link"){
+      const action=v.match(/^(.+?)\s+(add|take|open|show|reset|visit)(?:\s+(.+))?$/i)
+      if(!action)fail("Try button Feed add 1.")
+      part.v=action[1];part.action=action[2].toLowerCase();part.arg=action[3]||""
+      if(part.action!=="reset"&&!part.arg)fail("Add a value after "+part.action+".")
+      if(["add","take"].includes(part.action)&&! /^\d{1,6}$/.test(part.arg))fail("Try add 1 or take 2.")
+      if(part.action==="visit"){
+        try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
+      }
+    }else if(!["scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+      fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
+    }
+    if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
+    if(page.parts.length>=120||pages.length>40)fail("Keep each page under 121 lines and the site under 41 pages.")
+    page.parts.push(part)
+  }
+  for(const p of pages)for(const x of p.parts){
+    if(x.action==="open"&&!names.has(x.arg))throw Error("Line "+x.line+" · Add a page named "+x.arg+".")
+    if(["add","take","reset"].includes(x.action)&&!p.parts.some(y=>y.op==="score"))throw Error("Line "+x.line+" · Add a line like score Points first.")
+  }
+  return pages
+}
+// A compact pixel landscape drawn as scan lines. No downloaded assets.
+function landscape(canvas,scene,pet){
+  canvas.width=180;canvas.height=114
+  const c=canvas.getContext("2d")
+  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const night=scene==="night",dusk=scene==="sunset"
+  const colors=night?["#222348","#363569","#484487","#4d509a","#373b74","#26375a","#658bab","#3d6487"]:
+    dusk?["#f99779","#ffb779","#ffda93","#d88687","#a55779","#804269","#fbba65","#d98152"]:
+    ["#69c3f6","#82d4ff","#abe5fd","#74beac","#489886","#297563","#bde868","#89cf58"]
+  rect(0,0,180,114,colors[0]);rect(0,29,180,16,colors[1]);rect(0,45,180,35,colors[2])
+  function disk(x,y,r,color){
+    for(let i=-r;i<=r;i++){const w=Math.round(Math.sqrt(r*r-i*i));rect(x-w,y+i,w*2+1,1,color)}
+  }
+  disk(139,23,11,night?"#ffecb8":"#fff6aa")
+  if(night)disk(135,19,10,colors[0])
+  for(let i=0;i<32;i++)if(night)rect(i*53%180,i*41%55,1,1,"white")
+  function cloud(x,y){
+    const color=night?"#6367a6":"#fffcdf"
+    for(const [l,t,w,h] of [[0,0,36,3],[4,-4,28,5],[10,-8,13,5],[13,-10,7,2],[26,-6,4,3]])rect(x+l,y+t,w,h,color)
+  }
+  cloud(12,25);cloud(49,38);cloud(145,39);cloud(102,13)
+  for(let x=0;x<180;x+=2){
+    const y=55+Math.round(9*Math.sin(x/15+2)+5*Math.cos(x/9))
+    rect(x,y,2,85-y,colors[3])
+    const z=66+Math.round(8*Math.sin(x/18+3))
+    rect(x,z,2,90-z,colors[4])
+  }
+  for(const [x,y] of [[0,41],[12,51],[24,60],[36,66],[144,63],[165,49],[176,35],[156,58]]){
+    rect(x-2,y+17,4,35,"#744b46")
+    for(let i=0;i<3;i++)for(let j=0;j<8;j++){
+      const w=j+i*2
+      rect(x-w,y+i*8+j*2,w*2+1,2,colors[5]);rect(x-w,y+i*8+j*2,w+1,2,colors[4])
+    }
+  }
+  rect(0,81,180,33,colors[7]);rect(0,82,180,7,colors[6])
+  for(let i=0;i<72;i++){
+    const x=i*107%180,y=83+i*83%31
+    rect(x,y,3,1,i%2?colors[6]:colors[4])
+    if((x<53||x>125)&&i%4===0){
+      rect(x,y-3,1,4,colors[5]);rect(x-1,y-4,3,1,"#fff8cf");rect(x,y-5,1,3,i%3?"#ff8267":"#fff8cf")
+    }
+  }
+  if(pet){rect(64,94,52,3,colors[4]);rect(70,93,40,5,colors[4])}
+}
+function sprite(canvas,kind){
+  canvas.width=34;canvas.height=34
+  const c=canvas.getContext("2d")
+  const palette={X:"#322527",o:kind==="bunny"?"#faf4de":kind==="fox"?"#f57839":"#ffae43",s:kind==="bunny"?"#dcc8b6":"#de732f",w:"#fff6de",p:"#ff8275",b:"#472b27"}
+  const rows=[
+    "  XX            XX  ",
+    "  XoXX        XXoX  ",
+    "  XopoXXXXXXXXopoX  ",
+    "  XopoooooooooopoX  ",
+    "  XooooosososooooX  ",
+    " XooooooososooooooX ",
+    " XooooooooooooooooX ",
+    " XoooXXooooooXXoooX ",
+    " XoooXXoowwooXXoooX ",
+    " XoppowwwbbwwwoppoX ",
+    " XowwwwwbbbbwwwwwoX ",
+    "  XwwwwwwwwwwwwwwX  ",
+    "   XXwwwwwwwwwwXX   ",
+    "    XooswwwwsooX    ",
+    "   XooswwwwwwoooX   ",
+    "   XooswwwwwwoooX   ",
+    "   XosXwwwwwwXsoX   ",
+    "   XwwXooooooXwwX   ",
+    "   XXXXXXXXXXXXXX   "]
+  function line(row,x,y){[...row].forEach((p,i)=>{if(palette[p]){c.fillStyle=palette[p];c.fillRect(x+i,y,1,1)}})}
+  if(kind==="bunny")for(let i=0;i<9;i++)line(i===0?" XXX      XXX":"XwpwX    XwpwX",10,i+1)
+  else [" XXX ","XwwwX","XoooX"," XooX"," XooX","XsooX","oooX ","XXX  "].forEach((r,i)=>line(r,23,19+i))
+  rows.forEach((row,i)=>line(row,7,i+9))
+}
+function render(pages,root,notify=()=>{}){
+  const counts=new Map(),lists=new Map()
+  function draw(p){
+    root.replaceChildren()
+    root.className="paper "+p.theme
+    const scene=p.parts.find(x=>x.op==="scene"),pet=p.parts.find(x=>x.op==="pet")
+    function el(tag,parent,text,cls){
+      const node=document.createElement(tag)
+      if(cls)node.className=cls
+      if(text!=null)node.textContent=text
+      parent.append(node);return node
+    }
+    let doll,stage,score,field,buttons
+    if(scene||pet){
+      stage=el("div",root,null,"scene")
+      const bg=el("canvas",stage)
+      landscape(bg,scene?.v||"meadow",pet)
+      bg.setAttribute("aria-label",scene?.v||"meadow")
+      if(pet){
+        doll=el("canvas",stage,null,"doll");sprite(doll,pet.v)
+        doll.setAttribute("aria-label",pet.v)
+      }
+    }
+    const box=el("div",root,null,"content")
+    const count=()=>counts.get(p.title)||0
+    const message=document.createElement("div")
+    message.setAttribute("role","status")
+    function act(x){
+      if(x.action==="open"){
+        draw(pages.find(a=>a.title===x.arg))
+        if(!matchMedia("(prefers-reduced-motion:reduce)").matches)
+          root.lastElementChild.animate([{opacity:0,transform:"translateX(10px)"},{opacity:1,transform:"none"}],{duration:215,easing:"ease-out"})
+        notify(x.v,x.line);return
+      }
+      if(x.action==="show"){
+        const value=field?.value||""
+        if(value.length*x.arg.split("{input}").length>250000){message.textContent="Please use a shorter answer.";return}
+        message.textContent=x.arg.replaceAll("{input}",()=>value)
+      }
+      else{
+        counts.set(p.title,x.action==="reset"?0:count()+(x.action==="add"?1:-1)*Number(x.arg))
+        score.textContent=count()
+        if(doll&&!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+          doll.getAnimations().filter(a=>!a.animationName).forEach(a=>a.cancel())
+          doll.animate([{transform:"translateY(0)"},{transform:"translateY(-16%)",offset:.4},{transform:"translateY(0)"}],{duration:370,easing:"ease-out"})
+          const heart=el("b",stage,"♥","burst")
+          heart.onanimationend=()=>heart.remove()
+          setTimeout(()=>heart.remove(),1000)
+        }
+      }
+      notify(x.v,x.line)
+    }
+    for(const x of p.parts){
+      if(!["button","link"].includes(x.op))buttons=null
+      switch(x.op){
+        case "title":el("h1",box,x.v);break
+        case "text":el("p",box,x.v);break
+        case "note":el("small",box,x.v);break
+        case "list":{
+          const ul=el("ul",box)
+          for(const item of x.v.split(","))el("li",ul,item.trim())
+          break
+        }
+        case "tasks":{
+          const form=el("form",box,null,"todo"),task=el("input",form)
+          task.placeholder=x.v;task.maxLength=140;task.required=true;task.setAttribute("aria-label",x.v)
+          el("button",form,"Add")
+          const rows=el("div",box),items=lists.get(p.title)||[]
+          lists.set(p.title,items)
+          function entry(item){
+            const row=el("div",rows,null,"task"),label=el("label",row)
+            const checkbox=el("input",label)
+            checkbox.type="checkbox";checkbox.checked=item.done
+            checkbox.onchange=()=>{item.done=checkbox.checked;notify(item.done?"Done":"Reopened",x.line)}
+            el("span",label,item.text)
+            const remove=el("button",row,"×")
+            remove.setAttribute("aria-label","Remove "+item.text)
+            remove.onclick=()=>{items.splice(items.indexOf(item),1);row.remove();task.focus()}
+          }
+          items.forEach(entry)
+          form.onsubmit=e=>{
+            e.preventDefault()
+            if(!task.value.trim())return
+            const item={text:task.value.trim(),done:false}
+            items.push(item);entry(item);task.value="";task.focus();notify("Task added",x.line)
+          }
+          break
+        }
+        case "input":
+          field=el("input",box);field.maxLength=4096;field.placeholder=x.v;field.setAttribute("aria-label",x.v);break
+        case "score":{
+          const line=el("div",stage||box,null,"counter")
+          el("span",line,"♥");el("span",line,x.v);score=el("strong",line,count())
+          score.setAttribute("aria-live","polite");break
+        }
+        case "button":case "link":{
+          buttons??=el("div",box,null,"actions")
+          const b=el(x.action==="visit"?"a":"button",buttons,x.v)
+          if(x.action==="visit"){b.href=x.arg;b.target="_blank";b.rel="noopener noreferrer"}
+          else b.onclick=()=>act(x)
+          break
+        }
+      }
+    }
+    box.append(message)
+    if(!p.parts.length)el("h1",box,p.title)
+    root.scrollTop=0
+  }
+  draw(pages[0])
+}
+function web(source,css){
+  const pages=studio(source)
+  if(!pages)throw Error("Start with app or site to make a web page.")
+  const data=JSON.stringify(pages).replace(/</g,"\\u003c")
+  const title=pages[0].title.replaceAll("&","&amp;").replaceAll("<","&lt;")
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+css+'body{margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+}
+if(typeof module!=="undefined")module.exports={studio,web}

@@ -1,4 +1,7 @@
 const fs=require("node:fs")
 const read=f=>fs.readFileSync(f,"utf8")
+const scripts=[require("./toki").format.toString(),"studio.js","icons.js","samples.js","app.js"].map((x,i)=>i?read(x):x).join("\n;\n")
+const parts={paper:read("paper.css"),style:read("style.css"),engine:read("toki.js"),scripts}
+if(/<\/script/i.test(scripts+parts.engine))throw Error("Unexpected script terminator")
 fs.mkdirSync("dist",{recursive:true})
-fs.writeFileSync("dist/index.html",read("template.html").replace('<script src="app.js"></script>',()=>'<script id="engine" type="text/plain">'+read("toki.js")+'</script><script>'+require('./toki').format.toString()+';'+read("app.js")+'</script>'))
+fs.writeFileSync("dist/index.html",read("template.html").replace(/\/\*(\w+)\*\//g,(_,name)=>parts[name]))

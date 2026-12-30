@@ -1,0 +1,13 @@
+# My first app
+app Pocket Pet
+scene meadow
+pet cat
+
+# Make it yours
+title Mochi
+text A little hungry, very happy.
+score Love
+
+# Tap to play
+button Feed add 1
+button Play add 2

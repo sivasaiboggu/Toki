@@ -1,105 +1,218 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Toki · Playground</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f6f6f9;color:#1b1924;font:16px system-ui,sans-serif}
-header,nav,.row,.bar,footer,button,.brand{display:flex;align-items:center;gap:12px}
-header{background:white;border-bottom:1px solid #e2e2ec;padding:0 5%;height:76px}
-.brand{font-size:30px;font-weight:850;letter-spacing:-1.8px;gap:8px}
-.logo{width:38px;height:38px}nav{margin-left:auto;gap:20px}
-button,select{font:600 14px system-ui;cursor:pointer;border:none;border-radius:9px;padding:11px 14px;background:transparent;color:inherit;justify-content:center}
-button:hover{background:#85819b24}button:active{transform:scale(.97)}
-select,.outline{border:1px solid #d9d9e4;background:white}
-main{width:min(90%,1350px);margin:38px auto}.row{margin-bottom:22px;flex-wrap:wrap}
-h1{font-size:clamp(30px,3vw,42px);letter-spacing:-1.7px;margin:0 auto 0 0}
-#run{background:#6845ec;color:white;padding:13px 21px;box-shadow:0 3px 6px #6541ea25}
-#run:hover{background:#5736cf}kbd{font:13px system-ui;opacity:.85}
-section{display:grid;grid-template-columns:56% 44%;border-radius:17px;box-shadow:0 10px 28px #20144410;overflow:hidden;border:1px solid #dedee8}
-article{background:#1b1b25;color:#ebe9fd;min-width:0;position:relative}
-aside{background:white;min-width:0;position:relative}
-.bar{font-size:14px;font-weight:600;height:58px;padding:0 21px;border-bottom:1px solid #88879d33}
-.bar button{padding:7px;color:inherit;opacity:.78}.push{margin-left:auto}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.edit,#result{height:clamp(350px,54vh,700px);position:relative;overflow:auto}
-pre,textarea,#nums{font:16px/1.8 'SFMono-Regular',Consolas,'Liberation Mono',monospace;margin:0;tab-size:2}
-textarea,#paint{position:absolute;inset:0;width:100%;height:100%;padding:22px 14px 22px 58px;background:none;border:0;white-space:pre;resize:none;overflow:auto;outline:none}
-textarea{color:transparent;caret-color:white;-webkit-text-fill-color:transparent}
-textarea::selection{background:#9366ff55}#paint{pointer-events:none;overflow:hidden}
-#nums{position:absolute;top:0;bottom:0;left:0;padding:22px 0;text-align:right;width:36px;color:#898899;overflow:hidden;white-space:pre;pointer-events:none}
-#paint b{font-weight:500;color:#bc9cff}#paint i{font-style:normal;color:#92e4bd}#paint em{font-style:normal;color:#ffb27e}#paint span{color:#9695ab}
-#out{padding:22px 25px;white-space:pre-wrap;overflow-wrap:anywhere}
-#out.bad{color:#bc2742}
-footer{font-size:13px;border-top:1px solid #88879d30;padding:0 21px;height:44px;color:#686579}article footer{color:#aaa9c0}
-#state{color:#187750;font-weight:600}#state.bad{color:#bc2742}
-#pet{position:absolute;width:118px;height:98px;right:22px;bottom:58px;pointer-events:none;stroke:none}
-#pet:hover{transform:translateY(-3px)}
-.tip{margin-top:22px;color:#656276;font-size:14px;display:flex;gap:10px;align-items:center}
-.tip strong{color:#6342d4}
-dialog{width:min(92%,540px);padding:26px;border:none;border-radius:16px;color:inherit}
-dialog::backdrop{background:#19162a77}dialog pre{background:#f4f2ff;padding:12px;overflow:auto;font-size:14px}h2{margin:4px 0 18px}
-@media(max-width:760px){header{height:62px;padding:0 4%}nav{gap:2px}nav button{padding:8px}.brand{font-size:25px}.logo{width:32px}main{width:94%;margin:20px auto}h1{font-size:28px;width:100%}.row{gap:10px;margin-bottom:14px}select{flex:1;min-width:0}kbd,.version{display:none}section{display:block}.edit{height:320px}#result{height:260px}.bar{height:48px;padding:0 14px}textarea,#paint{padding-left:42px}#nums{width:27px}#pet{width:75px;height:60px;bottom:50px;right:10px}footer{padding:0 14px}.tip{line-height:1.6}}
-
-#result{height:calc(clamp(350px,54vh,700px) + 55px)}
-.input{display:flex;padding:10px 18px;align-items:center;gap:14px;font-size:14px;color:#c2badf;border-top:1px solid #ffffff26;height:55px}
-#input{font:15px system-ui;flex:1;min-width:0;border:1px solid #494654;background:#292935;color:white;border-radius:6px;padding:6px 10px}
-#input::placeholder{color:#b6b4c0}
-#plot:not(:empty){margin:0 24px 28px;padding:18px 0;border-top:1px solid #eee}
-#plot div{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;margin:10px 0;font:14px monospace;color:#514969}
-#plot span{display:block;height:21px;border-radius:4px;background:linear-gradient(95deg,#7553ee,#a893ff)}
-#plot span.negative{background:#de4c76}
-@media(max-width:760px){#result{height:265px}header{padding:0 3%;gap:4px}nav button{font-size:13px;padding:7px}nav svg{display:none}.outline{padding:8px}.edit{height:260px}}
-</style>
-<header><div class="brand"><svg class="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#6946ec" stroke="none"/><path d="M9 13H31M20 13V28" stroke="white" stroke-width="6"/><circle cx="29" cy="28" r="3" fill="#c7ff8e" stroke="none"/></svg>Toki</div>
-<nav><input hidden type="file" accept=".toki,.txt" id="file"><button id="open">Open</button><button id="guide"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></svg>Guide</button><button id="save" class="outline"><svg viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M3 16V21H21V16"/></svg>Download</button></nav></header>
-<main><div class="row"><h1>Playground</h1><select aria-label="Example programs" id="examples"></select><button id="run"><svg viewBox="0 0 24 24"><path fill="white" d="M6 4L20 12L6 20Z"/></svg>Run code <kbd>Ctrl ↵</kbd></button></div>
-<section><article><div class="bar"><svg style="color:#bc9cff" viewBox="0 0 24 24"><path d="M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21"/></svg>main.toki
-<button class="push" id="format">Format</button><button id="reset" aria-label="Reset example" title="Reset example"><svg viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10"/></svg></button>
-<button id="copy" aria-label="Copy code" title="Copy code"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3V15H5"/></svg></button></div>
-<div class="edit"><pre id="paint" aria-hidden="true"></pre><textarea aria-label="Toki program" id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="60000"></textarea><div id="nums" aria-hidden="true"></div></div>
-<label class="input">Input<input id="input" placeholder="Separate answers with |" maxlength="10000" autocomplete="off"></label><footer><span id="pos"></span><span class="push" id="saved"></span></footer></article>
-<aside><div class="bar"><svg viewBox="0 0 24 24"><path d="M4 6L10 12L4 18M12 18H21"/></svg>Output<button class="push" id="clear">Clear</button></div>
-<div id="result"><pre id="out" aria-live="polite"></pre><div id="plot"></div></div>
-<svg id="pet" viewBox="0 0 40 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e8e5fa" d="M3 28H38V30H3Z"/><path fill="#6845ec" d="M5 28V10H8V4H11V7H14V10H22V7H25V4H28V11H31V23H34V17H37V25H34V28H24V26H12V28Z"/><path fill="#987afa" d="M8 12H28V22H8Z"/><path fill="white" d="M11 14H14V18H11ZM22 14H25V18H22Z"/><path fill="#231e3d" d="M11 15H13V18H11ZM22 15H24V18H22ZM16 19H20V20H16Z"/><path fill="#ff9ec8" d="M8 19H12V20H8ZM24 19H28V20H24Z"/><path fill="#987afa" d="M33 4H35V6H37V8H35V10H33V8H31V6H33Z"/></svg>
-<footer><span id="state" role="status"></span><span class="push" id="time"></span></footer></aside></section>
-<div class="tip"><strong>Try it</strong><span id="hint"></span><span class="push version">Toki 1.0 RC 1</span></div></main>
-<dialog id="help"><form method="dialog"><button style="float:right">Close</button></form><h2>Toki guide</h2>
-Use one instruction per line. Text goes in double quotes. Separate values with commas.
-<pre>name = "Sai"
-say "Hello", name</pre>
-<p>Close every block with <code>end</code>. Indentation helps you read the code.</p>
-<pre>for score in [12, 54, 80]
-  if score >= 50
-    say "Fifty!", score
-  else
-    say score
-  end
-end</pre>
-<p>Use <code>repeat 3 times</code> for a fixed count. Lists start at index 0. Try sum, min, max, len, round, abs, upper and lower.</p>
-<pre>fn double(n)
-  return n * 2
-end
-say double(21)</pre>
-<p>Compare with ==, !=, &lt;, &gt;, &lt;= and &gt;=. Combine conditions with and, or and not. Use # for comments.</p>
-<h3>Shortcuts</h3><pre>repeat 3 say "Hi"
-fn triple(x) = x * 3
-score = 10
-score += 5
-if score > 10 say "You won!"</pre>
-<p>Type answers in Input before running. Separate multiple answers with |. Use number() to convert numeric answers.</p>
-<pre>name = ask "Name?"
-say "Hello, ${name}"</pre>
-<p>Plot up to 80 values with chart. The last chart is shown. Bar length represents magnitude and negative values are pink.</p>
-<pre>runs = [4, 1, 0, 6, 2, 6]
-say mean(runs)
-chart runs</pre>
-<p>Try sorted, unique, median, range, take, drop, split, join, reverse, contains and append. Use assert to check a condition and while to repeat until a condition becomes false.</p>
-<p>Programs run locally. Each example keeps its own draft in this browser when storage is available. Download saves the current .toki file.</p></dialog>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Toki Studio</title>
+<style id="paper">.paper{--paper:#fff9e9;--ink:#24251f;--action:#bbed73;width:min(100%,540px);margin:auto;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif;overflow-wrap:anywhere;text-align:center;overflow:hidden;border-radius:16px;container-type:inline-size}
+.paper.peach{--paper:#ffebd6;--action:#ff9c71}
+.paper.ink{--paper:#20232a;--ink:#fbfaf5;--action:#f7ecae}
+.paper.lemon{--paper:#fff6be;--action:#ffc849}
+.paper.sky{--paper:#e1f1ff;--action:#86c9fc}
+.paper .scene{position:relative;overflow:hidden}
+.paper canvas{width:100%;display:block;image-rendering:pixelated}
+.paper .doll{position:absolute;width:46%;bottom:4%;left:27%;transform-origin:bottom;animation:rest 3s steps(2,end) infinite}
+.paper .content{padding:clamp(18px,6cqi,34px)}
+.paper h1{font:900 clamp(26px,8.2cqi,48px)/1.12 system-ui,sans-serif;letter-spacing:-.055em;margin:0}
+.paper p{margin:9px 0;color:inherit;font-size:clamp(15px,4cqi,20px)}
+.paper .counter{display:flex;align-items:center;justify-content:center;gap:8px;font:bold 15px monospace;margin:10px auto}
+.paper .scene .counter{position:absolute;left:5%;top:7%;margin:0;background:#fff9e9;color:#282120;padding:6px 11px;border:2px solid;border-radius:7px;box-shadow:0 2px #282120;font-size:clamp(12px,3.8cqi,18px)}
+.paper .counter span:first-child,.paper .burst{color:#ef5749}
+.paper .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:20px 0 5px}
+.paper button,.paper a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:46px;box-sizing:border-box;text-decoration:none;color:#24251f;background:var(--action);border:2px solid #24251f;border-radius:9px;box-shadow:0 4px #24251f;padding:9px 20px;flex:1 1 85px;font:750 16px system-ui;transition:transform .14s,box-shadow .14s}
+.paper .actions>:nth-child(even){background:#ffc084}
+.paper .actions>*:hover{transform:translateY(-2px);box-shadow:0 6px #24251f}
+.paper .actions>*:active{transform:translateY(3px);box-shadow:0 1px #24251f}
+.paper input{background:white;border:2px solid #45433c;border-radius:8px;padding:13px;width:100%;box-sizing:border-box;margin-top:12px;color:#222;font:inherit}
+.paper ul{display:inline-block;text-align:left;padding-left:20px}
+.paper [role=status]:not(:empty){margin-top:20px}
+.paper .burst{position:absolute;top:34%;left:46%;font:900 9cqi monospace;animation:heart .65s ease-out forwards}
+@keyframes heart{to{transform:translateY(-110%) scale(1.25);opacity:0}}
+@keyframes rest{50%{scale:1 .976}}
+@media(prefers-reduced-motion:reduce){.paper *{animation:none!important;transition:none!important}}
+.paper .todo,.paper .task,.paper .task label{display:flex;align-items:center;gap:10px;margin-top:16px}
+.paper .todo input{margin:0;min-width:0}
+.paper .task label{margin:0;flex:1;text-align:left}
+.paper .task input{width:20px;height:20px;margin:0;accent-color:#297650;flex:none}
+.paper .task input:checked+span{text-decoration:line-through;opacity:.7}
+.paper .task button{box-shadow:none;min-height:38px;flex:0 0 38px;padding:0;font-size:20px}
+.paper :focus-visible{outline:3px solid #0877c1;outline-offset:2px}
+.paper .task{animation:addTask .18s ease-out}
+@keyframes addTask{from{transform:translateY(5px);opacity:.3}}
+</style><style>:root{color-scheme:dark;--base:#161817;--dark:#111312;--line:#303330;--fg:#f2f4ef;--dim:#a3aaa4;--lime:#bdfa76;--speed:180ms;--ease:cubic-bezier(.2,.76,.24,1);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--dark);color:var(--fg);font:15px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;font-weight:550;font-size:14px;color:var(--dim);padding:9px;border-radius:6px;transition:color var(--speed),background var(--speed),transform var(--speed) var(--ease)}
+button:hover{color:white;background:#ffffff0d}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+[hidden]{display:none!important}
+.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+header,.right,.logo,.crumb,.group,.bar,.bar span,.tabbar,#tabs,#consoleBar,footer,.heading{display:flex;align-items:center}
+header{height:68px;flex:none;padding:0 20px;gap:15px;position:relative;border-bottom:1px solid var(--line);background:#151715}
+.logo{font-weight:850;letter-spacing:-1.55px;font-size:28px;gap:8px}.logo svg{color:var(--lime);width:33px}
+.crumb{font-size:16px;color:#bbc1b9;gap:15px}.crumb span{color:#5c625c}
+.right{margin-left:auto;gap:12px}
+#saved{font-size:13px;color:var(--dim);margin-right:12px}
+#export{border:1px solid #414540;color:var(--fg);padding:9px 14px}
+#run{background:var(--lime);color:#17210e;min-width:110px;padding:10px 22px;font-weight:760;position:absolute;left:50%;translate:-50% 0;font-size:15px;border-radius:8px}
+#run:hover{background:#d0ff9d;transform:translateY(-1px)}
+#run .icon{fill:currentColor;width:16px}
+#work{display:grid;grid-template-columns:clamp(205px,16vw,275px) minmax(0,1fr) minmax(0,1fr);min-height:0;flex:1}
+nav{display:flex;flex-direction:column;overflow:auto;padding:8px 12px 14px;border-right:1px solid var(--line);background:#141614}
+.group{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:#adb4ac;font-weight:650;height:48px;flex:none;margin:0 4px 0 11px}
+.group:nth-of-type(3){margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.group button{padding:6px}
+#open,.spacer,#clear,#insert,#phone,#pos,#close,kbd{margin-left:auto}
+.spacer{flex:1;min-height:24px}
+nav>button,nav div:not(.group)>button,dialog .option{width:100%;justify-content:flex-start;padding:11px;gap:11px;text-align:left;min-height:41px;color:#c3cac2;font-weight:470}
+nav button span,#tabs button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+nav div:not(.group)>button.selected{color:var(--lime);background:#293524}
+#files .icon,#tabs .icon{color:var(--lime)}
+#examples button:nth-child(4n+1) svg{color:#ffac75}
+#examples button:nth-child(4n+2) svg{color:#7fcedf}
+#examples button:nth-child(4n+3) svg{color:#ffdf82}
+#examples button:nth-child(4n) svg{color:#ba9af8}
+#more,#commands{color:var(--dim);font-size:14px}
+kbd{font:12px var(--mono);padding:3px;color:#9da49e}
+main,aside{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--base)}
+main{border-right:1px solid var(--line)}
+.tabbar,.bar,#consoleBar{height:50px;flex:none;gap:2px;padding-right:10px;background:#191c19;border-bottom:1px solid var(--line)}
+#tabs{overflow:auto;height:100%;scrollbar-width:none}
+#tabs button{height:100%;border-right:1px solid var(--line);border-radius:0;font-size:14px;padding:0 16px;flex:none;max-width:215px}
+#tabs .selected{color:white;background:var(--base);box-shadow:inset 0 2px var(--lime)}
+.editor{position:relative;flex:1;min-height:0;overflow:hidden}
+#code,#paint,#nums{margin:0;font:clamp(16px,1.19vw,19px)/1.82 var(--mono);tab-size:2;padding:22px 14px 22px 62px;white-space:pre;position:absolute;inset:0;width:100%;height:100%;font-variant-ligatures:none;overflow:hidden}
+#code{background:none;outline:0;border:0;resize:none;overflow:auto;color:transparent;caret-color:var(--lime);-webkit-text-fill-color:transparent}
+#code::selection{background:#b0e78333}
+#nums{width:44px;padding:22px 3px;color:#919991;pointer-events:none;text-align:right;bottom:0}
+#line{position:absolute;width:100%;background:#ffffff08;display:none}
+.editor:focus-within #line{display:block}
+#paint{color:#e7e9e4;pointer-events:none}
+#paint b{font-weight:600;color:#cdabff}#paint strong{color:#8ad5fd;font-weight:500}#paint i{font-style:normal;color:#bde989}#paint em{font-style:normal;color:#ffbe83}#paint span{color:#909b92}
+#consoleBar{height:43px;background:transparent;border-top:1px solid var(--line);padding-left:10px}
+#consoleBar button.active{box-shadow:inset 0 -2px var(--lime);color:white;border-radius:0;height:100%}
+#drawer{height:clamp(115px,19vh,240px);overflow:auto;background:#141614;padding:14px 20px}
+#log,#entry{font:14px/1.75 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:#ccd2cc}
+#log div:before{content:"› ";color:var(--lime)}
+#log .error{color:#ff9986}
+input{padding:11px;border:1px solid #555;background:#151714;border-radius:6px;width:100%;margin-top:8px}
+.bar{padding-left:18px;gap:6px}.bar span{gap:9px;font-weight:600;font-size:14px}
+#live{font-size:13px;gap:6px;padding:6px 8px}
+#live:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#live[aria-pressed=true],#phone[aria-pressed=true]{color:var(--lime)}
+#stage{flex:1;min-height:0;overflow:auto;padding:clamp(20px,3.6vw,80px);display:flex;background:radial-gradient(#343934 1px,transparent 1px) 0 0/18px 18px,#101210}
+#display{width:100%;margin:auto;min-width:0}
+#stage.small #display{max-width:320px}
+#display.paper{max-width:min(540px,65vh);border:1px solid #252920;box-shadow:0 14px 28px #0003}
+#display.terminal{background:#1b1e1b;padding:24px;max-width:600px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.7 var(--mono);border:1px solid #3d423d;border-radius:8px}
+.barplot{display:flex;align-items:center;gap:12px;font:14px var(--mono);margin-top:14px}
+.barplot span{background:var(--lime);height:17px;animation:grow .4s var(--ease);transform-origin:left}
+footer{gap:24px;height:32px;flex:none;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding:0 20px}
+#status{color:var(--lime)}#status.bad{color:#ffa590}
+#mobile,#shade{display:none}
+dialog{width:min(94vw,530px);padding:20px;max-height:85dvh;color:var(--fg);background:#1e211e;border:1px solid #454b43;border-radius:13px;box-shadow:0 20px 80px #0006}
+dialog[open]{animation:enter .2s var(--ease)}dialog::backdrop{background:#050705ab}
+h2{font-size:22px;letter-spacing:-.6px;margin:0}.heading{margin-bottom:12px}
+dialog p{line-height:1.65;color:#c9d0c9}dialog .option{border-bottom:1px solid var(--line);color:var(--fg)}
+dialog pre{background:#121412;padding:12px;border-radius:6px;color:var(--lime);white-space:pre-wrap}
+dialog .primary{background:var(--lime);color:#161916;margin-top:14px}
+#body .snippet{font:14px var(--mono);color:#bde989}
+@keyframes enter{from{opacity:0;transform:translateY(8px) scale(.988)}}
+@keyframes grow{from{transform:scaleX(.01)}}
+@media(min-width:1024px){body.hide #work{grid-template-columns:1fr 1fr}body.hide nav{display:none}}
+@media(max-width:1023px){
+#work{grid-template-columns:1fr 1fr}
+nav{position:absolute;top:0;bottom:0;width:249px;left:0;z-index:6;display:none}
+body.show nav{display:flex;animation:enter .18s var(--ease)}
+body.show #shade{display:block;position:fixed;inset:0;background:#0009;z-index:5}
+#saved{display:none}.right{gap:5px}#stage{padding:16px}
+}
+@media(max-width:740px){
+header{height:57px;padding:0 10px;gap:6px}.logo{font-size:22px;gap:5px}.logo svg{width:26px}
+.crumb,#guide,#export,#run{font-size:0;gap:0}.crumb{display:none}#run{min-width:0;padding:9px 13px;gap:5px;font-size:14px}
+#export,#guide,#toggle{padding:10px}
+#work{display:flex}main,aside{flex:1}aside{display:none}body.view aside{display:flex}body.view main{display:none}
+#mobile{display:flex;flex:none;height:52px;background:#191c19;border-top:1px solid var(--line)}
+#mobile button{width:50%}body:not(.view) #editMode,body.view #viewMode{color:var(--lime)}
+footer{height:27px;padding:0 10px;gap:10px}.version{display:none}
+#code,#paint,#nums{font-size:16px;padding:16px 10px 16px 41px}#nums{width:40px;padding-left:0}
+#drawer{height:115px;padding:10px}
+#tabs button{padding:0 10px;max-width:160px}
+#stage{padding:16px}
+}
+body.full #work{display:flex}body.full main,body.full nav{display:none}body.full aside{display:flex;flex:1}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#insert{color:var(--lime);font-size:14px;font-weight:550;gap:4px}
+#tabs{min-width:0}
+#format,#tools,#insert{flex:none}
+#insert svg{width:16px}
+.heading{position:sticky;top:-20px;background:#1e211e;z-index:2;padding:10px 0}
+dialog pre{font:15px/1.6 var(--mono)}
+dialog button.snippet{white-space:pre-wrap}
+#commands kbd{white-space:nowrap}
+button:focus-visible{outline-offset:-2px}
+#mobile button{min-height:44px}
+body.view #viewMode,body:not(.view) #editMode{box-shadow:inset 0 2px var(--lime);border-radius:0}
+body.show nav{z-index:10}
+#log button{min-height:40px}
+@media(max-width:740px){.bar button,.tabbar>button,#consoleBar button{min-height:42px;min-width:40px}#tabs button{max-width:142px}#code,#paint{padding-right:4px}#stage.small #display{max-width:270px}}
+@media(max-height:590px){#drawer{height:85px}.bar,.tabbar{height:43px}header{height:49px}#stage{padding:9px}#display.paper{max-width:380px}}
+body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;transition:none!important}
+#collapse[aria-expanded=false] svg{transform:rotate(180deg)}
+#collapse svg{transition:transform .18s var(--ease)}
+#stage{scrollbar-gutter:stable both-edges}
+@media(max-width:1023px){#stage{scrollbar-gutter:auto}}
+#sidebar button span{min-width:0}
+#sidebar .group{flex-shrink:0}
+#body .option:hover{background:#333a32}
+#body .option{transition:background .14s}
+@media(max-width:740px){#insert{padding:6px 4px}#tabs button{max-width:130px}.tabbar{padding-right:4px}#mobile button{font-size:15px}}
+</style></head>
+<body>
+<header>
+<button id="toggle" aria-label="Toggle files" title="Files" data-icon="panel"></button>
+<div class="logo"><svg viewBox="0 0 38 32" width="38" height="32" fill="currentColor"><path d="M3 4h6v4h20V4h6v8h3v14h-4v4H4v-4H0V12h3z"/><path d="M10 15h5v8h-5zm13 0h5v8h-5z" fill="#171916"/></svg>Toki</div>
+<div class="crumb"><span>/</span> Studio</div>
+<button id="run" data-icon="run" title="Run (Ctrl or ⌘ + Enter)">Run</button>
+<div class="right">
+<span id="saved"></span>
+<button id="guide" aria-label="Guide" data-icon="book">Guide</button>
+<button id="export" aria-label="Export" data-icon="download">Export</button>
+</div></header>
+<div id="work">
+<nav id="sidebar" aria-label="Project files">
+<div class="group">Files <button id="open" data-icon="upload" title="Open .toki file" aria-label="Open .toki file"></button><button id="new" data-icon="plus" title="New file" aria-label="New file"></button></div>
+<div id="files"></div>
+<div class="group">Examples</div>
+<div id="examples"></div>
+<button id="more" data-icon="arrow">All examples</button>
+<div class="spacer"></div>
+<button id="commands" data-icon="keys">Commands <kbd>⌘ K</kbd></button>
+</nav>
+<div id="shade"></div>
+<main>
+<div class="tabbar"><div id="tabs"></div><button id="insert" data-icon="plus" title="Insert a command">Insert</button><button id="format" title="Format code" aria-label="Format code" data-icon="format"></button><button id="tools" data-icon="more" title="File actions" aria-label="File actions"></button></div>
+<div class="editor">
+<div id="line"></div><pre id="paint" aria-hidden="true"></pre><textarea id="code" wrap="off" maxlength="60000" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Toki code"></textarea><div id="nums" aria-hidden="true"></div>
+</div>
+<div id="consoleBar"><button data-icon="terminal" class="active" id="consoleTab">Console</button><button id="inputTab">Input</button><button id="clear" title="Clear console" data-icon="clear" aria-label="Clear console"></button><button id="collapse" title="Toggle console" data-icon="down" aria-label="Toggle console"></button></div>
+<div id="drawer"><div id="log" aria-live="polite"></div><label id="entry" hidden>Answers for ask<input id="input" placeholder="Separate answers with |" maxlength="10000" autocomplete="off"></label></div>
+</main>
+<aside id="preview">
+<div class="bar"><span data-icon="eye">Preview</span><button id="live" aria-pressed="true">Live</button>
+<button id="phone" data-icon="phone" aria-label="Phone preview" title="Phone preview"></button><button id="refresh" data-icon="refresh" aria-label="Run again" title="Run again"></button><button id="expand" data-icon="expand" title="Expand preview" aria-label="Expand preview"></button></div>
+<div id="stage"><div id="display"></div></div>
+</aside>
+</div>
+<footer><span id="status" role="status">Ready</span><span id="backend"></span><span id="pos"></span><span class="version">Toki 1.0 RC 2</span></footer>
+<div id="mobile"><button id="editMode" data-icon="code">Code</button><button id="viewMode" data-icon="eye">Preview</button></div>
+<input hidden type="file" id="file" accept=".toki,.txt">
+<dialog id="modal" aria-labelledby="heading"><div class="heading"><h2 id="heading"></h2><button data-icon="x" aria-label="Close" id="close"></button></div><div id="body"></div></dialog>
 <script id="engine" type="text/plain">"use strict";
 // Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
 function compile(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const tokens=[]
   source.split(/\r?\n/).forEach((row,i)=>{
+    const plain=row.match(/^(\s*(?:repeat\s+\d+\s+(?:times\s+)?)?)show\s+(.+)$/)
+    if(plain&&!/^[=:(]/.test(plain[2].trim()))row=plain[1]+"say "+JSON.stringify(plain[2].trim())
     for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|\+=|-=|\*=|==|!=|<=|>=|\S/gu)){
       if(s.startsWith("#"))break
       tokens.push([s,i+1])
@@ -281,7 +394,7 @@ function format(source){
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
     if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\bsay\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
 }
@@ -522,12 +635,314 @@ else if(typeof document==="undefined")onmessage=e=>{
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
     if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\bsay\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
-};"use strict";
-const workerURL=URL.createObjectURL(new Blob([document.getElementById("engine").textContent],{type:"text/javascript"}))
+}
+;
+"use strict"
+// Toki's page compiler. Only data crosses the boundary into the app renderer.
+function studio(source) {
+  if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
+  const lines=source.split(/\r?\n/).map((s,i)=>[s.trim(),i+1]).filter(([s])=>s&&!s.startsWith("#"))
+  if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
+  const pages=[],names=new Set()
+  let page
+  const themes=["mint","peach","ink","lemon","sky"]
+  for(const [s,line] of lines){
+    const fail=msg=>{throw Error("Line "+line+" · "+msg)}
+    const m=s.match(/^(\S+)(?:\s+(.*))?$/)
+    const op=m[1].toLowerCase(),v=(m[2]||"").replace(/^"(.*)"$/,"$1")
+    if(!v)fail("Write something after "+op+".")
+    if(["page","site","app"].includes(op)){
+      if(names.has(v))fail("Give each page its own name.")
+      if(names.size>=40)fail("Use up to 40 pages.")
+      names.add(v)
+      page={title:v,theme:"mint",parts:[],line}
+      pages.push(page);continue
+    }
+    const part={op,v,line}
+    if(op==="theme"){
+      if(!themes.includes(v))fail("Choose mint, peach, ink, lemon or sky.")
+      page.theme=v;continue
+    }
+    if(op==="scene"&&!["meadow","sunset","night"].includes(v))fail("Choose meadow, sunset or night.")
+    if(op==="pet"&&!["cat","bunny","fox"].includes(v))fail("Try pet cat, pet bunny or pet fox.")
+    if(op==="button"||op==="link"){
+      const action=v.match(/^(.+?)\s+(add|take|open|show|reset|visit)(?:\s+(.+))?$/i)
+      if(!action)fail("Try button Feed add 1.")
+      part.v=action[1];part.action=action[2].toLowerCase();part.arg=action[3]||""
+      if(part.action!=="reset"&&!part.arg)fail("Add a value after "+part.action+".")
+      if(["add","take"].includes(part.action)&&! /^\d{1,6}$/.test(part.arg))fail("Try add 1 or take 2.")
+      if(part.action==="visit"){
+        try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
+      }
+    }else if(!["scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+      fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
+    }
+    if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
+    if(page.parts.length>=120||pages.length>40)fail("Keep each page under 121 lines and the site under 41 pages.")
+    page.parts.push(part)
+  }
+  for(const p of pages)for(const x of p.parts){
+    if(x.action==="open"&&!names.has(x.arg))throw Error("Line "+x.line+" · Add a page named "+x.arg+".")
+    if(["add","take","reset"].includes(x.action)&&!p.parts.some(y=>y.op==="score"))throw Error("Line "+x.line+" · Add a line like score Points first.")
+  }
+  return pages
+}
+// A compact pixel landscape drawn as scan lines. No downloaded assets.
+function landscape(canvas,scene,pet){
+  canvas.width=180;canvas.height=114
+  const c=canvas.getContext("2d")
+  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const night=scene==="night",dusk=scene==="sunset"
+  const colors=night?["#222348","#363569","#484487","#4d509a","#373b74","#26375a","#658bab","#3d6487"]:
+    dusk?["#f99779","#ffb779","#ffda93","#d88687","#a55779","#804269","#fbba65","#d98152"]:
+    ["#69c3f6","#82d4ff","#abe5fd","#74beac","#489886","#297563","#bde868","#89cf58"]
+  rect(0,0,180,114,colors[0]);rect(0,29,180,16,colors[1]);rect(0,45,180,35,colors[2])
+  function disk(x,y,r,color){
+    for(let i=-r;i<=r;i++){const w=Math.round(Math.sqrt(r*r-i*i));rect(x-w,y+i,w*2+1,1,color)}
+  }
+  disk(139,23,11,night?"#ffecb8":"#fff6aa")
+  if(night)disk(135,19,10,colors[0])
+  for(let i=0;i<32;i++)if(night)rect(i*53%180,i*41%55,1,1,"white")
+  function cloud(x,y){
+    const color=night?"#6367a6":"#fffcdf"
+    for(const [l,t,w,h] of [[0,0,36,3],[4,-4,28,5],[10,-8,13,5],[13,-10,7,2],[26,-6,4,3]])rect(x+l,y+t,w,h,color)
+  }
+  cloud(12,25);cloud(49,38);cloud(145,39);cloud(102,13)
+  for(let x=0;x<180;x+=2){
+    const y=55+Math.round(9*Math.sin(x/15+2)+5*Math.cos(x/9))
+    rect(x,y,2,85-y,colors[3])
+    const z=66+Math.round(8*Math.sin(x/18+3))
+    rect(x,z,2,90-z,colors[4])
+  }
+  for(const [x,y] of [[0,41],[12,51],[24,60],[36,66],[144,63],[165,49],[176,35],[156,58]]){
+    rect(x-2,y+17,4,35,"#744b46")
+    for(let i=0;i<3;i++)for(let j=0;j<8;j++){
+      const w=j+i*2
+      rect(x-w,y+i*8+j*2,w*2+1,2,colors[5]);rect(x-w,y+i*8+j*2,w+1,2,colors[4])
+    }
+  }
+  rect(0,81,180,33,colors[7]);rect(0,82,180,7,colors[6])
+  for(let i=0;i<72;i++){
+    const x=i*107%180,y=83+i*83%31
+    rect(x,y,3,1,i%2?colors[6]:colors[4])
+    if((x<53||x>125)&&i%4===0){
+      rect(x,y-3,1,4,colors[5]);rect(x-1,y-4,3,1,"#fff8cf");rect(x,y-5,1,3,i%3?"#ff8267":"#fff8cf")
+    }
+  }
+  if(pet){rect(64,94,52,3,colors[4]);rect(70,93,40,5,colors[4])}
+}
+function sprite(canvas,kind){
+  canvas.width=34;canvas.height=34
+  const c=canvas.getContext("2d")
+  const palette={X:"#322527",o:kind==="bunny"?"#faf4de":kind==="fox"?"#f57839":"#ffae43",s:kind==="bunny"?"#dcc8b6":"#de732f",w:"#fff6de",p:"#ff8275",b:"#472b27"}
+  const rows=[
+    "  XX            XX  ",
+    "  XoXX        XXoX  ",
+    "  XopoXXXXXXXXopoX  ",
+    "  XopoooooooooopoX  ",
+    "  XooooosososooooX  ",
+    " XooooooososooooooX ",
+    " XooooooooooooooooX ",
+    " XoooXXooooooXXoooX ",
+    " XoooXXoowwooXXoooX ",
+    " XoppowwwbbwwwoppoX ",
+    " XowwwwwbbbbwwwwwoX ",
+    "  XwwwwwwwwwwwwwwX  ",
+    "   XXwwwwwwwwwwXX   ",
+    "    XooswwwwsooX    ",
+    "   XooswwwwwwoooX   ",
+    "   XooswwwwwwoooX   ",
+    "   XosXwwwwwwXsoX   ",
+    "   XwwXooooooXwwX   ",
+    "   XXXXXXXXXXXXXX   "]
+  function line(row,x,y){[...row].forEach((p,i)=>{if(palette[p]){c.fillStyle=palette[p];c.fillRect(x+i,y,1,1)}})}
+  if(kind==="bunny")for(let i=0;i<9;i++)line(i===0?" XXX      XXX":"XwpwX    XwpwX",10,i+1)
+  else [" XXX ","XwwwX","XoooX"," XooX"," XooX","XsooX","oooX ","XXX  "].forEach((r,i)=>line(r,23,19+i))
+  rows.forEach((row,i)=>line(row,7,i+9))
+}
+function render(pages,root,notify=()=>{}){
+  const counts=new Map(),lists=new Map()
+  function draw(p){
+    root.replaceChildren()
+    root.className="paper "+p.theme
+    const scene=p.parts.find(x=>x.op==="scene"),pet=p.parts.find(x=>x.op==="pet")
+    function el(tag,parent,text,cls){
+      const node=document.createElement(tag)
+      if(cls)node.className=cls
+      if(text!=null)node.textContent=text
+      parent.append(node);return node
+    }
+    let doll,stage,score,field,buttons
+    if(scene||pet){
+      stage=el("div",root,null,"scene")
+      const bg=el("canvas",stage)
+      landscape(bg,scene?.v||"meadow",pet)
+      bg.setAttribute("aria-label",scene?.v||"meadow")
+      if(pet){
+        doll=el("canvas",stage,null,"doll");sprite(doll,pet.v)
+        doll.setAttribute("aria-label",pet.v)
+      }
+    }
+    const box=el("div",root,null,"content")
+    const count=()=>counts.get(p.title)||0
+    const message=document.createElement("div")
+    message.setAttribute("role","status")
+    function act(x){
+      if(x.action==="open"){
+        draw(pages.find(a=>a.title===x.arg))
+        if(!matchMedia("(prefers-reduced-motion:reduce)").matches)
+          root.lastElementChild.animate([{opacity:0,transform:"translateX(10px)"},{opacity:1,transform:"none"}],{duration:215,easing:"ease-out"})
+        notify(x.v,x.line);return
+      }
+      if(x.action==="show"){
+        const value=field?.value||""
+        if(value.length*x.arg.split("{input}").length>250000){message.textContent="Please use a shorter answer.";return}
+        message.textContent=x.arg.replaceAll("{input}",()=>value)
+      }
+      else{
+        counts.set(p.title,x.action==="reset"?0:count()+(x.action==="add"?1:-1)*Number(x.arg))
+        score.textContent=count()
+        if(doll&&!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+          doll.getAnimations().filter(a=>!a.animationName).forEach(a=>a.cancel())
+          doll.animate([{transform:"translateY(0)"},{transform:"translateY(-16%)",offset:.4},{transform:"translateY(0)"}],{duration:370,easing:"ease-out"})
+          const heart=el("b",stage,"♥","burst")
+          heart.onanimationend=()=>heart.remove()
+          setTimeout(()=>heart.remove(),1000)
+        }
+      }
+      notify(x.v,x.line)
+    }
+    for(const x of p.parts){
+      if(!["button","link"].includes(x.op))buttons=null
+      switch(x.op){
+        case "title":el("h1",box,x.v);break
+        case "text":el("p",box,x.v);break
+        case "note":el("small",box,x.v);break
+        case "list":{
+          const ul=el("ul",box)
+          for(const item of x.v.split(","))el("li",ul,item.trim())
+          break
+        }
+        case "tasks":{
+          const form=el("form",box,null,"todo"),task=el("input",form)
+          task.placeholder=x.v;task.maxLength=140;task.required=true;task.setAttribute("aria-label",x.v)
+          el("button",form,"Add")
+          const rows=el("div",box),items=lists.get(p.title)||[]
+          lists.set(p.title,items)
+          function entry(item){
+            const row=el("div",rows,null,"task"),label=el("label",row)
+            const checkbox=el("input",label)
+            checkbox.type="checkbox";checkbox.checked=item.done
+            checkbox.onchange=()=>{item.done=checkbox.checked;notify(item.done?"Done":"Reopened",x.line)}
+            el("span",label,item.text)
+            const remove=el("button",row,"×")
+            remove.setAttribute("aria-label","Remove "+item.text)
+            remove.onclick=()=>{items.splice(items.indexOf(item),1);row.remove();task.focus()}
+          }
+          items.forEach(entry)
+          form.onsubmit=e=>{
+            e.preventDefault()
+            if(!task.value.trim())return
+            const item={text:task.value.trim(),done:false}
+            items.push(item);entry(item);task.value="";task.focus();notify("Task added",x.line)
+          }
+          break
+        }
+        case "input":
+          field=el("input",box);field.maxLength=4096;field.placeholder=x.v;field.setAttribute("aria-label",x.v);break
+        case "score":{
+          const line=el("div",stage||box,null,"counter")
+          el("span",line,"♥");el("span",line,x.v);score=el("strong",line,count())
+          score.setAttribute("aria-live","polite");break
+        }
+        case "button":case "link":{
+          buttons??=el("div",box,null,"actions")
+          const b=el(x.action==="visit"?"a":"button",buttons,x.v)
+          if(x.action==="visit"){b.href=x.arg;b.target="_blank";b.rel="noopener noreferrer"}
+          else b.onclick=()=>act(x)
+          break
+        }
+      }
+    }
+    box.append(message)
+    if(!p.parts.length)el("h1",box,p.title)
+    root.scrollTop=0
+  }
+  draw(pages[0])
+}
+function web(source,css){
+  const pages=studio(source)
+  if(!pages)throw Error("Start with app or site to make a web page.")
+  const data=JSON.stringify(pages).replace(/</g,"\\u003c")
+  const title=pages[0].title.replaceAll("&","&amp;").replaceAll("<","&lt;")
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+css+'body{margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+}
+if(typeof module!=="undefined")module.exports={studio,web}
+
+;
+const paths={
+ panel:"M3 4H21V20H3Z M9 4V20",run:"M5 4L20 12L5 20Z",stop:"M5 5H19V19H5Z",book:"M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21",
+ download:"M12 3V15M7 10L12 15L17 10M3 16V21H21V16",upload:"M12 15V3M7 8L12 3L17 8M3 16V21H21V16",
+ plus:"M5 12H19M12 5V19",x:"M6 6L18 18M18 6L6 18",arrow:"M4 12H20M14 6L20 12L14 18",
+ keys:"M2 5H22V19H2Z M6 9H7M11 9H12M16 9H17M6 12H7M11 12H12M16 12H17M8 15H16",
+ code:"M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21",format:"M3 5H21M8 10H18M8 15H21M3 20H15",
+ more:"M4 12H5M11 12H12M18 12H19",terminal:"M4 5L11 12L4 19M13 19H21",clear:"M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17",
+ down:"M5 9L12 16L19 9",eye:"M2 12Q12 -3 22 12Q12 27 2 12ZM9 12A3 3 0 1 0 15 12A3 3 0 1 0 9 12",
+ phone:"M6 2H18V22H6Z M11 19H13",refresh:"M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10",expand:"M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15",
+ cat:"M3 4L9 8H15L21 4V16Q20 21 12 21Q4 21 3 16Z M8 12V14M16 12V14M11 17H13",
+ site:"M2 4H22V20H2Z M2 9H22M5 6.5H6M9 6.5H10",chart:"M4 3V20H21M9 15V10M14 15V5M19 15V9",
+ hello:"M3 4H21V17H10L5 21V17H3Z M8 10H8.5M12 10H12.5M16 10H16.5",bolt:"M14 2L4 14H11L10 22L20 10H13Z",
+ copy:"M8 8H21V21H8Z M15 5V3H3V15H5",file:"M5 2H14L20 8V22H5Z M14 2V8H20M9 13H15M9 17H13"
+}
+function icon(name){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg")
+ svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","icon");svg.setAttribute("aria-hidden","true")
+ const p=document.createElementNS(svg.namespaceURI,"path");p.setAttribute("d",paths[name]);svg.append(p);return svg
+}
+
+;
 const samples={
+ "Pocket pet":[`# My first app
+app Pocket Pet
+scene meadow
+pet cat
+
+# Make it yours
+title Mochi
+text A little hungry, very happy.
+score Love
+
+# Tap to play
+button Feed add 1
+button Play add 2`,"Try pet fox or scene sunset.", "", "cat"],
+ "My website":[`site Home
+scene sunset
+title Siva's journal
+text My little corner of the web.
+button About me open About
+
+page About
+theme peach
+title Hello, I'm Siva!
+text I make games and write code.
+button Back open Home`,"Edit your name.", "", "site"],
+ "To-do list":["app Today\ntheme sky\ntitle My day\ntasks Things to do","Add a task and tick it off.","","file"],
+ "Score keeper":[`app Score
+theme lemon
+title Cricket practice
+score Runs
+button Four add 4
+button Six add 6
+button Restart reset`,"Change the points.", "", "bolt"],
+ "Name game":[`app Greeting
+theme sky
+title Who's there?
+input Your name
+button Hello show Hi, {input}!`,"Type a name.", "", "hello"],
+ "First words":["show Hello, world!\nrepeat 3 show I made this!", "Write anything after show.", "", "terminal"],
  "Hello, Toki":['# A tiny program\nname = "World"\nsay "Hello, ${name}!"\n\nrepeat 3 say "Hello, Toki!"','Replace "World" with your name and run the code.'],
  "Cricket dashboard":['# Runs per ball\nruns = [4, 1, 0, 6, 2, 6]\n\nsay "Total runs:", sum(runs)\nsay "Best ball:", max(runs)\nsay "Median:", median(runs)\nchart runs','Change a score and run again to redraw the chart.'],
  "Personal greeting":['name = ask "Your name?"\nsay "Welcome, ${name}!"','Type your name in Input before running.',"Sai"],
@@ -539,112 +954,388 @@ const samples={
  "Fibonacci":['a = 0\nb = 1\nrepeat 10 times\n  say a\n  next = a + b\n  a = b\n  b = next\nend','Increase the repeat count to 15.'],
  "Blank file":['','Start with say "Hello!"']
 }
-const $=id=>document.getElementById(id),code=$("code"),menu=$("examples"),paint=$("paint"),out=$("out"),state=$("state"),runBtn=$("run"),original=runBtn.innerHTML
-for(const key in samples)menu.add(new Option(key,key))
-const drafts=new Map()
-let worker,timer
-function cursor(){
- const lines=code.value.slice(0,code.selectionStart).split("\n")
- $("pos").textContent="Ln "+lines.length+", Col "+(lines.at(-1).length+1)
+
+;
+"use strict"
+const $=id=>document.getElementById(id),code=$("code"),paint=$("paint"),view=$("display"),modal=$("modal")
+const workerURL=URL.createObjectURL(new Blob([$("engine").textContent],{type:"text/javascript"}))
+const mobile=()=>matchMedia("(max-width:740px)").matches
+try{document.body.classList.toggle("quiet",localStorage.getItem("toki:quiet")==="yes")}catch{}
+const motion=()=>!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion:reduce)").matches
+const initial={"main.toki":samples["Pocket pet"][0],"hello.toki":samples["First words"][0]}
+let files=new Map(Object.entries(initial)),current="main.toki",live=true,worker,timer,auto,previous="",tabs=[],runtimeId=0
+const answers=new Map(),unreviewed=new Set()
+try{
+ const data=JSON.parse(localStorage.getItem("toki:studio2"))
+ if(data?.files?.length){for(const k of data.review||[])unreviewed.add(k);files=new Map(data.files);current=files.has(data.current)?data.current:files.keys().next().value}
+ else for(const name in samples){
+   const old=localStorage.getItem("toki:"+name)
+   if(old!=null)files.set(name+".toki",old)
+ }
+}catch{}
+function element(tag,parent,text,cls){
+ const e=document.createElement(tag)
+ if(text!=null)e.textContent=text
+ if(cls)e.className=cls
+ parent.append(e);return e
+}
+function button(parent,label,image,handler){
+ const b=element("button",parent,null,"option")
+ if(image)b.append(icon(image))
+ element("span",b,label);b.onclick=handler;return b
+}
+for(const el of document.querySelectorAll("[data-icon]")){
+ el.prepend(icon(el.dataset.icon))
+ if(el.title&&!el.hasAttribute("aria-label"))el.setAttribute("aria-label",el.title)
+}
+function storeFiles(){
+ files.set(current,code.value)
+ try{localStorage.setItem("toki:studio2",JSON.stringify({current,files:[...files],review:[...unreviewed]}));$("saved").textContent="Saved locally"}
+ catch{$("saved").textContent="In memory only"}
+}
+function status(message,error=false){
+ $("status").textContent=message;$("status").className=error?"bad":""
+}
+function consoleMode(input=false){
+ $("entry").hidden=!input;$("log").hidden=input
+ $("consoleTab").classList.toggle("active",!input);$("inputTab").classList.toggle("active",input)
+ $("drawer").hidden=false;$("collapse").setAttribute("aria-expanded","true")
+ if(input)$("input").focus()
+}
+function log(text,error=false){
+ const box=$("log")
+ element("div",box,text,error?"error":"")
+ if(box.childElementCount>60)box.firstChild.remove()
+ $("drawer").scrollTop=$("drawer").scrollHeight
+}
+function edit(){document.body.classList.remove("view","full","show")}
+function preview(){document.body.classList.add("view");if(mobile())reveal()}
+function showFiles(){
+ if(document.body.classList.contains("full"))edit()
+ document.body.classList.toggle(matchMedia("(min-width:1024px)").matches?"hide":"show")
 }
 function sync(){
  paint.scrollTop=$("nums").scrollTop=code.scrollTop
- paint.scrollLeft=code.scrollLeft
+ paint.scrollLeft=code.scrollLeft;cursor()
+}
+function cursor(){
+ const lines=code.value.slice(0,code.selectionStart).split("\n"),style=getComputedStyle(code)
+ $("pos").textContent="Ln "+lines.length+"   Col "+(lines.at(-1).length+1)
+ $("line").style.cssText="height:"+style.lineHeight+";top:"+(parseFloat(style.paddingTop)+(lines.length-1)*parseFloat(style.lineHeight)-code.scrollTop)+"px"
 }
 function draw(){
  const s=code.value
  $("nums").textContent=s.split("\n").map((_,i)=>i+1).join("\n")
  paint.replaceChildren()
  let start=0
- for(const m of s.matchAll(/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g)){
-   const t=m[0],node=document.createElement(t[0]==='"'?"i":t[0]==="#"?"span":/^\d/.test(t)?"em":"b")
-   node.textContent=t
-   paint.append(s.slice(start,m.index),node);start=m.index+t.length
+ const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:app|site|page|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
+ for(const m of s.matchAll(token)){
+   const t=m[0]
+   paint.append(s.slice(start,m.index))
+   element(t[0]==='"'?"i":t[0]==="#"?"span":/^\d/.test(t)?"em":/^(add|take|open|visit|reset|show)$/.test(t)?"strong":"b",paint,t)
+   start=m.index+t.length
  }
- paint.append(s.slice(start)+"\n");sync();cursor()
+ paint.append(s.slice(start)+"\n");sync()
 }
-function finish(status,error=false){
- worker?.terminate();worker=null;clearTimeout(timer)
- runBtn.innerHTML=original;state.textContent=status
- state.className=out.className=error?"bad":""
- $("pet").hidden=!!$("plot").childElementCount||$("result").scrollHeight>$("result").clientHeight||out.textContent.length>56||out.textContent.trim().split("\n").length>4||error
+function stop(){
+ runtimeId++;worker?.terminate();worker=null;clearTimeout(timer);clearTimeout(auto)
+ $("run").replaceChildren(icon("run"),"Run")
 }
-function run(){
- if(worker){finish("Stopped");return}
- $("plot").replaceChildren();out.textContent="";$("time").textContent="";finish("Running…")
- runBtn.textContent="■ Stop"
- worker=new Worker(workerURL)
- worker.onmessage=({data})=>{
-   if(data.chart){
-     const high=Math.max(...data.chart.map(Math.abs))||1
-     data.chart.forEach((v,i)=>{
-       const row=document.createElement("div"),bar=document.createElement("span")
-       bar.style.width=(Math.abs(v)/high*100)+"%"
-       if(v<0)bar.className="negative"
-       row.append(String(i+1),bar,String(v))
-       $("plot").append(row)
-     })
+function reveal(){
+ if(!motion())return
+ view.getAnimations().forEach(a=>a.cancel())
+ view.animate([{transform:"translateY(7px) scale(.985)",opacity:.5},{transform:"none",opacity:1}],{duration:280,easing:"cubic-bezier(.2,.8,.3,1)"})
+}
+function terminal(text){
+ view.className="terminal";view.textContent=text
+}
+function fail(message){
+ stop();status("Check code",true);$("backend").textContent="";if(document.activeElement!==$("input"))consoleMode()
+ $("log").replaceChildren();log(message,true)
+ terminal(message)
+ const n=Number(message.match(/^Line (\d+)/)?.[1])
+ if(n){
+   const jump=button($("log"),"Go to line "+n,"arrow",()=>{
+     const s=code.value.split("\n"),start=s.slice(0,n-1).join("\n").length+(n>1?1:0)
+     edit();code.focus();code.setSelectionRange(start,start+(s[n-1]||"").length)
+     code.scrollTop=Math.max(0,(n-3)*parseFloat(getComputedStyle(code).lineHeight));sync()
+   })
+   jump.style.color="var(--lime)"
+ }
+}
+function run(explicit=false){
+ stop()
+ const id=runtimeId,source=code.value
+ $("log").replaceChildren();$("backend").textContent=""
+ if(explicit){
+   if(unreviewed.delete(current))storeFiles()
+   consoleMode();if(mobile())preview()
+ }
+ if(!source.trim()){terminal("Start with show Hello or open an example.");status("Ready");return}
+ const start=performance.now()
+ function done(engine,ms){
+   stop();status("Ready");$("backend").textContent=engine+" · "+ms.toFixed(1)+" ms"
+   if(explicit||previous!==current)reveal()
+   previous=current
+ }
+ try{
+   const pages=studio(source)
+   if(pages){
+     render(pages,view,(action,line)=>log("Line "+line+" · "+action))
+     log("Built "+current+"  ·  "+pages.length+(pages.length===1?" page":" pages"))
+     log(pages[0].parts.some(x=>x.op==="pet")?"Try Insert to change your pet.":"Preview ready")
+     done("Toki Web",performance.now()-start)
+     return
    }
-   $("result").scrollTop=0
-   out.textContent=data.error||data.output||(data.chart?"":"No output. Use say to print a value.")
-   $("time").textContent=data.error?"":data.backend+" · "+data.ms.toFixed(2)+" ms"
-   finish(data.error?"Check your code":"✓ Completed",!!data.error)
+   status("Running…");$("run").replaceChildren(icon("stop"),"Stop")
+   worker=new Worker(workerURL)
+   worker.onmessage=({data})=>{
+    if(id!==runtimeId)return
+    if(data.error)return fail(data.error)
+    const txt=data.output||(data.chart?"":"No output. Try show Hello")
+    terminal(txt);log(txt.trim()||"Chart ready")
+    if(data.chart){
+      const high=Math.max(...data.chart.map(Math.abs))||1
+      data.chart.forEach((v,i)=>{
+        const row=element("div",view,i+1,"barplot")
+        const bar=element("span",row);bar.style.width=(Math.abs(v)/high*85)+"%"
+        if(v<0)bar.style.background="#ff9986"
+        row.append(String(v))
+      })
+    }
+    done(data.backend,data.ms)
+   }
+   worker.onerror=()=>{if(id===runtimeId)fail("Unable to start the compiler. Reload and try again.")}
+   worker.postMessage({source,input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
+   timer=setTimeout(()=>fail("Stopped after 3 seconds. Try a shorter loop."),3000)
+ }catch(e){fail(e.message)}
+}
+function schedule(){
+ stop();status("Edited");$("backend").textContent=""
+ if(live&&!unreviewed.has(current))auto=setTimeout(()=>run(),420)
+}
+function renderFiles(){
+ for(const [id,names] of [["files",files.keys()],["tabs",tabs]]){
+   $(id).replaceChildren()
+   for(const name of names){
+     const b=button($(id),name,"code",()=>select(name))
+     b.title=name
+     if(name===current){b.classList.add("selected");b.setAttribute("aria-current","true")}
+   }
  }
- worker.onerror=()=>finish("Could not start Toki. Open the hosted playground.",true)
- worker.postMessage({source:code.value,input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
- timer=setTimeout(()=>finish("Stopped after 3 seconds",true),3000)
+ $("tabs").scrollLeft=0
 }
-function load(){
- const k=menu.value
- $("input").value=samples[k][2]||""
- let draft=drafts.get(k)
- try{draft??=localStorage.getItem("toki:"+k)}catch{}
- code.value=draft??samples[k][0];$("saved").textContent="";$("hint").textContent=samples[k][1]
- draw();$("clear").click();if(draft==null&&code.value)run()
+function select(name,executeNow=true){
+ stop();edit();modal.close();current=name
+ tabs=[name,...tabs.filter(x=>x!==name)].slice(0,3)
+ code.value=files.get(name);code.setSelectionRange(0,0);code.scrollTop=code.scrollLeft=0
+ $("input").value=answers.get(name)||""
+ storeFiles();renderFiles();draw();consoleMode()
+ if(executeNow&&!unreviewed.has(name))run()
+ else{terminal("Review the file, then press Run.");$("log").replaceChildren();status("Ready")}
 }
-code.oninput=()=>{
- draw();drafts.set(menu.value,code.value)
- if(menu.value==="Opened file"){$("saved").textContent="In memory";$("clear").click();return}
- try{localStorage.setItem("toki:"+menu.value,code.value);$("saved").textContent="Saved locally"}catch{$("saved").textContent="In memory"}
- $("clear").click()
+function unique(name){
+ const base=name.replace(/\.toki$/i,"").trim()||"untitled"
+ let key=base+".toki",i=2
+ while(files.has(key))key=base+"-"+i++ +".toki"
+ return key
 }
-code.onscroll=sync;code.onkeyup=code.onclick=cursor
-code.onkeydown=e=>{
- if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
- if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();code.setRangeText("  ",code.selectionStart,code.selectionEnd,"end");code.oninput()}
+function create(name,source,answer="",autoRun=true){
+ const key=unique(name)
+ if(!autoRun)unreviewed.add(key)
+ files.set(key,source);answers.set(key,answer);select(key,autoRun)
 }
-$("clear").onclick=()=>{$("plot").replaceChildren();out.textContent="";$("time").textContent="";finish("Ready")}
-menu.onchange=load;runBtn.onclick=run
-$("reset").onclick=()=>{
- if(code.value!==samples[menu.value][0]&&!confirm("Replace your draft with the original example?"))return
- code.value=samples[menu.value][0];code.oninput();if(code.value)run()
+function example(name){
+ const [source,,answer]=samples[name]
+ const match=[...files].find(([k,v])=>v===source)
+ if(match)select(match[0]);else create(name.toLowerCase().replaceAll(" ","-"),source,answer)
 }
-$("copy").onclick=async()=>{
- try{await navigator.clipboard.writeText(code.value);$("saved").textContent="Copied!"}catch{code.select();$("saved").textContent="Selected for copying"}
+function listExamples(parent,names){
+ for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-$("guide").onclick=()=>$("help").showModal()
-$("save").onclick=()=>{
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code.value],{type:"text/plain"}))
- a.download="main.toki";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+listExamples($("examples"),["Pocket pet","My website","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+function openModal(title){
+ modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
+ document.body.classList.remove("show")
+ if(!modal.open)modal.showModal()
+ return $("body")
 }
-$("input").oninput=()=>$("clear").click()
-$("format").onclick=()=>{
- const result=format(code.value)
- if(result.length>60000){$("saved").textContent="File too large";return}
- code.value=result;code.oninput();code.focus()
+function fileName(rename=false){
+ const b=openModal(rename?"Rename file":"New file"),form=element("form",b),input=element("input",form)
+ input.value=rename?current:unique("untitled");input.required=true;input.maxLength=72;input.setAttribute("aria-label","File name")
+ element("button",form,rename?"Rename":"Create","primary")
+ input.oninput=()=>input.setCustomValidity("")
+ form.onsubmit=e=>{
+   e.preventDefault()
+   const name=input.value.trim().replace(/\.toki$/i,"")
+   const key=name+".toki"
+   if(!name||/[\\/]/.test(name)||files.has(key)&&(!rename||key!==current)){
+     input.setCustomValidity("Choose a unique file name without slashes.");input.reportValidity();return
+   }
+   if(rename){
+     if(unreviewed.delete(current))unreviewed.add(key)
+     const v=files.get(current);files.delete(current);files.set(key,v);answers.set(key,$("input").value)
+     tabs=tabs.filter(x=>x!==current);select(key)
+   }else{create(name,"");code.focus()}
+ }
+ input.focus();input.select()
+}
+function download(name,content,type="text/plain"){
+ const a=document.createElement("a")
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);modal.close();status("Exported")
+}
+function exportMenu(){
+ const b=openModal("Export "+current)
+ button(b,"Save Toki source","code",()=>download(current,code.value))
+ button(b,"Save website or app as HTML","site",()=>{
+   try{download(current.replace(/\.toki$/i,"")+".html",web(code.value,$("paper").textContent),"text/html")}
+   catch(e){b.querySelector("p")?.remove();element("p",b,e.message)}
+ })
+}
+function toolsMenu(){
+ const b=openModal(current)
+ button(b,"Rename","file",()=>fileName(true))
+ button(b,"Duplicate","copy",()=>create(current,code.value,$("input").value))
+ button(b,"Copy code","copy",async()=>{
+   modal.close()
+   try{await navigator.clipboard.writeText(code.value);status("Copied")}catch{code.select();status("Selected")}
+ })
+ button(b,"Reset file","refresh",()=>{
+   const original=Object.hasOwn(initial,current)?initial[current]:Object.entries(samples).find(([name])=>name.toLowerCase().replaceAll(" ","-")+".toki"===current)?.[1][0]??""
+   if(confirm(original?"Restore the original example?":"Clear this file?")){files.set(current,original);select(current)}
+ })
+ button(b,"Delete","clear",()=>{
+   if(!confirm("Delete "+current+" from this browser?"))return
+   files.delete(current);unreviewed.delete(current);answers.delete(current);tabs=tabs.filter(x=>x!==current)
+   if(!files.size)files.set("main.toki","")
+   select(files.keys().next().value)
+ })
+}
+function insertMenu(){
+ const b=openModal("Insert a command")
+ const source=code.value,rows=source.split("\n")
+ const line=source.slice(0,code.selectionStart).split("\n").length-1
+ const webMode=/^\s*(app|site|page)\s+/im.test(source)
+ const commands=webMode?
+   ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
+   ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
+ element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
+ if(!source.trim())for(const key of ["Pocket pet","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ function replace(text,start,end){
+   modal.close();edit();code.focus()
+   if(source.length+text.length-(end-start)>60000)return status("File too large",true)
+   code.setRangeText(text,start,end,"end");code.oninput()
+   const n=code.value.slice(0,code.selectionStart).split("\n").length
+   code.scrollTop=Math.max(0,n*parseFloat(getComputedStyle(code).lineHeight)-code.clientHeight+60)
+   sync()
+ }
+ for(const cmd of commands){
+   const key=cmd.split(" ")[0]
+   button(b,cmd,"plus",()=>{
+     let index=line,existing=-1,addition=cmd
+     if(webMode){
+       const starts=rows.map((s,i)=>/^\s*(app|page|site)\s+/i.test(s)?i:-1).filter(i=>i>=0)
+       const from=starts.filter(i=>i<=line).at(-1)??starts[0],to=starts.find(i=>i>from)??rows.length
+       const find=k=>rows.findIndex((r,i)=>i>from&&i<to&&r.trim().toLowerCase().startsWith(k+" "))
+       index=to-1
+       if(["pet","scene","theme","score","tasks"].includes(key))existing=find(key)
+       if(key==="button"&&!cmd.includes(" show ")&&find("score")<0)addition="score Points\n"+cmd
+     }
+     if(existing>=0){
+       const start=rows.slice(0,existing).join("\n").length+1
+       replace(cmd,start,start+rows[existing].length)
+     }else{
+       const end=rows.slice(0,index+1).join("\n").length
+       replace((rows[index].trim()?"\n":"")+addition,end,end)
+     }
+   }).classList.add("snippet")
+ }
+}
+$("insert").onclick=insertMenu
+function guide(){
+ const b=openModal("Make something with Toki")
+ for(const [label,example] of [
+  ["Start with one line. No quotes needed.","show Hello, world!\nrepeat 3 show Hooray!"],
+  ["Build a pet. Choose cat, bunny or fox. Try meadow, sunset or night.","app My pet\nscene night\npet bunny\ntitle Cookie\nscore Love\nbutton Hug add 1"],
+  ["Make a website. Link pages by name. Export as HTML to open it anywhere.","site Home\ntitle My site\ntext I like cricket.\nbutton More open About\n\npage About\ntheme peach\ntitle About me\nbutton Back open Home"],
+  ["Build a greeting app. The button uses what you type.","app Hello\ninput Your name\nbutton Go show Hi, {input}!"],
+  ["Make a checklist. Type a task and press Add. Check it off when you finish.","app Today\ntitle Today\ntasks My list"],
+  ["Do some maths. For ask, enter answers in the Input tab separated by |.",'name = ask "Name?"\nsay "Hello,", name\nruns = [1, 4, 6]\nsay sum(runs)\nchart runs'],
+  ["Close longer blocks with end. Use +, -, *, / and % for arithmetic.","fn double(n) = n * 2\nfor n in range(5)\n  if n > 2\n    say double(n)\n  end\nend"]
+ ]){
+   element("p",b,label);element("pre",b,example)
+   button(b,"Open in new file","plus",()=>create("lesson",example,example.startsWith("name")?"Sai":""))
+ }
+ element("p",b,"Shortcuts: Ctrl or ⌘ + Enter runs. Ctrl or ⌘ + K opens commands. Ctrl or ⌘ + S exports the source. Esc closes panels. Live runs edits automatically. Use trusted programs only.")
+}
+function motionMode(){
+ const quiet=document.body.classList.toggle("quiet")
+ try{localStorage.setItem("toki:quiet",quiet?"yes":"no")}catch{}
+ status(quiet?"Reduced motion":"System motion")
+}
+function commands(){
+ const b=openModal("Commands"),q=element("input",b)
+ q.placeholder="Search actions and files";q.setAttribute("aria-label",q.placeholder)
+ const list=element("div",b)
+ for(const [name,f] of [[document.body.classList.contains("quiet")?"Use system motion":"Reduce motion",motionMode],["New file",()=>fileName()],["Open file",()=>$("file").click()],["Run",()=>run(true)],["Format",()=>$("format").click()],["Insert a command",insertMenu],["Guide",guide],["Export",exportMenu],...Array.from(files.keys(),k=>[k,()=>select(k)])]){
+   button(list,name,"arrow",()=>{modal.close();f()})
+ }
+ q.oninput=()=>{for(const x of list.children)x.hidden=!x.textContent.toLowerCase().includes(q.value.toLowerCase())}
+ q.onkeydown=e=>{if(e.key==="Enter")list.querySelector("button:not([hidden])")?.click()}
+ q.focus()
 }
 $("open").onclick=()=>$("file").click()
-$("file").onchange=async()=>{
- const file=$("file").files[0];$("file").value=""
- if(!file)return
- if(file.size>240000){alert("File too large.");return}
- const text=await file.text()
- if(text.length>60000){alert("Use at most 60,000 characters.");return}
- const k="Opened file"
- if(!Object.hasOwn(samples,k))menu.add(new Option(k,k))
- else if(drafts.get(k)!==samples[k][0]&&!confirm("Replace the edited file in this tab?"))return
- samples[k]=[text,"Review the file before running it."]
- drafts.set(k,text);menu.value=k;load()
+$("file").onchange=async e=>{
+ const f=e.target.files[0];e.target.value=""
+ if(!f)return
+ if(f.size>240000)return alert("Choose a smaller file.")
+ const text=await f.text()
+ if(text.length>60000)return alert("Use up to 60,000 characters.")
+ create(f.name,text,"",false)
 }
-load()
-</script></html>
+$("new").onclick=()=>fileName()
+$("close").onclick=()=>modal.close()
+$("guide").onclick=guide;$("tools").onclick=toolsMenu;$("commands").onclick=commands
+$("more").onclick=()=>listExamples(openModal("Examples"),Object.keys(samples))
+$("run").onclick=()=>{
+ if(worker){stop();status("Stopped");terminal("Stopped. Press Run to try again.");return}
+ run(true)
+}
+$("refresh").onclick=()=>run(true)
+$("clear").onclick=()=>{$("log").replaceChildren();consoleMode()}
+$("toggle").onclick=showFiles;$("shade").onclick=edit
+$("export").onclick=exportMenu
+$("phone").onclick=()=>{$("phone").setAttribute("aria-pressed",String($("stage").classList.toggle("small")));reveal()}
+$("expand").onclick=()=>{document.body.classList.toggle("full");reveal()}
+$("live").onclick=()=>{
+ live=!live;$("live").setAttribute("aria-pressed",String(live));$("live").textContent=live?"Live":"Manual"
+ if(live&&!unreviewed.has(current))run();else clearTimeout(auto)
+}
+$("editMode").onclick=edit;$("viewMode").onclick=preview
+$("inputTab").onclick=()=>consoleMode(true);$("consoleTab").onclick=()=>consoleMode()
+$("collapse").onclick=()=>{$("drawer").hidden=!$("drawer").hidden;$("collapse").setAttribute("aria-expanded",String(!$("drawer").hidden))}
+$("input").oninput=()=>{answers.set(current,$("input").value);schedule()}
+$("format").onclick=()=>{
+ const result=/^\s*(?:app|page|site) /m.test(code.value)?code.value.split("\n").map(x=>x.trim()).join("\n"):format(code.value)
+ if(result.length>60000)return status("File too large",true)
+ code.value=result;code.oninput();code.focus()
+}
+code.oninput=()=>{draw();storeFiles();schedule()}
+code.onscroll=sync;code.onkeyup=code.onclick=code.onselect=cursor
+code.onkeydown=e=>{
+ if(e.key==="Tab"&&!e.shiftKey&&code.selectionStart!==code.selectionEnd&&code.value.length<59999){
+   e.preventDefault();code.setRangeText("  ",code.selectionStart,code.selectionEnd,"end");code.oninput()
+ }
+}
+window.onresize=sync
+$("commands").querySelector("kbd").textContent=/Mac/.test(navigator.platform)?"⌘ K":"Ctrl K"
+document.addEventListener("keydown",e=>{
+ if(modal.open)return
+ if(e.key==="Escape"){edit();code.focus();return}
+ if(!e.ctrlKey&&!e.metaKey)return
+ const action={k:commands,Enter:()=>$("run").click(),s:()=>download(current,code.value)}[e.key]
+ if(typeof action==="function"){e.preventDefault();action()}
+})
+select(current)
+</script></body></html>

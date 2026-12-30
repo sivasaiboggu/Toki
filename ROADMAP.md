@@ -1,10 +1,10 @@
 # Toki 1.0 readiness
 
-The current build is 1.0.0-rc.1. The verified environment is Linux x86_64 with Node 24 and Chrome.
+The current build is 1.0.0-rc.2. The verified environment is Linux x86_64 with Node 24 and Chrome.
 
 | Area | Delivered | Remaining evidence or engineering |
 | --- | --- | --- |
-| 0.2 usability | Input, interpolation, formatting, shorter blocks, file opening and typo suggestions | First-time user study against Python and JavaScript |
+| 0.2 usability | Studio IDE, standalone websites, interactive app examples, input, interpolation, formatting, shorter blocks, file opening and typo suggestions | First-time user study against Python and JavaScript |
 | 0.3 correctness | Optional annotations, literal checks, runtime checks, partial allocation accounting and generated parser cases | Full independent reference interpreter, hard memory isolation and security review |
 | 0.4 performance | Bounded integer representation and WebAssembly execution with 10000 generated comparisons | Broader programs, memory, artifact size and warm throughput comparisons |
 | 0.5 native and tools | Native C compilation for bounded loops, modules, assertions and VS Code metadata | Broader native support, interactive editor testing, Windows, macOS and ARM verification |
