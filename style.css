@@ -199,7 +199,7 @@ body.day main{background:#faf9f4;--lime:#247449}
  body:not(.quiet) #examples>button:nth-child(n+2){animation-delay:60ms}
  body:not(.quiet) #examples>button:nth-child(n+4){animation-delay:115ms}
  body:not(.quiet) #examples>button:nth-child(n+7){animation-delay:165ms}
- body:not(.quiet) #run{position:relative;overflow:hidden}
+ body:not(.quiet) #run{overflow:hidden}
  body:not(.quiet) #run:hover:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff9,transparent);animation:tokiScan .65s ease-out both}
  body:not(.quiet) #stage #display{transition:max-width .4s var(--ease)}
  body:not(.quiet) .option:hover .icon{transform:rotate(-8deg) scale(1.14)}
@@ -233,3 +233,80 @@ body.day main{background:#faf9f4;--lime:#247449}
 .publisherLink{display:block;padding:12px 0;color:#bdfa76;text-underline-offset:4px;overflow-wrap:anywhere}
 #body pre{overflow-wrap:anywhere;white-space:pre-wrap}
 .sceneRow button[data-tint=gold]:before{background:#ffc95c}
+
+/* On phones the editor and preview each own their tools. */
+@media(max-width:1023px){
+ #sidebar{width:min(86vw,310px);padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+ #sidebar button{min-height:44px}
+ .tabbar,#consoleBar,.bar{min-width:0}
+}
+@media(max-width:740px){
+ body{position:fixed;inset:0;bottom:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+ body>header{height:58px;padding:0 8px;gap:4px}
+ .logo{font-size:23px;gap:6px}
+ #toggle,#lab,#guide,#export{width:42px;height:44px;padding:0;border:none}
+ .right{gap:0;margin-left:0}
+ #run{position:relative;translate:none;left:auto;margin-left:auto;min-width:74px;height:40px;padding:0 10px;font-size:15px}
+ #work main{border:0}
+ .tabbar{height:48px}
+ #tabs{flex:1}
+ #tabs button{min-width:0;flex-shrink:0}
+ #tabs button.selected{max-width:min(45vw,215px)}
+ .tabbar>button,#consoleBar button{height:44px;min-width:44px}
+ #insert{padding:0 7px;gap:4px}
+ #code,#paint,#nums{line-height:1.65;padding-top:16px;padding-bottom:50px}
+ #code,#paint{padding-left:39px;padding-right:14px}
+ #nums{width:31px}
+ #code{overscroll-behavior:contain}
+ #consoleBar{height:46px}
+ #drawer{height:clamp(85px,15dvh,156px);padding:10px 14px;overscroll-behavior:contain}
+ body>footer{height:24px;font-size:11px;gap:8px;white-space:nowrap;overflow:hidden}
+ #backend,#status{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #pos{margin-left:auto;flex:none}
+ #mobile{height:auto;padding:6px 10px calc(6px + env(safe-area-inset-bottom));gap:6px;background:#131614}
+ #mobile button{min-height:44px;border-radius:9px;font-size:15px}
+ body.view #viewMode,body:not(.view) #editMode{background:#283523;color:var(--lime);box-shadow:none;border-radius:9px}
+ .bar{height:46px;gap:5px;padding:0 9px 0 16px}
+ #phone,#expand{display:none}
+ #stage{container-type:size;padding:10px;overscroll-behavior:contain}
+ #display.paper{max-width:100%;flex:none}
+ #display.pulseField{padding:10px}
+ #display.pulseField .pulseBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px}
+ #display.pulseField button{font-size:14px;padding:5px 9px;min-height:41px}
+ #display.pulseField canvas{max-width:min(100%,max(110px,100cqh - 170px));height:auto}
+ #preview #inspector{flex:none;max-height:33dvh;padding:7px 12px 10px;overscroll-behavior:contain}
+ .sceneRow{gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+ .sceneRow button{flex:1;min-height:40px;font-size:14px;padding:6px 1px;gap:4px}
+ #preview:has(.pulseBar) .sceneTitle + .sceneRow{display:none}
+ .sceneRow span{flex:none;width:45px}
+ .sceneTitle{min-height:36px}
+ .sceneTitle span{display:none}
+ .sceneTitle strong{margin-right:auto}
+ body>dialog{padding:14px;max-height:88dvh;overscroll-behavior:contain}
+ .heading{top:-14px}
+ #body input,#entry input,#display input{font-size:16px}
+ .starterGrid{gap:8px}
+ .starterGrid .starter{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:365px){
+ body>header{padding:0 3px;gap:1px}
+ #toggle,#guide,#lab,#export{width:39px}
+ .logo{font-size:21px;gap:3px}
+ .logo svg{width:22px}
+ #run{min-width:65px;padding:0 7px}
+}
+@media(max-width:740px) and (max-height:530px){
+ body>header{height:45px}
+ #mobile{padding-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom))}
+ body>footer,.tabbar #format{display:none}
+ .tabbar,#consoleBar{height:42px}
+}
+@media(max-width:740px) and (max-height:640px){
+ body.view>footer{display:none}
+ #stage{padding:4px}
+ #display.pulseField{padding:6px}
+ #display.pulseField canvas{max-width:min(100%,max(96px,100cqh - 148px))}
+ #display.pulseField button{min-height:38px}
+ #preview #inspector{padding:1px 8px 5px}
+ .sceneTitle{margin-bottom:0}
+}

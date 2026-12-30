@@ -1,7 +1,33 @@
 "use strict"
 const $=id=>document.getElementById(id),code=$("code"),paint=$("paint"),view=$("display"),modal=$("modal")
 const workerURL=URL.createObjectURL(new Blob([$("engine").textContent],{type:"text/javascript"}))
-const mobile=()=>matchMedia("(max-width:740px)").matches
+const compact=matchMedia("(max-width:740px)")
+const mobile=()=>compact.matches
+function workspaceMode(show){
+ document.body.classList.remove("full","show")
+ document.body.classList.toggle("view",show)
+ $("viewMode").setAttribute("aria-pressed",String(show))
+ $("editMode").setAttribute("aria-pressed",String(!show))
+ if(mobile()&&show){code.blur();reveal()}
+ else requestAnimationFrame(sync)
+}
+function layoutWorkspace(){
+ const panel=$("inspector")
+ if(mobile())$("preview").append(panel)
+ else $("consoleBar").before(panel)
+ workspaceMode(false)
+}
+function fitViewport(){
+ const viewport=window.visualViewport
+ if(mobile()&&viewport&&viewport.scale===1){
+   document.body.style.height=Math.round(viewport.height)+"px"
+   document.body.style.top=viewport.offsetTop+"px"
+ }else{
+   document.body.style.removeProperty("height")
+   document.body.style.removeProperty("top")
+ }
+ sync()
+}
 try{document.body.classList.toggle("quiet",localStorage.getItem("toki:quiet")==="yes")}catch{}
 const motion=()=>!document.body.classList.contains("quiet")&&!matchMedia("(prefers-reduced-motion:reduce)").matches
 function stopMotion(){
@@ -62,8 +88,8 @@ function log(text,error=false){
  if(box.childElementCount>60)box.firstChild.remove()
  $("drawer").scrollTop=$("drawer").scrollHeight
 }
-function edit(){document.body.classList.remove("view","full","show")}
-function preview(){document.body.classList.add("view");if(mobile())reveal()}
+function edit(){workspaceMode(false)}
+function preview(){workspaceMode(true)}
 function showFiles(){
  if(document.body.classList.contains("full"))edit()
  document.body.classList.toggle(matchMedia("(min-width:1024px)").matches?"hide":"show")
@@ -450,7 +476,7 @@ $("run").onclick=()=>{
 }
 $("refresh").onclick=()=>run(true)
 $("clear").onclick=()=>{$("log").replaceChildren();consoleMode()}
-$("toggle").onclick=showFiles;$("shade").onclick=edit
+$("toggle").onclick=showFiles;$("shade").onclick=()=>document.body.classList.remove("show")
 $("export").onclick=exportMenu
 $("phone").onclick=()=>{$("phone").setAttribute("aria-pressed",String($("stage").classList.toggle("small")));reveal()}
 $("expand").onclick=()=>{document.body.classList.toggle("full");reveal()}
@@ -475,7 +501,14 @@ code.onkeydown=e=>{
    e.preventDefault();code.setRangeText("  ",code.selectionStart,code.selectionEnd,"end");code.oninput()
  }
 }
-window.onresize=sync
+window.onresize=fitViewport
+window.visualViewport?.addEventListener("resize",fitViewport)
+window.visualViewport?.addEventListener("scroll",fitViewport)
+compact.addEventListener("change",()=>{layoutWorkspace();fitViewport()})
+layoutWorkspace();fitViewport()
+code.addEventListener("focus",()=>{
+ if(mobile()&&!$("drawer").hidden)$("collapse").click()
+})
 $("commands").querySelector("kbd").textContent=/Mac/.test(navigator.platform)?"⌘ K":"Ctrl K"
 document.addEventListener("keydown",e=>{
  if(modal.open||$("reference").open)return
