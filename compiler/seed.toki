@@ -1,0 +1,114 @@
+# Seed compiles the Toki subset used to write this file.
+# The host supplies ask, say and a small list/text library.
+fn identifier(word)
+  if word == "and"
+    return "&&"
+  end
+  if word == "or"
+    return "||"
+  end
+  if word == "not"
+    return "!"
+  end
+  if word == "true" or word == "false"
+    return word
+  end
+  return "t_" + word
+end
+
+fn scan(line)
+  chars = split(line, "")
+  tokens = []
+  letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+  digits = "0123456789"
+  i = 0
+  while i < len(chars)
+    c = chars[i]
+    i += 1
+    if c == "#"
+      return tokens
+    end
+    if not contains(" \t\r", c)
+      word = c
+      if c == "\""
+        closed = false
+        while i < len(chars) and not closed
+          word += chars[i]
+          closed = chars[i] == "\""
+          if chars[i] == "\\"
+            i += 1
+            word += chars[i]
+          end
+          i += 1
+        end
+        assert closed
+      else
+        if contains(letters, c)
+          while i < len(chars) and contains(letters + digits, chars[i])
+            word += chars[i]
+            i += 1
+          end
+          word = identifier(word)
+        else
+          if contains(digits, c)
+            while i < len(chars) and contains(digits, chars[i])
+              word += chars[i]
+              i += 1
+            end
+          else
+            assert contains("()[],+-*/%=!<>", c)
+            if i < len(chars) and chars[i] == "=" and contains("=!<>+-*", c)
+              word += "="
+              i += 1
+            end
+          end
+        end
+      end
+      tokens = append(tokens, word)
+    end
+  end
+  return tokens
+end
+
+fn emit(tokens)
+  head = tokens[0]
+  rest = join(drop(tokens, 1), " ")
+  if head == "t_fn"
+    return "function " + rest + " {"
+  end
+  if head == "t_if"
+    return "if (" + rest + ") {"
+  end
+  if head == "t_while"
+    return "while (" + rest + ") {"
+  end
+  if head == "t_else"
+    return "} else {"
+  end
+  if head == "t_end"
+    return "}"
+  end
+  if head == "t_for"
+    assert tokens[2] == "t_in"
+    return "for (let " + tokens[1] + " of " + join(drop(tokens, 3), " ") + ") {"
+  end
+  if head == "t_return"
+    return "return " + rest + ";"
+  end
+  if head == "t_say" or head == "t_assert"
+    return head + "(" + rest + ");"
+  end
+  assert contains(["=", "+=", "-=", "*="], tokens[1])
+  if tokens[1] == "="
+    return "var " + head + " " + rest + ";"
+  end
+  return head + " " + rest + ";"
+end
+
+source = ask("Source")
+for line in split(source, "\n")
+  parts = scan(line)
+  if len(parts) > 0
+    say emit(parts)
+  end
+end

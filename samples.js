@@ -1,4 +1,8 @@
 const samples={
+ "Numeric functions":["fn calculate(a: number, b: number)\n  return a + b\nend\nsay calculate(10, 20)\n", "Export as WebAssembly."],
+ "Seed sum":["fn total(values)\n  result = 0\n  for value in values\n    result += value\n  end\n  return result\nend\nsay total([6, 4, 1])\n", "Inspect in Compiler lab."],
+ "Concurrent squares":["fn square(n: number)\n  return delay(100, n * n)\nend\nvalues = parallel(square, [2, 3, 4, 5])\nsay values\nsay sum(values)\n", "Change the delay in milliseconds."],
+
  "Calculator":["app Calculator\ntheme ink\nanimate rise\ntitle Calculator\nask First number as a\nask Second number as b\n\nbutton Add\n  show a + b\nbutton Subtract show a - b\nbutton Multiply show a * b\nbutton Divide show a / b\n","Try changing the theme."],
  "Orbit":["app Orbit\ntheme ink\nanimate rise\ncube Coral\ntitle Catch the comet\ntext Catch the comet ten times.\ngame comet\n","Try changing the theme."],
 

@@ -1,0 +1,8 @@
+fn total(values)
+  result = 0
+  for value in values
+    result += value
+  end
+  return result
+end
+say total([6, 4, 1])

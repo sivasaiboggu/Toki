@@ -1,5 +1,11 @@
 # Release checklist
 
+## RC5 preview
+
+Seed reproduces its own compiler with a JavaScript host. Expand its parser, type checks, runtime checks and diagnostics before using it as the primary compiler. Compare behavior across targets before changing defaults.
+
+Numeric Wasm now supports reusable functions. Next steps include checked arithmetic, branches, loops, strings and lists. Async scripts have ordered concurrent mapping and timers. Add cancellation, I/O and debugger support. Verify the optional assistant against a real local model.
+
 ## RC4 preview
 
 Workshop includes line-based page editing, script replay, local history and lessons. Scripts have typed parameters and a Clang LLVM export. Local tools add packages, data and networking. The new web components currently target HTML.
@@ -21,4 +27,4 @@ Workshop includes line-based page editing, script replay, local history and less
 
 ## Further work
 
-Expand WebAssembly beyond integer loops. Explore programmable request handlers and persistent storage. Evaluate macOS builds separately.
+Evaluate type inference, compiler optimization and cross-language benchmarks. Plan iOS support, a public package registry, production authentication, graphics APIs and GitHub publishing. Explore programmable request handlers and persistent storage. Evaluate macOS builds separately.

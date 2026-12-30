@@ -1,7 +1,7 @@
 "use strict";
 // Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
 function compile(source,target="js") {
-  const cpp=target==="cpp"
+  const cpp=target==="cpp",asyncMode=target==="async"
   const literal=text=>cpp?"V(std::string("+Array.from(new TextEncoder().encode(text),v=>"char("+v+")").join(",").replace(/^(.+)$/,"{$1}")+"))":JSON.stringify(text)
   const values=parts=>cpp?"List{"+parts.join(",")+"}":"["+parts.join(",")+"]"
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
@@ -64,8 +64,20 @@ function compile(source,target="js") {
     }else if(s && /^[_\p{L}]/u.test(s)){
       p++
       if(eat("(")){
+        if(s==="parallel"&&!functions.has(s)){
+          if(!asyncMode)fail("Use the async runtime for parallel.",n)
+          const key=name(),fn=functions.get(key)
+          if(!fn||fn.count!==1)fail("Choose a function with one parameter.",n)
+          need(",")
+          x="(await parallel("+fn.id+","+expr()+","+n+"))"
+          need(")")
+        }else{
         const args=items(")",()=>expr())
-        if(built.includes(s)&&!functions.has(s)){
+        if(s==="delay"&&!functions.has(s)){
+          if(!asyncMode)fail("Use the async runtime for delay.",n)
+          if(args.length!==2)fail("delay needs milliseconds and a value.",n)
+          x="(await delay("+args.join(",")+","+n+"))"
+        }else if(built.includes(s)&&!functions.has(s)){
           const arity=["join","split","append","contains","take","drop"].includes(s)?2:1
           if(args.length!==arity)fail(s+" needs "+arity+" argument(s).",n)
           x=cpp?'call("'+s+'",'+values(args)+','+n+')':'builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
@@ -74,6 +86,8 @@ function compile(source,target="js") {
           if(!f)fail("Define "+s+" with fn before calling it.",n)
           if(f.count!==args.length)fail(s+" needs "+f.count+" arguments.",n)
           x=f.id+"("+(cpp?values(args):args.join(","))+")"
+          if(asyncMode)x="(await "+x+")"
+        }
         }
       }else{
         if(!scope.has(s))fail("Set "+s+" first."+suggestion(s),n)
@@ -165,10 +179,10 @@ function compile(source,target="js") {
         }
         if(eat("=")){
           scope=local
-          code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+expr()+";}"
+          code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+expr()+";}"
           scope=outer;need("\n");continue
         }
-        code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+body(local,true)+"return null;}"
+        code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+body(local,true)+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
@@ -336,7 +350,27 @@ function run(source,opts={}){
     write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
   }
   function say(...args){args.forEach((a,i)=>{if(i)write(" ");show(a)});write("\n")}
-  const api={trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  let pending=0,waitBudget=30000
+  async function delay(ms,value,n){
+    count(ms,n)
+    check(ms<=10000&&(waitBudget-=ms)>=0,n,"Delay exceeds the time budget.")
+    await new Promise(resolve=>setTimeout(resolve,ms))
+    return value
+  }
+  async function parallel(fn,items,n){
+    const size=list(items,n).length
+    check(size+pending<=64,n,"Use at most 64 concurrent tasks.")
+    spend(size,n)
+    pending+=size
+    try{return await Promise.all(items.map(item=>fn(item)))}
+    finally{pending-=size}
+  }
+  const api={delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  if(opts.asyncMode){
+    const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor
+    const program=new AsyncFunction(...Object.keys(api),'"use strict";\n'+compile(source,"async"))
+    return program(...Object.values(api)).then(()=>output)
+  }
   new Function(...Object.keys(api),'"use strict";\n'+compile(source,opts.trace?'trace':'js'))(...Object.values(api))
   return output
 }
@@ -432,7 +466,130 @@ function wasm(ir){
   return Uint8Array.from([0,97,115,109,1,0,0,0,...section(1,[1,96,0,1,127]),...section(3,[1,0]),
     ...section(7,[1,3,114,117,110,0,0]),...section(10,[1,...bytes(f.length),...f])])
 }
+// Standalone f64 modules for straight-line numeric scripts and functions.
+// Use the normal frontend first for name, scope and arity diagnostics.
+function numericModule(source){
+  compile(source)
+  const funcs=[], ids=new Map()
+  const leb=n=>{
+    const bytes=[]
+    do{const b=n&127;n>>>=7;bytes.push(n?b|128:b)}while(n)
+    return bytes
+  }
+  const sized=a=>[...leb(a.length),...a]
+  const section=(id,items)=>[id,...sized([...leb(items.length),...items.flat()])]
+  const make=(name,args)=>({name,args,locals:new Map(args.map((s,i)=>[s,i])),code:[],finished:false})
+  const main=make("run",[])
+  let f=main
+  const precedence={"+":1,"-":1,"*":2,"/":2}
+  const opcodes={"+":160,"-":161,"*":162,"/":163}
+  const math=new Map([["abs",153],["ceil",155],["floor",156],["sqrt",159]])
+  let line=0
+  function fail(){throw Error("Line "+line+" · Wasm expects numeric functions, assignments and one final say.")}
+  function finish(){
+    if(!f.finished||ids.has(f.name)||f.name==="run")fail()
+    ids.set(f.name,funcs.length)
+    funcs.push(f)
+    f=main
+  }
+  for(const raw of source.split(/\r?\n/)){
+    line++
+    const row=raw.split("#")[0].trim()
+    if(!row)continue
+    const tokens=row.match(/\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|[+*-]=|\S/gu)
+    let p=0
+    const eat=s=>tokens[p]===s?(p++,true):false
+    const need=s=>{if(!eat(s))fail()}
+    const name=()=>{
+      if(!/^[\p{L}_]/u.test(tokens[p]||""))fail()
+      return tokens[p++]
+    }
+    function expr(min=0){
+      const t=tokens[p]
+      if(eat("(")){expr();need(")")}
+      else if(eat("-")){expr(3);f.code.push(154)}
+      else if(/^\d/.test(t)){
+        p++
+        const data=new DataView(new ArrayBuffer(8))
+        data.setFloat64(0,Number(t),true)
+        f.code.push(68,...new Uint8Array(data.buffer))
+      }else{
+        name()
+        if(eat("(")){
+          if(!eat(")")){do{expr()}while(eat(","));need(")")}
+          if(ids.has(t))f.code.push(16,...leb(ids.get(t)))
+          else if(math.has(t)&&t!==f.name)f.code.push(math.get(t))
+          else fail()
+        }else{
+          if(!f.locals.has(t))fail()
+          f.code.push(32,...leb(f.locals.get(t)))
+        }
+      }
+      while(Object.hasOwn(precedence,tokens[p])&&precedence[tokens[p]]>min){
+        const op=tokens[p++]
+        expr(precedence[op])
+        f.code.push(opcodes[op])
+      }
+    }
+    if(eat("end")){
+      if(f===main)fail()
+      finish()
+    }else if(f.finished)fail()
+    else if(eat("fn")){
+      if(f!==main)fail()
+      const key=name(),args=[]
+      need("(")
+      if(!eat(")")){
+        do{args.push(name());if(eat(":"))need("number")}while(eat(","))
+        need(")")
+      }
+      f=make(key,args)
+      if(eat("=")){expr();f.finished=true;finish()}
+    }else if(f===main?(eat("say")||eat("print")):eat("return")){
+      expr();f.finished=true
+    }else{
+      const key=name()
+      if(eat(":"))need("number")
+      const op=tokens[p++]
+      if(op!=="="){
+        if(!["+=","-=","*="].includes(op)||!f.locals.has(key))fail()
+        f.code.push(32,...leb(f.locals.get(key)))
+      }
+      expr()
+      if(op!=="=")f.code.push(opcodes[op[0]])
+      if(!f.locals.has(key))f.locals.set(key,f.locals.size)
+      f.code.push(33,...leb(f.locals.get(key)))
+    }
+    if(p!==tokens.length)fail()
+  }
+  if(f!==main||!main.finished)fail()
+  funcs.push(main)
+  const bytes=Uint8Array.from([0,97,115,109,1,0,0,0,
+    ...section(1,funcs.map(g=>[96,...sized(g.args.map(()=>124)),1,124])),
+    ...section(3,funcs.map((_,i)=>leb(i))),
+    ...section(7,funcs.map((g,i)=>[...sized([...new TextEncoder().encode(g.name)]),0,...leb(i)])),
+    ...section(10,funcs.map(g=>sized([1,...leb(g.locals.size-g.args.length),124,...g.code,11])))])
+  if(!WebAssembly.validate(bytes))fail()
+  return bytes
+}
+function wasmProgram(source){
+  const ir=kernel(source)
+  return ir?wasm(ir):numericModule(source)
+}
+
+function validateSeed(source){
+  if(source.length>12000)throw Error("Keep Seed programs under 12,000 characters.")
+  for(const [i,line] of source.split(/\r?\n/).entries()){
+    const plain=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"")
+    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:repeat|print|show|chart|count)\b|\bfn\b.*\)\s*=/.test(plain)||line.includes("${"))
+      throw Error("Line "+(i+1)+" · Outside the Seed subset. Try Seed sum.")
+  }
+}
+function usesAsync(source){
+  return /\b(?:parallel|delay)\s*\(/u.test(source.replace(/"(?:\\.|[^"\\])*"|#[^\n]*/g,""))
+}
 function execute(source,opts={}){
+  if(usesAsync(source))return run(source,{...opts,asyncMode:true}).then(output=>({output,backend:"Async JavaScript"}))
   if(/^\s*[a-zA-Z_]\w*\s*=\s*\d+\s*$/m.test(source)&&source.includes("repeat")&&typeof WebAssembly!=="undefined"){
     const ir=kernel(source)
     if(ir){
@@ -444,11 +601,23 @@ function execute(source,opts={}){
   }
   return {output:run(source,opts),backend:"JavaScript"}
 }
-if(typeof module!=="undefined")module.exports={run,compile,format,kernel,emitC,wasm,execute}
-else if(typeof document==="undefined")onmessage=e=>{
+if(typeof module!=="undefined")module.exports={run,compile,format,kernel,emitC,wasm,wasmProgram,validateSeed,usesAsync,execute}
+else if(typeof document==="undefined")onmessage=async e=>{
   const t=performance.now(),{source,input}=e.data
   let chart
   try{
+    if(e.data.inspect){
+      const listing=compile(source,usesAsync(source)?"async":"js")
+      if(e.data.inspect==="seed"){
+        validateSeed(source)
+        postMessage({listing:run(e.data.seed,{ask:()=>source})})
+      }else postMessage({listing})
+      return
+    }
+    if(e.data.wasm){
+      const bytes=wasmProgram(source)
+      postMessage({bytes},[bytes.buffer]);return
+    }
     if(e.data.debug){
       const frames=[],until=e.data.until
       let step=0,output="",error
@@ -462,7 +631,7 @@ else if(typeof document==="undefined")onmessage=e=>{
       }})}catch(err){if(err!==pause)error=err.message}
       postMessage({frame:frames[0],output,error});return
     }
-    const result=execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
+    const result=await execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
     postMessage({...result,chart,ms:performance.now()-t})
   }catch(err){postMessage({error:err.message})}
 }

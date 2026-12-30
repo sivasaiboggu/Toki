@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict"
 const fs=require("node:fs"),path=require("node:path"),os=require("node:os")
-const {compile,format,kernel,wasm,execute}=require("./toki")
+const {compile,format,usesAsync,wasmProgram,execute}=require("./toki")
 const {native}=require("./native")
 const {android,desktop}=require("./platforms")
 const {serve,routes,workerSource}=require("./server")
@@ -25,17 +25,21 @@ function ask(prompt){
   }
   return bytes.length?Buffer.from(bytes).toString():undefined
 }
-function main(){
+async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
   if(!file)throw Error("Choose a .toki file. Try toki --help.")
   if(["pack","data","ai","http","socket"].includes(cmd))return require("./services")(cmd,args)
   if(cmd==="fmt")return process.stdout.write(format(fs.readFileSync(file,"utf8")))
   const source=load(file,fs.realpathSync(path.dirname(file)))
   const table=routes(source)
   if(table){
-    if(cmd==="check")return console.log("Routes OK")
+    if(cmd==="seed"){
+    const program=require("./compiler/bootstrap").translate(source)
+    return process.stdout.write(program)
+  }
+  if(cmd==="check")return console.log("Routes OK")
     if(cmd==="worker")return fs.writeFileSync(args[1]||file+".mjs",workerSource(table),{flag:"wx"})
     if(!["serve","run"].includes(cmd))throw Error("Use serve for a local API or worker for Cloudflare.")
     const port=Number(args[1]??3000)
@@ -49,10 +53,14 @@ function main(){
     const html=web(source,fs.readFileSync(path.join(__dirname,"paper.css"),"utf8"))
     return fs.writeFileSync(args[1]||file+".html",html,{flag:"wx"})
   }
-  if(cmd==="check"){if(!studio(source))compile(source);return console.log("Syntax OK")}
+  if(cmd==="seed"){
+    const program=require("./compiler/bootstrap").translate(source)
+    return process.stdout.write(program)
+  }
+  if(cmd==="check"){if(!studio(source))compile(source,usesAsync(source)?"async":"js");return console.log("Syntax OK")}
   if(cmd==="run"||cmd==="test"){
     if(studio(source))throw Error("Use toki web "+file+" to export your page.")
-    const result=execute(source,{ask})
+    const result=await execute(source,{ask})
     process.stdout.write(result.output)
     if(cmd==="test")console.log("Completed without assertion failures.")
     return
@@ -64,9 +72,7 @@ function main(){
   const out=path.resolve((args[1]==="--release"?null:args[1])||file.replace(/\.toki$/i,"")+ext)
   if(fs.existsSync(out))throw Error("Output already exists. Choose a new name.")
   if(cmd==="wasm"){
-    const ir=kernel(source)
-    if(!ir)throw Error("WebAssembly needs a bounded integer loop. Use build for general scripts.")
-    return fs.writeFileSync(out,wasm(ir),{flag:"wx"})
+    return fs.writeFileSync(out,wasmProgram(source),{flag:"wx"})
   }
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"toki-"))
   try{

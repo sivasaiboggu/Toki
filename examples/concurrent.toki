@@ -1,0 +1,6 @@
+fn square(n: number)
+  return delay(100, n * n)
+end
+values = parallel(square, [2, 3, 4, 5])
+say values
+say sum(values)

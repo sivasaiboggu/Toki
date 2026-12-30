@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.4 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.5 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -22,7 +22,7 @@ Target | Input | Output | Run with
 --- | --- | --- | ---
 Browser | Script | Console or chart | Run in Studio
 Native | Script | Machine executable | build
-WebAssembly | Bounded loop | Module exporting run() | wasm
+WebAssembly | Numeric functions or bounded loop | Module exporting run() | wasm
 Website | Pages | Standalone HTML | web
 Desktop | Pages | FLTK executable | desktop
 Android | Pages | Test APK | android
@@ -202,7 +202,7 @@ Install Node.js and a C++17 compiler with floating-point std::to_chars support. 
     node cli.js build examples/native.toki demo
     ./demo
 
-On Windows use demo.exe as the output and run .\demo.exe in PowerShell. The native runtime supports functions, lists, input, charts and control flow. Native text casing currently covers ASCII. Floating-point formatting, numeric conversion and resource accounting may differ from JavaScript. Native recursion is capped at 512 calls. The WebAssembly target remains limited to single-variable bounded integer loops. Server routes use Node or Workers.
+On Windows use demo.exe as the output and run .\demo.exe in PowerShell. The native runtime supports functions, lists, input, charts and control flow. Native text casing currently covers ASCII. Floating-point formatting, numeric conversion and resource accounting may differ from JavaScript. Native recursion is capped at 512 calls. See Compiler lab for WebAssembly limits. Server routes use Node or Workers.
 
 ## Android builds
 
@@ -305,3 +305,34 @@ HTTP fetches text. Socket reads one message from an existing WebSocket service. 
 ## Android release configuration
 
 For a signed build, append --release after the output APK name. Set TOKI_KEYSTORE to the keystore path, TOKI_ALIAS to its alias, TOKI_STORE_PASS through a private environment, TOKI_APP_ID to a dotted lowercase identifier and TOKI_VERSION_CODE to an increasing positive integer. This path assumes a shared key and store password. Back up your signing key securely. Without --release the compiler uses the disposable test key described earlier. Release signing still requires device and update tests.
+
+## Compiler lab
+
+Choose Workshop → Compiler lab. Open Seed sum, then reopen the lab to inspect the generated JavaScript. The inspector displays text. The Run button uses the standard runtime. Choose View Seed compiler source to study the scanner and emitter. It expects the entire input program as one answer, which the bootstrap command supplies automatically.
+
+    node compiler/bootstrap.js
+    node cli.js seed examples/seed.toki
+
+The standard compiler builds Seed first. The resulting compiler reads its own source again. The bootstrap command fails if the two listings differ. Seed is experimental and uses a JavaScript host for input, output, assertions and list and text operations. Keep inputs under 12,000 characters. Use ASCII names, integers, quoted strings, lists, simple assignments, multiline functions, if, while, for, return, assert and say. Avoid type annotations, interpolation, inline blocks, async, pages and servers. Seed delegates operator semantics and variable declarations to JavaScript. Scope, equality, type checking and resource limits can differ. Inspect the output before using it. Only execute trusted programs.
+
+## Numeric WebAssembly
+
+    fn calculate(a: number, b: number)
+      return a + b
+    end
+    say calculate(10, 20)
+
+Choose Export → Save WebAssembly module. The exported run() returns 30. A host can also call calculate(2, 5) to get 7. Use a single final say, numeric assignments and previously defined functions. The name run is reserved for the entry point. The floating-point path supports addition, subtraction, multiplication, division, negation, abs, sqrt, ceil and floor. It follows IEEE floating-point rules, so invalid operations can produce infinity or NaN. Avoid recursion, branches, lists, strings and input. The earlier bounded integer loop path still exports run().
+
+## Concurrent tasks
+
+    fn square(n: number)
+      return delay(100, n * n)
+    end
+    say parallel(square, [2, 3, 4, 5])
+
+delay waits a whole number of milliseconds before returning its second argument. The value is evaluated before waiting. parallel applies a one-argument function concurrently and preserves input order. Use up to 64 outstanding tasks. Each delay accepts at most 10 seconds, with a combined budget of 30 seconds. Studio also stops scripts after three seconds. Use the Node CLI for longer runs. Async scripts currently require the JavaScript runtime and do not support debugger replay.
+
+## Local coding assistant
+
+Open Workshop → Local coding assistant. Enter an installed Ollama model and a question. Ask sends the active file and question to http://127.0.0.1:11434/api/generate on your device. Remove secrets first. The assistant displays text and never executes model suggestions. The browser or server may block local requests from the hosted IDE. Use the CLI with TOKI_MODEL set if the browser cannot connect.
