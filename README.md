@@ -1,10 +1,25 @@
-# Toki 2.5 alpha 1
+# Toki 2.5 alpha 2
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
+
+## Live scene editing
+
+[Try Helix](https://toki-studio.idealnook65.chatgpt.site/helix) · [Publisher accounts](https://toki-studio.idealnook65.chatgpt.site/?publisher=1) · [Database health](https://toki-studio.idealnook65.chatgpt.site/health)
+
+Open **Helix** in Studio and change the shape, color and speed below the editor. The scene morphs as its source changes. Reset restores the last run.
+
+```toki
+create helix
+color ice
+rotate slowly
+follow mouse
+```
+
+Alpha 2 adds text-only UTF-8 WebAssembly modules, branch-aware type reporting, a reproducible Seed bootstrap, a small trainable neural network and an Android device check. Publishers can register an ID and publish bundle digests. Catalog additions remain reviewed. See the [guide](docs/guide.md) for supported syntax and limits.
 
 ## 2.5 alpha 1
 

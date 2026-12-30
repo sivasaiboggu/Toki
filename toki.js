@@ -93,6 +93,7 @@ function compile(source,target="js",report=null) {
         const parts=[x]
         do{parts.push(expr())}while(eat(","))
         x="tuple("+values(parts)+","+n+")"
+        if(report)shapes.set(x,parts.map(value=>({kind:infer(value),shape:shapes.get(value)})))
       }
       need(")")
     }
@@ -173,7 +174,11 @@ function compile(source,target="js",report=null) {
           }
           x=f.id+"("+(cpp?values(args):args.join(","))+")"
           if(asyncMode)x="(await "+x+")"
-          if(report&&f.result)expressions.set(x,f.result===f.generic?(shared||"unknown"):f.result)
+          if(report&&f.result){
+            expressions.set(x,f.result===f.generic?(shared||"unknown"):f.result)
+            const shape=f.returnArg>=0?shapes.get(args[f.returnArg]):f.shape
+            if(shape)shapes.set(x,shape)
+          }
         }
         }
       }else{
@@ -258,8 +263,19 @@ function compile(source,target="js",report=null) {
       }else if(eat("if")){
         const condition=expr()
         if(eat("say")){code+="if("+condition+")say("+expr()+");";need("\n");continue}
+        const before=report&&new Map(inferred),initialShapes=report&&new Map(shapes)
         code+="if("+condition+"){"+body()+"}"
+        const then=report&&new Map(inferred),leftShapes=report&&new Map(shapes)
+        if(report)for(const slot of outer.values()){
+          inferred.set(slot,before.get(slot)||"unknown")
+          if(initialShapes.has(slot))shapes.set(slot,initialShapes.get(slot))
+          else shapes.delete(slot)
+        }
         if(eat("else"))code+="else{"+body()+"}"
+        if(report)for(const slot of outer.values()){
+          if(then.get(slot)!==inferred.get(slot))inferred.set(slot,"unknown")
+          if(leftShapes.get(slot)!==shapes.get(slot))shapes.delete(slot)
+        }
         need("end")
       }else if(eat("repeat")){
         const count=expr(),id=serial++;eat("times")
@@ -269,6 +285,11 @@ function compile(source,target="js",report=null) {
       }else if(eat("for")){
         const key=name(),id="v"+serial++;need("in")
         const seq=expr()
+        if(report){
+          const items=shapes.get(seq)
+          if(Array.isArray(items)&&items.length&&items.every(v=>v.kind===items[0].kind))inferred.set(id,items[0].kind)
+          else if(seq.startsWith('builtin("range",'))inferred.set(id,"number")
+        }
         code+=(cpp?"for(V "+id+" : sequence("+seq+","+n+"))":"for(let "+id+" of list("+seq+","+n+"))")+"{tick();"+body(new Map(outer).set(key,id))+"}"
         need("end")
       }else if(peek()==="class"&&tokens[p+1]?.[0]!=="="){
@@ -357,7 +378,7 @@ function compile(source,target="js",report=null) {
         if(eat("=")){
           scope=local
           const result=expr()
-          if(report)functions.get(key).result=infer(result)
+          if(report)Object.assign(functions.get(key),{result:infer(result),returnArg:[...local.values()].indexOf(result),shape:shapes.get(result)})
           code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+result+";}"
           scope=outer;need("\n");continue
         }
@@ -990,8 +1011,77 @@ function numericModule(source){
   if(!WebAssembly.validate(bytes))fail()
   return bytes
 }
+// Text ABI: run returns the number of UTF-8 bytes written at offset 0.
+// Literals are kept in a separate data segment above the output buffer.
+function textModule(source){
+  compile(source)
+  const pool=[],out=[],bindings=new Map(),encoder=new TextEncoder()
+  const u=n=>n<128?[n]:[128|(n&127),...u(n>>>7)]
+  const signed=n=>n<64?[n]:[128|(n&127),...signed(n>>>7)]
+  const sized=a=>u(a.length).concat(a)
+  const section=(id,a)=>[id].concat(sized(a))
+  const dataStart=196608
+  let line=0,loop=false,printed=false
+  function fail(){throw Error("Line "+line+" · Text Wasm supports text bindings, concatenation, literal repeats and say.")}
+  function literal(text){
+    if(text.includes("${"))fail()
+    const bytes=encoder.encode(text),offset=pool.length
+    for(const byte of bytes)pool.push(byte)
+    return {offset:dataStart+offset,length:bytes.length,units:text.length}
+  }
+  const newline=literal("\n")
+  function emit({offset,length,units}){
+    // Local 0 tracks bytes, local 1 tracks the language's UTF-16 output limit.
+    out.push(32,1,65,...signed(units),106,34,1,65,...signed(64000),75,4,64,0,11)
+    out.push(32,0,65,...signed(offset),65,...signed(length),252,10,0,0)
+    out.push(32,0,65,...signed(length),106,33,0)
+  }
+  for(const row of source.split(/\r?\n/)){
+    line++
+    const tokens=row.match(/"(?:\\.|[^"\\])*"|#.*|[\p{L}_][\p{L}\p{M}_0-9]*|\d+|\S/gu)||[]
+    if(tokens.at(-1)?.startsWith("#"))tokens.pop()
+    if(!tokens.length)continue
+    if(tokens[0]==="repeat"){
+      if(loop||!/^\d+$/.test(tokens[1])||+tokens[1]>100000||tokens.length!==(tokens[2]==="times"?3:2))fail()
+      out.push(65,...signed(+tokens[1]),33,2,2,64,3,64,32,2,69,13,1)
+      loop=true;continue
+    }
+    if(tokens[0]==="end"&&loop){
+      out.push(32,2,65,1,107,33,2,12,0,11,11);loop=false;continue
+    }
+    const print=["say","print"].includes(tokens[0])
+    if(!print&&(loop||tokens[1]!=="="))fail()
+    const parts=[]
+    let units=0
+    for(let i=print?1:2;i<tokens.length;i+=2){
+      const t=tokens[i],items=t.startsWith('"')?[literal(JSON.parse(t))]:bindings.get(t)
+      if(!items||i+1<tokens.length&&tokens[i+1]!=="+")fail()
+      for(const part of items){
+        units+=part.units
+        if(units>65536||parts.length>=4096)fail()
+        parts.push(part)
+      }
+    }
+    if(print){
+      for(const part of parts)emit(part)
+      emit(newline);printed=true
+    }else bindings.set(tokens[0],parts)
+    if(out.length>1000000)fail()
+  }
+  if(!printed||loop)fail()
+  const body=[1,3,127].concat(out,[32,0,11])
+  const bytes=Uint8Array.from([0,97,115,109,1,0,0,0].concat(
+    section(1,[1,96,0,1,127]),section(3,[1,0]),
+    section(5,[1,0,...u(Math.ceil((dataStart+pool.length)/65536))]),
+    section(7,[2,3,114,117,110,0,0,6,109,101,109,111,114,121,2,0]),
+    section(10,[1].concat(sized(body))),
+    section(11,[1,0,65,...signed(dataStart),11].concat(sized(pool)))))
+  if(!WebAssembly.validate(bytes))fail()
+  return bytes
+}
 function wasmProgram(source){
   source=simplify(source)
+  if(source.split(/\r?\n/).some(line=>/^[^#"]*"/.test(line)))return textModule(source)
   const ir=kernel(source)
   return ir?wasm(ir):numericModule(source)
 }

@@ -3,7 +3,7 @@ const {routes,respond}=require("./server")
 require("./build")
 const page=name=>fs.readFileSync("dist/"+name+".html").toString("base64")
 const api=routes(fs.readFileSync("examples/server.toki","utf8"))
-const showcase=Object.fromEntries(["prism","volley","drift","pulse","interval","motif","flux","surface","forma","atlas","folio"].map(name=>{
+const showcase=Object.fromEntries(["helix","prism","volley","drift","pulse","interval","motif","flux","surface","forma","atlas","folio"].map(name=>{
   const html=require("./studio").web(fs.readFileSync("examples/"+name+".toki","utf8"),fs.readFileSync("paper.css","utf8"))
   return ["/"+name,Buffer.from(html).toString("base64")]
 }))
@@ -14,6 +14,7 @@ const zip="${release?fs.readFileSync("dist/source.zip").toString("base64"):""}"
 const resources=${JSON.stringify(Object.fromEntries(["LICENSE","CONTRIBUTING.md","ROADMAP.md","results.txt"].map(file=>["/"+file,fs.readFileSync(file,"utf8")])))}
 
 ${require("./catalog-store").toString()}
+${require("./publishers").toString()}
 const manifest=${JSON.stringify(require("./registry").registry())}
 const showcase=${JSON.stringify(showcase)}
 const index="${page("index")}",docs="${page("docs")}"
@@ -22,6 +23,7 @@ ${respond.toString()}
 export default {
   async fetch(request,env={}){
     const path=new URL(request.url).pathname
+    if(path==="/health"||path.startsWith("/publishers/"))return publishers(request,env.DB)
     if(path==="/registry.json"||path.startsWith("/registry/")){
       if(!["GET","HEAD"].includes(request.method))return new Response(null,{status:405})
       let catalog=manifest

@@ -1,5 +1,11 @@
 # Release checklist
 
+## 2.5 alpha 2
+
+The Seed subset regenerates from a checked-in stage zero with a JavaScript host. The main compiler is still JavaScript. Numeric and UTF-8 text WebAssembly are separate targets. Type joins, tuple indexing and field inference cover additional cases. Full language parity, sound inference and optimization still need engineering.
+
+Studio adds a live Helix inspector. The backprop library trains a small single-input model. Richer networks, GPU and device coverage are still open. Publisher enrollment and public digest verification use hosted identity and D1. Source review remains manual. Live multi-account checks, abuse handling, incident monitoring and restoration drills are required before stable. The Android verifier has fixture coverage only. Signed hardware checks and Apple builds are outstanding.
+
 ## 2.5 alpha 1
 
 Release status is experimental. The version identifies the development target. Previous RC notes below are historical.

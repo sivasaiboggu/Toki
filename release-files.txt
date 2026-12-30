@@ -103,3 +103,10 @@ hub.js
 examples/drift.toki
 examples/volley.toki
 publish.js
+examples/helix.toki
+beta.test.js
+publishers.js
+drizzle/0001_publishers.sql
+registry/backprop.toki
+compiler/stage0.txt
+device-check.js

@@ -19,7 +19,7 @@ for(let i=1;i<=1000;i++){
  const s="fn scale(a: number, b: number)\n c = a * b\n c += 0.5\n return c\nend\nfn root(n) = sqrt(abs(n))\nx = scale("+i+", -2)\nsay root(x) / 3 + 8 * (x - 2)"
  assert.equal(moduleFor(s).run(),Number(run(s)))
 }
-for(const s of ['say "text"','say 2\nsay 3','say [1]','fn bad(x) = bad(x)\nsay bad(1)','say unknown','say 2 % 3']){
+for(const s of ['say "text" + 2','say 2\nsay 3','say [1]','fn bad(x) = bad(x)\nsay bad(1)','say unknown','say 2 % 3']){
  assert.throws(()=>wasmProgram(s))
 }
 async function test(){

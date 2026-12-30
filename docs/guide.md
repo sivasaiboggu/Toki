@@ -1,6 +1,48 @@
 # Toki language reference
 
-Toki Studio 2.5.0-alpha.1 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 2.5.0-alpha.2 • A practical guide to scripts, apps and HTTP services.
+
+## Helix and the scene inspector
+
+    create helix
+    color ice
+    rotate slowly
+    follow mouse
+
+Open Helix in Examples. Use Scene under the editor to change shape, tint and speed. Reset restores the source from the last run. The preview buttons let you try shapes without editing the file. Existing workspaces reopen their saved files.
+
+## Text modules and type checks
+
+    label = "Hello 🌱"
+    repeat 3
+      say label + "!"
+    end
+
+Use node cli.js wasm hello.toki hello.wasm. A text module exports memory and run(). The function returns the UTF-8 byte count at memory offset zero. Decode that region with TextDecoder. The numeric target still returns a number. The text target supports literal strings, joins with +, top-level text assignments, separate say statements and a single level of literal repetition. Numeric mixing, interpolation, functions and dynamic strings are outside this subset.
+
+Type reports track tuple elements, homogeneous iteration, record fields returned from expression functions and disagreements between branches. The Seed bootstrap uses compiler/stage0.txt and a JavaScript host. Its two generated listings must agree byte for byte. The main compiler validates programs before Seed translation.
+
+## Publisher accounts
+
+Open Workshop → Publisher account in the hosted Studio. Sign in, register an ID and choose a bundle created with node cli.js bundle mypackage.toki 1.0.0. Review its name, version and SHA-256 before publishing the digest. Only metadata goes to the public record. Source stays local. A digest record establishes that an account registered those bytes. It does not establish authorship or certify the code.
+
+Each account has a lifetime limit of 100 entries. GET /publishers/verify/DIGEST shows release metadata including withdrawal status. Withdrawn versions remain visible and cannot be reused. Catalog inclusion requires a separate review request with public source and tests. Self-hosters must use a trusted identity gateway that strips client-supplied identity headers before setting its own. Disable the publisher routes on other hosts.
+
+## Training a small network
+
+Open Workshop → Package library → Open backprop example, or install with node cli.js add backprop. The network learns a scalar function using a ReLU hidden layer and a linear output. Each unit contains input weight, bias and output weight.
+
+    use "packages/backprop.toki"
+    model = learn([[1,0,0],[-1,0,0]], [-1,0,1], [1,0,1], 0.08, 120)
+    say estimate(model, 1)
+
+## Android release check
+
+Install the signed single APK on the intended test phone first. Set ANDROID_HOME, TOKI_APP_ID and TOKI_CERT_SHA256 from the trusted release certificate. With SDK build tools 35.0.0 and a connected, authorized device, run the following command.
+
+    node device-check.js release.apk DEVICE_SERIAL
+
+The check compares the signer and installed bytes, rejects known emulators and launches the installed activity. Also test input, rotation, persistence and accessibility manually.
 
 ## 2.5 alpha 1 • Animated websites
 

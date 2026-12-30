@@ -1,0 +1,32 @@
+# One input, a ReLU hidden layer and a linear output.
+# Each hidden unit stores the input weight, bias and output weight.
+fn estimate(model: list, x: number)
+  total = 0
+  for unit in model
+    total += max([0, unit[0] * x + unit[1]]) * unit[2]
+  end
+  return total
+end
+
+fn learn(model: list, xs: list, ys: list, rate: number, epochs: number)
+  assert len(model) > 0 and len(xs) == len(ys) and len(xs) > 0
+  assert rate > 0 and rate <= 1 and epochs > 0 and epochs <= 5000
+  state = model
+  for pass in range(epochs)
+    for step in range(len(xs))
+      x = xs[step - 1]
+      delta = rate * (estimate(state, x) - ys[step - 1])
+      updated = []
+      for unit in state
+        z = unit[0] * x + unit[1]
+        change = 0
+        if z > 0
+          change = delta * unit[2]
+        end
+        updated = append(updated, [unit[0] - change*x, unit[1] - change, unit[2] - delta*max([0,z])])
+      end
+      state = updated
+    end
+  end
+  return state
+end

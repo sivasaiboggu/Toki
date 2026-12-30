@@ -15,7 +15,7 @@ function enterPanel(node,dx,dy,ms){
    {duration:ms,easing:"cubic-bezier(.15,.82,.22,1)"})
 }
 const sitePhotos=new Map()
-const initial={"main.toki":samples["Pocket pet"][0],"hello.toki":samples["First words"][0]}
+const initial={"main.toki":samples["Helix"][0],"hello.toki":samples["First words"][0]}
 let files=new Map(Object.entries(initial)),current="main.toki",live=true,worker,timer,auto,previous="",tabs=[],runtimeId=0
 const answers=new Map(),unreviewed=new Set()
 try{
@@ -82,7 +82,7 @@ function draw(){
  $("nums").textContent=s.split("\n").map((_,i)=>i+1).join("\n")
  paint.replaceChildren()
  let start=0
- const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:shader|letters|magnetic|particles|animate|app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
+ const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:create|color|rotate|follow|helix|wave|ring|sphere|shader|letters|magnetic|particles|animate|app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
  for(const m of s.matchAll(token)){
    const t=m[0]
    paint.append(s.slice(start,m.index))
@@ -170,6 +170,7 @@ function projectSource(){
  return load(current,code.value)
 }
 function run(explicit=false){
+ $("inspector").hidden=true
  stop()
  const id=runtimeId,source=code.value
  $("log").replaceChildren();$("backend").textContent=""
@@ -194,6 +195,7 @@ function run(explicit=false){
    const pages=studio(source,sitePhotos.get(current))
    if(pages){
      render(pages,view,(action,line)=>log("Line "+line+" · "+action))
+     if(/^create /im.test(source)&&pages[0].parts[0]?.op==="particles")sceneInspector(source,pages[0].parts[0])
      log("Built "+current+"  ·  "+pages.length+(pages.length===1?" page":" pages"))
      log(pages[0].parts.some(x=>x.op==="pet")?"Try Insert to change your pet.":"Preview ready")
      done("Toki Web",performance.now()-start)
@@ -248,7 +250,7 @@ function renderFiles(){
  $("tabs").scrollLeft=0
 }
 function select(name,executeNow=true){
- stop();edit();modal.close();current=name
+ $("inspector").hidden=true;stop();edit();modal.close();current=name
  tabs=[name,...tabs.filter(x=>x!==name)].slice(0,3)
  code.value=files.get(name);code.setSelectionRange(0,0);code.scrollTop=code.scrollLeft=0
  $("input").value=answers.get(name)||""
@@ -277,7 +279,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Helix","Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -359,7 +361,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Helix","Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -465,7 +467,7 @@ $("format").onclick=()=>{
  if(result.length>60000)return status("File too large",true)
  code.value=result;code.oninput();code.focus()
 }
-code.oninput=()=>{remember();draw();storeFiles();schedule()}
+code.oninput=()=>{$("inspector").hidden=true;remember();draw();storeFiles();schedule()}
 code.onscroll=sync;code.onkeyup=code.onclick=code.onselect=cursor
 code.onkeydown=e=>{
  if(e.ctrlKey&&e.code==="Space"){e.preventDefault();complete();return}
@@ -485,6 +487,7 @@ document.addEventListener("keydown",e=>{
 $("referenceClose").onclick=()=>$("reference").close()
 $("reference").querySelector("iframe").srcdoc=decodeURIComponent($("manual").textContent)
 select(current)
+if(new URLSearchParams(location.search).get("publisher")==="1")publisherPanel()
 
 function snapshots(){
  try{return JSON.parse(localStorage.getItem("revisions:"+current))||[]}catch{return []}
@@ -579,7 +582,7 @@ function shell(){
 }
 $("lab").onclick=()=>{
  const b=openModal("Workshop")
- for(const [name,fn] of [["Motion timeline",motionPanel],["Website images",photoMenu],["Find in project",searchProject],["Back up project",backupProject],["Restore project",restoreProject],["Compiler lab",compilerLab],["Local coding assistant",localAssistant],["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
+ for(const [name,fn] of [["Motion timeline",motionPanel],["Publisher account",publisherPanel],["Website images",photoMenu],["Find in project",searchProject],["Back up project",backupProject],["Restore project",restoreProject],["Compiler lab",compilerLab],["Local coding assistant",localAssistant],["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
    const list=openModal("Learn by changing code")
    for(const [name,task] of [["First words","Print your own greeting"],["Calculator","Add a new operation"],["Functions","Change squares to cubes"]])
      button(list,task,"arrow",()=>{modal.close();example(name)})
@@ -755,7 +758,7 @@ function photoMenu(){
 function libraryMenu(){
  const b=openModal("Package library")
  element("p",b,"Choose a bundled Toki module to inspect its source and add it to your files.")
- const examples={neural:'say forward([1,0], [[[1,-1,0],[-1,1,0]],[[1,1,0]]])',clustering:'say kmeans([[0,0],[2,2],[8,8],[10,10]],[[0,0],[10,10]],3)',perceptron:'say classify(train([[-1,0],[1,0]],[-1,1],10),[2,0])',learning:'say nearest([[0, 1], [9, 8]], ["near", "far"], [1, 2])',geometry:'say bezier(0, 8, 0, 0.5)',scaling:'say normalize([5, 10, 15])'}
+ const examples={backprop:'model = learn([[1,0,0],[-1,0,0]], [-1,0,1], [1,0,1], 0.08, 120)\nsay estimate(model, -0.5)',neural:'say forward([1,0], [[[1,-1,0],[-1,1,0]],[[1,1,0]]])',clustering:'say kmeans([[0,0],[2,2],[8,8],[10,10]],[[0,0],[10,10]],3)',perceptron:'say classify(train([[-1,0],[1,0]],[-1,1],10),[2,0])',learning:'say nearest([[0, 1], [9, 8]], ["near", "far"], [1, 2])',geometry:'say bezier(0, 8, 0, 0.5)',scaling:'say normalize([5, 10, 15])'}
  for(const pkg of tokiPackages){
    const file="packages/"+pkg.name+".toki"
    element("p",b,pkg.name+" · "+pkg.version)
@@ -773,6 +776,7 @@ function startStudio(){
  element("p",panel,"Pick a starting point. Your existing files stay in the project.")
  const grid=element("div",panel,null,"starterGrid")
  for(const [name,style,badge,description] of [
+   ["Helix","helix","◎","Sculpt with particles"],
    ["Prism","forma","✳","Animate a website"],
    ["Easy math","math","1+2","Try plain words"],
    ["Forma prints","forma","✳","Build a gallery"],
@@ -910,5 +914,111 @@ function captureArtwork(panel){
        modal.addEventListener("close",cancel,{once:true})
      }catch(e){cleanup();note.textContent=e.message}
    })
+ }
+}
+
+function sceneInspector(source,part){
+ const box=$("inspector")
+ box.replaceChildren();box.hidden=false
+ const top=element("div",box,null,"sceneTitle")
+ element("strong",top,"Scene")
+ const tip=element("span",top,"Changes update your code")
+ const initial=source
+ const undo=button(top,"Reset","refresh",()=>apply(initial))
+ const groups=[]
+ function apply(next){
+   if(code.value!==source)return
+   let scene
+   try{scene=studio(next)[0].parts[0]}catch(e){tip.textContent=e.message;return}
+   if(!view.updateScene?.(scene))return
+   code.value=source=next
+   remember();storeFiles();draw()
+   for(const refresh of groups)refresh(scene)
+   undo.disabled=initial===next
+   tip.textContent=undo.disabled?"Original scene":"Code updated"
+   status("Ready")
+ }
+ function row(key,label,values,read){
+   const group=element("div",box,null,"sceneRow")
+   element("span",group,label)
+   const choices=values.map(v=>{
+     const b=element("button",group,v)
+     if(key==="color")b.dataset.tint=v
+     b.onclick=()=>{
+       const lines=source.split("\n"),i=lines.findLastIndex(line=>line.trim().toLowerCase().startsWith(key+" "))
+       if(i<0)lines.push(key+" "+v)
+       else lines[i]=key+" "+v
+       apply(lines.join("\n"))
+     }
+     return b
+   })
+   const refresh=s=>choices.forEach((b,i)=>b.setAttribute("aria-pressed",String(read(s)===values[i])))
+   groups.push(refresh);refresh(part)
+ }
+ row("create","Shape",["sphere","ring","wave","helix"],p=>p.fields[0])
+ row("color","Color",["lime","ice","coral"],p=>p.fields[1])
+ row("rotate","Speed",["slowly","quickly"],p=>p.speed===.4?"slowly":p.speed===1.8?"quickly":"")
+ undo.disabled=true
+ if(motion())enterPanel(box,0,12,300)
+}
+
+async function publisherPanel(){
+ const box=openModal("Publisher account")
+ const host="https://toki-studio.idealnook65.chatgpt.site"
+ function link(text,url){
+   const a=element("a",box,text,"publisherLink");a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a
+ }
+ if(location.protocol==="file:"){link("Open the hosted Studio to enroll",host);return}
+ const note=element("p",box,"Loading account…")
+ async function request(path,data){
+   const r=await fetch("/publishers/"+path,data?{method:"POST",headers:{"Content-Type":"application/json","X-Toki-Publisher":"1"},body:JSON.stringify(data)}:{})
+   const result=await r.json()
+   if(!r.ok)throw Object.assign(Error(result.error),{status:r.status})
+   return result
+ }
+ const showError=e=>{note.textContent=e.message}
+ function renderAccount(profile){
+   if(!note.isConnected)return
+   box.replaceChildren(note)
+   if(!profile.publisher){
+     note.textContent="Register a publisher ID for this account. Your public releases use that ID. Studio stores the account mapping privately."
+     button(box,"Register publisher ID","plus",()=>request("enroll",{}).then(renderAccount).catch(showError))
+     return
+   }
+   note.textContent=profile.publisher
+   element("p",box,"Register a public record for a package bundle. Only the name, version, publisher ID and SHA-256 digest become public. Withdrawal remains visible. Source stays on your device until you submit it for review.")
+   const file=element("input",box);file.type="file";file.accept=".json";file.setAttribute("aria-label","Toki bundle")
+   const details=element("pre",box,"Choose the JSON file from toki bundle.")
+   let entry
+   const register=button(box,"Publish digest","plus",async()=>{
+     register.disabled=true
+     try{renderAccount(await request("claim",entry))}catch(e){showError(e);register.disabled=false}
+   })
+   register.disabled=true
+   file.onchange=async()=>{
+     register.disabled=true
+     try{
+       const f=file.files[0];if(!f||f.size>400000)throw Error("Choose a bundle under 400 KB.")
+       const data=await f.arrayBuffer(),pkg=JSON.parse(new TextDecoder().decode(data))
+       if(!pkg?.source||typeof pkg.source!=="string"||pkg.source.length>60000)throw Error("Choose a Toki package bundle.")
+       const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("")
+       if(file.files[0]!==f)return
+       entry={name:pkg.name,version:pkg.version,digest}
+       details.textContent=pkg.name+"@"+pkg.version+"\n"+digest;register.disabled=false
+     }catch(e){details.textContent=e.message}
+   }
+   for(const item of profile.claims){
+     const name=item.name+"@"+item.version,url=location.origin+"/publishers/verify/"+item.digest
+     link(name+(item.withdrawn?" · withdrawn":" · verify"),url)
+     if(item.withdrawn)continue
+     link("Request catalog review","https://github.com/sivasaiboggu/Toki/issues/new?title="+encodeURIComponent("Package review "+name)+"&body="+encodeURIComponent("Publisher record: "+url+"\nPublic package source and tests: "))
+     button(box,"Withdraw "+name,"x",()=>{
+       if(confirm("Withdraw "+name+" permanently? This version cannot be reused."))request("withdraw",{digest:item.digest}).then(renderAccount).catch(showError)
+     })
+   }
+ }
+ try{renderAccount(await request("me"))}catch(e){
+   showError(e)
+   if(e.status===401)link("Sign in with ChatGPT","/signin-with-chatgpt?return_to=%2F%3Fpublisher%3D1").target="_top"
  }
 }

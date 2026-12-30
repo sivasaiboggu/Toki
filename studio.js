@@ -4,7 +4,7 @@ function studio(source,photos=new Map()) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   const first=lines[0]?.[0]||""
-  if(/^create\s+(sphere|ring|wave)$/i.test(first)){
+  if(/^create\s+(sphere|ring|wave|helix)$/i.test(first)){
     const part={op:"particles",v:first.split(/\s+/)[1].toLowerCase(),line:lines[0][1]}
     part.fields=[part.v,"lime"]
     for(const [row,n] of lines.slice(1)){
@@ -56,7 +56,7 @@ function studio(source,photos=new Map()) {
       part.fields=v.toLowerCase().split(/\s*\|\s*|\s+/)
       if(part.fields.length===1)part.fields.push("lime")
       const [shape,tint,...extra]=part.fields
-      if(!["sphere","ring","wave"].includes(shape)||!["lime","ice","coral"].includes(tint)||extra.length)
+      if(!["sphere","ring","wave","helix"].includes(shape)||!["lime","ice","coral"].includes(tint)||extra.length)
         fail("Try particles sphere | lime.")
     }
     if(op==="timer"){
@@ -225,7 +225,7 @@ function sprite(canvas,kind){
 // A fixed grid gives each particle a stable identity as the surface changes.
 function particleField(c,time,weights,tint,quality=1,angle=0){
   const {sin,cos,PI}=Math
-  const [sphere,ring,wave]=weights
+  const [sphere,ring,wave,helix=0]=weights
   const yaw=time*.53+angle,cy=cos(yaw),sy=sin(yaw),pitch=.54+.4*sin(time*.61)
   const cp=cos(pitch),sp=sin(pitch),raw={lime:[181,255,89],ice:[114,226,255],coral:[255,110,82]}[tint]
   const bins=Array.from({length:32},()=>[])
@@ -237,9 +237,10 @@ function particleField(c,time,weights,tint,quality=1,angle=0){
       const r=310+35*sin(4*a+time*2+b*2)+14*sin(9*b-time*3)
       const tr=238+101*cos(b)+28*sin(a*3+time*2)
       const h=(u-.5)*800,d=(v-.5)*690
-      const x=sphere*r*sin(b/2)*cos(a)+ring*tr*cos(a)+wave*h
-      const y=sphere*r*cos(b/2)+ring*(108*sin(b)+75*cos(a*3+time))+wave*(85*sin(h*.013+time*2+d*.006)+48*cos(d*.017-time))
-      const z=sphere*r*sin(b/2)*sin(a)+ring*tr*sin(a)+wave*d
+      const phase=2*a+time*.65,coil=192+47*cos(b)
+      const x=helix*coil*cos(phase)+sphere*r*sin(b/2)*cos(a)+ring*tr*cos(a)+wave*h
+      const y=helix*((u-.5)*650+47*sin(b))+sphere*r*cos(b/2)+ring*(108*sin(b)+75*cos(a*3+time))+wave*(85*sin(h*.013+time*2+d*.006)+48*cos(d*.017-time))
+      const z=helix*coil*sin(phase)+sphere*r*sin(b/2)*sin(a)+ring*tr*sin(a)+wave*d
       const X=x*cy+z*sy,D=z*cy-x*sy,Y=y*cp-D*sp,Z=y*sp+D*cp
       const k=1650/(1650-Z),band=Math.min(31,Math.max(0,Math.floor(15+Z/24+3*sin(b*4+time*2))))
       bins[band].push(X*k,Y*k)
@@ -507,9 +508,10 @@ function render(pages,root,notify=()=>{}){
       parent.append(node);return node
     }
     root.onmotionchange=null
+    root.updateScene=null
     const particles=p.parts.find(x=>x.op==="particles")
     if(particles){
-      const [shape,tint]=particles.fields
+      let [shape,tint]=particles.fields
       root.className="paper pulseField"
       root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52"})[tint])
       const top=el("div",root,null,"pulseHead")
@@ -519,7 +521,7 @@ function render(pages,root,notify=()=>{}){
       canvas.width=canvas.height=1080
       const ctx=canvas.getContext("2d")
       const bar=el("div",root,null,"pulseBar")
-      const shapes=["sphere","ring","wave"]
+      const shapes=["sphere","ring","wave","helix"]
       const reduce=matchMedia("(prefers-reduced-motion:reduce)")
       const quiet=()=>reduce.matches||document.body.classList.contains("quiet")
       let selected=shapes.indexOf(shape),running=!quiet(),time=0,angle=0,drag=null,frame,last=0,progress=1
@@ -556,6 +558,14 @@ function render(pages,root,notify=()=>{}){
         toggle.textContent=running?"Pause":"Play"
         paint()
         if(running){last=performance.now();frame=requestAnimationFrame(tick)}
+      }
+      root.updateScene=part=>{
+        if(!canvas.isConnected)return false
+        tint=part.fields[1];particles.speed=part.speed;particles.follow=part.follow
+        root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52"})[tint])
+        const next=shapes.indexOf(part.fields[0])
+        if(next!==selected){from=weights;selected=next;progress=quiet()||!running?1:0}
+        sync();return true
       }
       toggle.onclick=()=>{running=!running;sync()}
       canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX}
@@ -750,10 +760,6 @@ function render(pages,root,notify=()=>{}){
         canvas.setPointerCapture(e.pointerId);drag=e.clientX;running=false;sync()
       }
       canvas.onpointermove=e=>{
-        if(drag===null&&particles.follow&&!quiet()&&running){
-          const rect=canvas.getBoundingClientRect()
-          angle=((e.clientX-rect.left)/rect.width-.5)*Math.PI*2
-        }
         if(drag===null)return
         time+=(e.clientX-drag)*.014;drag=e.clientX;paint()
       }

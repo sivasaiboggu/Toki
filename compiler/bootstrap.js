@@ -1,7 +1,6 @@
 "use strict"
 const fs = require("node:fs")
 const path = require("node:path")
-const {run,compile,validateSeed,simplify} = require("../toki")
 const seed = fs.readFileSync(path.join(__dirname,"seed.toki"),"utf8")
 
 // Only instantiate the compiler generated from our own bundled seed.
@@ -30,12 +29,14 @@ function instantiate(js){
   }
 }
 function bootstrap(){
-  const first = run(seed,{ask:()=>seed})
+  const initial = fs.readFileSync(path.join(__dirname,"stage0.txt"),"utf8")
+  const first = instantiate(initial)(seed)
   const second = instantiate(first)(seed)
-  if(!first || first!==second)throw Error("Seed compiler failed to reproduce itself.")
+  if(!first || initial!==first || first!==second)throw Error("Seed compiler failed to reproduce itself.")
   return instantiate(second)
 }
 function translate(source){
+  const {simplify,compile,validateSeed}=require("../toki")
   source=simplify(source)
   compile(source)
   validateSeed(source)

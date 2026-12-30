@@ -1,0 +1,165 @@
+function t_identifier ( t_word ) {
+if (t_word == "and") {
+return "&&";
+}
+if (t_word == "or") {
+return "||";
+}
+if (t_word == "not") {
+return "!";
+}
+if (t_word == "true" || t_word == "false") {
+return t_word;
+}
+return "t_" + t_word;
+}
+function t_scan ( t_line ) {
+var t_chars = t_split ( t_line , "" );
+var t_tokens = [ ];
+var t_letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_";
+var t_digits = "0123456789";
+var t_i = 0;
+while (t_i < t_len ( t_chars )) {
+var t_c = t_chars [ t_i ];
+t_i += 1;
+if (t_c == "#") {
+return t_tokens;
+}
+if (! t_contains ( " \t\r" , t_c )) {
+var t_word = t_c;
+if (t_c == "\"") {
+var t_closed = false;
+while (t_i < t_len ( t_chars ) && ! t_closed) {
+t_word += t_chars [ t_i ];
+var t_closed = t_chars [ t_i ] == "\"";
+if (t_chars [ t_i ] == "\\") {
+t_i += 1;
+t_word += t_chars [ t_i ];
+}
+t_i += 1;
+}
+t_assert(t_closed);
+} else {
+if (t_contains ( t_letters , t_c )) {
+while (t_i < t_len ( t_chars ) && t_contains ( t_letters + t_digits , t_chars [ t_i ] )) {
+t_word += t_chars [ t_i ];
+t_i += 1;
+}
+var t_word = t_identifier ( t_word );
+} else {
+if (t_contains ( t_digits , t_c )) {
+while (t_i < t_len ( t_chars ) && t_contains ( t_digits , t_chars [ t_i ] )) {
+t_word += t_chars [ t_i ];
+t_i += 1;
+}
+if (t_i + 1 < t_len ( t_chars ) && t_chars [ t_i ] == "." && t_contains ( t_digits , t_chars [ t_i + 1 ] )) {
+t_word += ".";
+t_i += 1;
+while (t_i < t_len ( t_chars ) && t_contains ( t_digits , t_chars [ t_i ] )) {
+t_word += t_chars [ t_i ];
+t_i += 1;
+}
+}
+} else {
+t_assert(t_contains ( "():[],+-*/%=!<>" , t_c ));
+if (t_i < t_len ( t_chars ) && t_chars [ t_i ] == "=" && t_contains ( "=!<>+-*" , t_c )) {
+t_word += "=";
+t_i += 1;
+}
+}
+}
+}
+var t_tokens = t_append ( t_tokens , t_word );
+}
+}
+return t_tokens;
+}
+function t_emit ( t_tokens ) {
+var t_head = t_tokens [ 0 ];
+var t_rest = t_join ( t_drop ( t_tokens , 1 ) , " " );
+if (t_head == "t_fn") {
+var t_checks = "";
+var t_clean = [ ];
+var t_i = 0;
+while (t_i < t_len ( t_tokens )) {
+if (t_tokens [ t_i ] == ":") {
+var t_tag = t_tokens [ t_i + 1 ];
+t_assert(t_contains ( [ "t_number" , "t_text" , "t_list" , "t_bool" ] , t_tag ));
+t_checks += " check_" + t_tag + "(" + t_tokens [ t_i - 1 ] + ");";
+t_i += 2;
+} else {
+var t_clean = t_append ( t_clean , t_tokens [ t_i ] );
+t_i += 1;
+}
+}
+var t_tokens = t_clean;
+var t_rest = t_join ( t_drop ( t_tokens , 1 ) , " " );
+if (t_contains ( t_tokens , "=" )) {
+var t_left = "";
+var t_right = "";
+var t_after = false;
+for (let t_part of t_drop ( t_tokens , 1 )) {
+if (t_part == "=") {
+var t_after = true;
+} else {
+if (t_after) {
+t_right += " " + t_part;
+} else {
+t_left += " " + t_part;
+}
+}
+}
+return "function" + t_left + " {" + t_checks + " return" + t_right + "; }";
+}
+return "function " + t_rest + " {" + t_checks;
+}
+if (t_head == "t_repeat") {
+var t_loop = "for (let i = 0, end = " + t_tokens [ 1 ] + "; i < end; i++) {";
+var t_restTokens = t_drop ( t_tokens , 2 );
+if (t_len ( t_restTokens ) > 0 && t_restTokens [ 0 ] == "t_times") {
+var t_restTokens = t_drop ( t_restTokens , 1 );
+}
+if (t_len ( t_restTokens ) > 0) {
+t_assert(t_restTokens [ 0 ] == "t_say");
+return t_loop + " t_say(" + t_join ( t_drop ( t_restTokens , 1 ) , " " ) + "); }";
+}
+return t_loop;
+}
+if (t_head == "t_if") {
+return "if (" + t_rest + ") {";
+}
+if (t_head == "t_while") {
+return "while (" + t_rest + ") {";
+}
+if (t_head == "t_else") {
+return "} else {";
+}
+if (t_head == "t_end") {
+return "}";
+}
+if (t_head == "t_for") {
+t_assert(t_tokens [ 2 ] == "t_in");
+return "for (let " + t_tokens [ 1 ] + " of " + t_join ( t_drop ( t_tokens , 3 ) , " " ) + ") {";
+}
+if (t_head == "t_return") {
+return "return " + t_rest + ";";
+}
+if (t_head == "t_print") {
+return "t_say(" + t_rest + ");";
+}
+if (t_head == "t_say" || t_head == "t_assert") {
+return t_head + "(" + t_rest + ");";
+}
+t_assert(t_contains ( [ "=" , "+=" , "-=" , "*=" ] , t_tokens [ 1 ] ));
+if (t_tokens [ 1 ] == "=") {
+return "var " + t_head + " " + t_rest + ";";
+}
+return t_head + " " + t_rest + ";";
+}
+var t_source = t_ask ( "Source" );
+for (let t_line of t_split ( t_source , "\n" )) {
+var t_parts = t_scan ( t_line );
+if (t_len ( t_parts ) > 0) {
+t_say(t_emit ( t_parts ));
+}
+}
