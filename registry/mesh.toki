@@ -1,0 +1,25 @@
+# Right handed 3D geometry. Vectors use [x,y,z].
+fn cross3(a: list, b: list)
+  assert len(a) == 3 and len(b) == 3
+  return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+end
+
+fn unit3(v: list)
+  assert len(v) == 3
+  size = sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2])
+  assert size > 0
+  return [v[0]/size,v[1]/size,v[2]/size]
+end
+
+fn normal3(a: list, b: list, c: list)
+  assert len(a) == 3 and len(b) == 3 and len(c) == 3
+  u = [b[0]-a[0],b[1]-a[1],b[2]-a[2]]
+  v = [c[0]-a[0],c[1]-a[1],c[2]-a[2]]
+  return unit3(cross3(u,v))
+end
+
+fn diffuse3(normal: list, light: list)
+  a = unit3(normal)
+  b = unit3(light)
+  return max([0,min([1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2]])])
+end

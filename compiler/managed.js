@@ -4,9 +4,14 @@
 const fs=require("node:fs"),path=require("node:path")
 const toki=require("../toki")
 const {bootstrap,instantiate}=require("./bootstrap")
-const front=fs.readFileSync(path.join(__dirname,"frontend.toki"),"utf8")
-function bootstrapFrontend(emit,link,tokenize){
-  const [parse,u,assemble]=instantiate(bootstrap()(front),true),rows=tokenize(front)
+// Compile the same scanner that lexes Seed into the hosted parser.
+const seedText=require("./bootstrap").seed
+const scannerEnd=seedText.indexOf("\nfn emit(tokens)")
+if(scannerEnd<0)throw Error("Missing Seed scanner boundary")
+const front=seedText.slice(0,scannerEnd)+fs.readFileSync(path.join(__dirname,"frontend.toki"),"utf8")
+function bootstrapFrontend(emit,link){
+  const seedCompiler=bootstrap()
+  const [parse,u,assemble]=instantiate(seedCompiler(front),true),rows=seedCompiler.scanRows(front)
   const first=emit(parse(rows,0)[0],u,assemble)
   const stage=link(first).exported
   const second=emit(stage["fn:lower"](rows,0)[0],stage["fn:unsigned"],stage["fn:assemble"])
@@ -16,9 +21,17 @@ function bootstrapFrontend(emit,link,tokenize){
 
 function compiler({lexScript,simplify,compile,usesAsync,run},parserModule,bootstrap){
   function rebuild(){
-    return parserModule=bootstrap(emit,link,tokenize)
+    return parserModule=bootstrap(emit,link)
   }
-  function tokenize(source){
+  function tokenize(source,stage){
+    // Bound scanner work because Seed uses immutable list append.
+    const scan=stage["fn:scan"]
+    const lines=source.split(/\r?\n/)
+    if(scan&&source.length<=8192&&lines.length<=512&&lines.every(row=>
+      row.length<=240&&/^[\t\r -~]*$/.test(row)&&!/^\s*(count\s+to|(?:repeat\s+\d+\s+(?:times\s+)?)?show)\s/i.test(row)
+    )){
+      return lines.map(row=>scan(row,true).concat("","",""))
+    }
     const rows=[]
     let row=[]
     for(const [word] of lexScript(source)){
@@ -274,7 +287,7 @@ function compiler({lexScript,simplify,compile,usesAsync,run},parserModule,bootst
     compile(source,usesAsync(source)?"async":"js")
     source=simplify(source)
     const stage=link(parserModule||rebuild()).exported
-    const rows=tokenize(source)
+    const rows=tokenize(source,stage)
     const [nodes,stop]=stage["fn:lower"](rows,0)
     if(stop!==rows.length)throw Error("Incomplete script parse")
     return emit(nodes,stage["fn:unsigned"],stage["fn:assemble"])

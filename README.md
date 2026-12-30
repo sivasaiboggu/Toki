@@ -1,4 +1,43 @@
-# Toki 2.5 alpha 3
+# Toki 2.5 alpha 4
+
+## Animate a shape
+
+Open Knot in Examples or type these four lines. Try dragging the shape, pausing it or changing the tint in Scene.
+
+    create knot
+    color gold
+    morph bloom every 4
+    rotate slowly
+
+The preview changes between the starting shape and the target at intervals of 2 to 60 seconds of playback. Choose sphere, ring, wave, helix, knot or bloom. Use gold, coral, ice or lime. Remove the morph line to keep one shape. Reduced motion starts scenes paused. Studio updates the create line when you select a shape in the preview. Export HTML to keep the animation and its controls.
+
+## Training a linear model
+
+Install the module with node cli.js add regression in a project folder. Use small, normalized inputs. Each training pass updates the intercept and one coefficient per feature. Scores on training data alone cannot establish accuracy on new cases.
+
+    use "packages/regression.toki"
+    xs = [[0,0],[1,0],[0,1],[1,1]]
+    ys = [1,3,4,6]
+    model = trainLinear(xs,ys,0.12,100)
+    say forecast(model,[2,2])
+    say rmse(model,xs,ys)
+
+The prediction should be close to 11. rmse returns the root mean square error. A smaller rate can help when the predictions grow too large.
+
+## Surface lighting
+
+Run node cli.js add mesh to install three-dimensional vector operations. Vertex order sets the face direction. Identical or collinear points cannot define a surface normal.
+
+    use "packages/mesh.toki"
+    face = normal3([0,0,0],[1,0,0],[0,1,0])
+    say diffuse3(face,[0,0,1])
+    say diffuse3(face,[0,0,-1])
+
+These lines print 1 and 0. Use cross3 for a cross product and unit3 for a unit vector.
+
+## Recovery drill
+
+Run node cli.js drill catalog.sqlite to take a snapshot and restore it in a temporary folder. The command checks the schema, SQLite integrity, package digests and file checksum, then reports backup and restore times in milliseconds. Temporary copies are removed. This checks local recovery only. Keep a separate durable backup.
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
@@ -17,7 +56,7 @@ node cli.js types examples/classes.toki
 node parity.test.js
 ```
 
-The [parser and binary assembler](compiler/frontend.toki) are written in Toki. The bootstrap rebuilds their Wasm module and checks byte equality. The [hosted target](docs/guide.md#hosted-webassembly) uses a matching Toki runtime. JavaScript still handles scanning, validation, instruction selection and runtime services. Async programs need JSPI.
+The [parser and binary assembler](compiler/frontend.toki) are written in Toki. The bootstrap rebuilds their Wasm module and checks byte equality. The [hosted target](docs/guide.md#hosted-webassembly) uses a matching Toki runtime. Seed scans the compiler frontend and bounded ASCII scripts. JavaScript still handles fallback scanning, validation, instruction selection and runtime services. Async programs need JSPI.
 
 Alpha 3 also adds class and generic type inference, [multiclass classification and graphics transforms](docs/guide.md#classification-and-graphics), [SQLite recovery](docs/guide.md#database-recovery) and a foreground check for signed Android builds. See the [remaining release checks](ROADMAP.md) before using this preview in production.
 

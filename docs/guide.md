@@ -1,6 +1,45 @@
 # Toki language reference
 
-Toki Studio 2.5.0-alpha.3 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 2.5.0-alpha.4 • A practical guide to scripts, apps and HTTP services.
+## Animate a shape
+
+Open Knot in Examples or type these four lines. Try dragging the shape, pausing it or changing the tint in Scene.
+
+    create knot
+    color gold
+    morph bloom every 4
+    rotate slowly
+
+The preview changes between the starting shape and the target at intervals of 2 to 60 seconds of playback. Choose sphere, ring, wave, helix, knot or bloom. Use gold, coral, ice or lime. Remove the morph line to keep one shape. Reduced motion starts scenes paused. Studio updates the create line when you select a shape in the preview. Export HTML to keep the animation and its controls.
+
+## Training a linear model
+
+Install the module with node cli.js add regression in a project folder. Use small, normalized inputs. Each training pass updates the intercept and one coefficient per feature. Scores on training data alone cannot establish accuracy on new cases.
+
+    use "packages/regression.toki"
+    xs = [[0,0],[1,0],[0,1],[1,1]]
+    ys = [1,3,4,6]
+    model = trainLinear(xs,ys,0.12,100)
+    say forecast(model,[2,2])
+    say rmse(model,xs,ys)
+
+The prediction should be close to 11. rmse returns the root mean square error. A smaller rate can help when the predictions grow too large.
+
+## Surface lighting
+
+Run node cli.js add mesh to install three-dimensional vector operations. Vertex order sets the face direction. Identical or collinear points cannot define a surface normal.
+
+    use "packages/mesh.toki"
+    face = normal3([0,0,0],[1,0,0],[0,1,0])
+    say diffuse3(face,[0,0,1])
+    say diffuse3(face,[0,0,-1])
+
+These lines print 1 and 0. Use cross3 for a cross product and unit3 for a unit vector.
+
+## Recovery drill
+
+Run node cli.js drill catalog.sqlite to take a snapshot and restore it in a temporary folder. The command checks the schema, SQLite integrity, package digests and file checksum, then reports backup and restore times in milliseconds. Temporary copies are removed. This checks local recovery only. Keep a separate durable backup.
+
 
 ## Hosted WebAssembly
 
@@ -53,7 +92,7 @@ Both commands check SQLite integrity, foreign keys and package contents. Compare
     rotate slowly
     follow mouse
 
-Open Helix in Examples. Use Scene under the editor to change shape, tint and speed. Reset restores the source from the last run. The preview buttons let you try shapes without editing the file. Existing workspaces reopen their saved files.
+Open Helix in Examples. Use Scene under the editor to change shape, tint and speed. Reset restores the source from the last run. The preview buttons update the shape in your source. Existing workspaces reopen their saved files.
 
 ## Text modules and type checks
 

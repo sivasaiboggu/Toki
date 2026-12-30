@@ -16,7 +16,7 @@ fn identifier(word)
   return "t_" + word
 end
 
-fn scan(line)
+fn scan(line, raw)
   chars = split(line, "")
   tokens = []
   letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
@@ -48,7 +48,9 @@ fn scan(line)
             word += chars[i]
             i += 1
           end
-          word = identifier(word)
+          if not raw
+            word = identifier(word)
+          end
         else
           if contains(digits, c)
             while i < len(chars) and contains(digits, chars[i])
@@ -64,7 +66,7 @@ fn scan(line)
               end
             end
           else
-            assert contains("():[],+-*/%=!<>", c)
+            assert raw or contains("():[],+-*/%=!<>", c)
             if i < len(chars) and chars[i] == "=" and contains("=!<>+-*", c)
               word += "="
               i += 1
@@ -163,7 +165,7 @@ end
 
 source = ask("Source")
 for line in split(source, "\n")
-  parts = scan(line)
+  parts = scan(line, false)
   if len(parts) > 0
     say emit(parts)
   end

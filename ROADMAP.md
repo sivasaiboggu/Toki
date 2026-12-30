@@ -1,8 +1,14 @@
 # Release checklist
 
+## 2.5 alpha 4
+
+The Seed scanner now runs inside the hosted Wasm parser for ordinary ASCII scripts up to 8,192 characters, 512 lines and 240 characters per line. Unicode, count and show shorthand, and larger inputs retain the JavaScript scanner. Validation, instruction selection and runtime services still use JavaScript. Direct recursive return constraints and branch exits improve type reports. Full inference and self-hosting remain open.
+
+Knot and Bloom add timed morphs. The registry adds linear regression and mesh lighting. Remaining work includes general GPU geometry, broader training support and performance testing on physical devices. Local recovery drills check schema and time restores. They do not establish production failover or rollback. Signed hardware checks are still required.
+
 ## 2.5 alpha 3
 
-The Toki parser and Wasm section assembler reproduce their module byte for byte. Hosted Wasm runs the standalone script examples. Remaining compiler work includes moving lexical analysis, validation and instruction selection out of JavaScript, reducing host dependencies, testing resource boundaries and covering page and service programs. Inference still needs recursive constraints, full path analysis and richer generic types.
+The Toki parser and Wasm section assembler reproduce their module byte for byte. Hosted Wasm runs the standalone script examples. The bootstrap now scans frontend.toki with Seed and checks token parity against the JavaScript lexer in tests. Remaining compiler work includes moving general script lexical analysis, validation and instruction selection out of JavaScript, reducing host dependencies, testing resource boundaries and covering page and service programs. Inference still needs recursive constraints, full path analysis and richer generic types.
 
 The registry includes a nearest-centroid classifier, confusion matrices, affine transforms, perspective and cubic paths. Large-model training, GPU rendering and a complete graphics framework remain open.
 

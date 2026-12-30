@@ -40,6 +40,16 @@ async function drill(records,fixtures=true){
   }finally{db?.close();fs.rmSync(folder,{force:true,recursive:true})}
 }
 async function main(){
+  const scan=require("./compiler/bootstrap").bootstrap().scanRows
+  for(const source of [read("compiler/frontend.toki"),seed,'a += 3.5 # comment\r\nif true and name != "A # B"\nend']){
+    const rows=[]
+    let row=[]
+    for(const [word] of t.lexScript(source)){
+      if(word==="\n"){rows.push(row.concat("","",""));row=[]}
+      else row.push(word)
+    }
+    assert.deepEqual(scan(source),rows)
+  }
   const parser=m.rebuild()
   assert(WebAssembly.validate(parser))
   assert.equal(await hosted(seed,{ask:()=>seed}),read("compiler/stage0.txt"))

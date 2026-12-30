@@ -116,3 +116,8 @@ registry/classification.toki
 registry/transform.toki
 recovery.js
 parity.test.js
+examples/knot.toki
+examples/bloom.toki
+registry/regression.toki
+registry/mesh.toki
+updates.test.js

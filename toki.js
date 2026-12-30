@@ -59,7 +59,8 @@ function compile(source,target="js",report=null) {
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
   }
-  let returns=null,childReturns=false
+  let returns=null,childReturns=false,activeId=null
+  const selfCalls=new Set()
   const inferred=new Map(),expressions=new Map(),shapes=new Map()
   function infer(value){
     if(expressions.has(value))return expressions.get(value)
@@ -188,6 +189,7 @@ function compile(source,target="js",report=null) {
           }
           x=f.id+"("+(cpp?values(args):args.join(","))+")"
           if(asyncMode)x="(await "+x+")"
+          if(report&&activeId===f.id)selfCalls.add(x)
           if(report&&f.result){
             expressions.set(x,f.returnArg>=0?infer(args[f.returnArg]):f.result===f.generic?(shared||"unknown"):f.result)
             const shape=f.returnArg>=0?shapes.get(args[f.returnArg]):specialize(f.shape,f.generic,shared)
@@ -314,11 +316,20 @@ function compile(source,target="js",report=null) {
           if(initialShapes.has(slot))shapes.set(slot,initialShapes.get(slot))
           else shapes.delete(slot)
         }
-        if(eat("else")){
+        const hasElse=eat("else")
+        if(hasElse){
           code+="else{"+body()+"}"
           if(thenReturns&&childReturns)guaranteed=true
         }
         if(report)for(const slot of outer.values()){
+          // Only paths which reach the next statement contribute to the join.
+          if(thenReturns)continue
+          if(hasElse&&childReturns){
+            inferred.set(slot,then.get(slot)||"unknown")
+            if(leftShapes.has(slot))shapes.set(slot,leftShapes.get(slot))
+            else shapes.delete(slot)
+            continue
+          }
           if(then.get(slot)!==inferred.get(slot))inferred.set(slot,"unknown")
           if(leftShapes.get(slot)!==shapes.get(slot))shapes.delete(slot)
         }
@@ -386,7 +397,7 @@ function compile(source,target="js",report=null) {
             code+=body(inner,true)+"return null;";need("end")
             const result=childReturns&&returns.length&&returns.every(t=>t===returns[0])?returns[0]:"unknown"
             if(report)shape.methods.set(method,{count:args.length,result})
-            returns=null
+            returns=null;activeId=null;selfCalls.clear()
           }
           code+="}],";need("\n");skip()
         }
@@ -441,17 +452,17 @@ function compile(source,target="js",report=null) {
           code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+result+";}"
           scope=outer;need("\n");continue
         }
-        returns=[]
+        returns=[];activeId=id
         const compiledBody=body(new Map(local),true)
         if(report&&returns.length&&returns.every(t=>t===returns[0])&&childReturns)
           functions.get(key).result=returns[0]
-        returns=null
+        returns=null;activeId=null;selfCalls.clear()
         code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+compiledBody+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
         const result=expr()
-        if(report&&returns){returns.push(infer(result));guaranteed=true}
+        if(report&&returns){if(!selfCalls.has(result))returns.push(infer(result));guaranteed=true}
         code+="return "+result+";"
       }else{
         const key=name()

@@ -11,7 +11,7 @@ async function publishers(request,db){
       await db.prepare("SELECT publisher FROM toki_publishers LIMIT 1").first()
       await db.prepare("SELECT digest FROM toki_claims LIMIT 1").first()
       await db.prepare("SELECT name FROM toki_releases LIMIT 1").first()
-      return send(200,{status:"ok",version:"2.5.0-alpha.3",database:"ready"})
+      return send(200,{status:"ok",version:"2.5.0-alpha.4",database:"ready"})
     }
     const match=url.pathname.match(/^\/publishers\/verify\/([0-9a-f]{64})$/)
     if(match&&method==="GET"){

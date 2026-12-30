@@ -1,4 +1,6 @@
 const samples={
+ "Knot":["create knot\nmorph bloom every 4\ncolor gold\nrotate slowly\nfollow mouse\n","Tap a shape to change the code."],
+ "Bloom":["create bloom\ncolor coral\nrotate slowly\nfollow mouse\n","Tap a shape to change the code."],
  "Helix":["# Change the shape, then press Run\ncreate helix\ncolor ice\nrotate slowly\nfollow mouse\n","Try the scene controls below your code."],
  "Volley":["title Volley\ntheme ink\ntext Return the ball five times. Move with the pointer or arrow keys.\ngame volley 5\n","Use the arrow keys or drag to move."],
  "Drift":["create sphere\ncolor coral\nrotate slowly\nfollow mouse\n","Move over the sphere."],

@@ -21,7 +21,8 @@ function instantiate(js,frontend=false){
   }
   const checks={number:x=>typeof x==="number",text:x=>typeof x==="string",list:Array.isArray,bool:x=>typeof x==="boolean"}
   const validators=Object.entries(checks).map(([type,test])=>value=>{if(!test(value))throw Error("Expected "+type+".")})
-  if(frontend)js+="\nreturn [t_lower,t_unsigned,t_assemble];"
+  if(frontend==="scanner")js="return t_scan;\n"+js
+  else if(frontend)js+="\nreturn [t_lower,t_unsigned,t_assemble];"
   const fn = new Function(...Object.keys(checks).map(k=>"check_t_"+k),...Object.keys(host).map(k=>"t_"+k),"t_ask","t_say",'"use strict";\n'+js)
   if(frontend)return fn(...validators,...Object.values(host),null,null)
   return source=>{
@@ -35,7 +36,11 @@ function bootstrap(){
   const first = instantiate(initial)(seed)
   const second = instantiate(first)(seed)
   if(!first || initial!==first || first!==second)throw Error("Seed compiler failed to reproduce itself.")
-  return instantiate(second)
+  const translate=instantiate(second)
+  const scan=instantiate(second,"scanner")
+  // Trusted Seed-subset compiler sources only. Keep identifiers intact for lower().
+  translate.scanRows=source=>source.split(/\r?\n/).map(line=>scan(line,true).concat("","",""))
+  return translate
 }
 function translate(source){
   const {simplify,compile,validateSeed}=require("../toki")

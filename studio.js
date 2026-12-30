@@ -4,15 +4,19 @@ function studio(source,photos=new Map()) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   const first=lines[0]?.[0]||""
-  if(/^create\s+(sphere|ring|wave|helix)$/i.test(first)){
+  if(/^create\s+(sphere|ring|wave|helix|knot|bloom)$/i.test(first)){
     const part={op:"particles",v:first.split(/\s+/)[1].toLowerCase(),line:lines[0][1]}
     part.fields=[part.v,"lime"]
     for(const [row,n] of lines.slice(1)){
       const [op,value,...extra]=row.toLowerCase().split(/\s+/)
-      if(!extra.length&&op==="color"&&["lime","ice","coral"].includes(value))part.fields[1]=value
+      if(!extra.length&&op==="color"&&["lime","ice","coral","gold"].includes(value))part.fields[1]=value
       else if(!extra.length&&op==="rotate"&&["slowly","quickly"].includes(value))part.speed=value==="slowly"?.4:1.8
+      else if(op==="morph"&&extra.length===2&&extra[0]==="every"&&/^(?:[2-9]|[1-5][0-9]|60)$/.test(extra[1])&&["sphere","wave","ring","helix","knot","bloom"].includes(value)){
+        if(part.morph)throw Error("Line "+n+" · Use one morph per scene.")
+        part.morph=value;part.interval=Number(extra[1])
+      }
       else if(op==="follow"&&value==="mouse"&&!extra.length)part.follow=true
-      else throw Error("Line "+n+" · Try color coral, rotate slowly or follow mouse.")
+      else throw Error("Line "+n+" · Try color coral, rotate slowly, morph bloom every 4 or follow mouse.")
     }
     return [{title:"Pulse",theme:"ink",parts:[part],line:part.line}]
   }
@@ -56,7 +60,7 @@ function studio(source,photos=new Map()) {
       part.fields=v.toLowerCase().split(/\s*\|\s*|\s+/)
       if(part.fields.length===1)part.fields.push("lime")
       const [shape,tint,...extra]=part.fields
-      if(!["sphere","ring","wave","helix"].includes(shape)||!["lime","ice","coral"].includes(tint)||extra.length)
+      if(!["sphere","ring","wave","helix","knot","bloom"].includes(shape)||!["lime","ice","coral","gold"].includes(tint)||extra.length)
         fail("Try particles sphere | lime.")
     }
     if(op==="timer"){
@@ -225,9 +229,9 @@ function sprite(canvas,kind){
 // A fixed grid gives each particle a stable identity as the surface changes.
 function particleField(c,time,weights,tint,quality=1,angle=0){
   const {sin,cos,PI}=Math
-  const [sphere,ring,wave,helix=0]=weights
+  const [sphere,ring,wave,helix=0,knot=0,bloom=0]=weights
   const yaw=time*.53+angle,cy=cos(yaw),sy=sin(yaw),pitch=.54+.4*sin(time*.61)
-  const cp=cos(pitch),sp=sin(pitch),raw={lime:[181,255,89],ice:[114,226,255],coral:[255,110,82]}[tint]
+  const cp=cos(pitch),sp=sin(pitch),raw={lime:[181,255,89],ice:[114,226,255],coral:[255,110,82],gold:[255,201,92]}[tint]
   const bins=Array.from({length:32},()=>[])
   const rows=quality===1?46:30,cols=rows*2
   for(let i=0;i<rows;i++){
@@ -238,9 +242,12 @@ function particleField(c,time,weights,tint,quality=1,angle=0){
       const tr=238+101*cos(b)+28*sin(a*3+time*2)
       const h=(u-.5)*800,d=(v-.5)*690
       const phase=2*a+time*.65,coil=192+47*cos(b)
-      const x=helix*coil*cos(phase)+sphere*r*sin(b/2)*cos(a)+ring*tr*cos(a)+wave*h
-      const y=helix*((u-.5)*650+47*sin(b))+sphere*r*cos(b/2)+ring*(108*sin(b)+75*cos(a*3+time))+wave*(85*sin(h*.013+time*2+d*.006)+48*cos(d*.017-time))
-      const z=helix*coil*sin(phase)+sphere*r*sin(b/2)*sin(a)+ring*tr*sin(a)+wave*d
+      // A tubular trefoil and a rippled five-petal surface share the morph grid.
+      const radius=knot?(215+92*cos(3*a)+34*cos(b)):0
+      const petal=bloom?(238+105*cos(5*a+time*.5)+38*cos(b)):0
+      const x=knot*radius*cos(2*a)+bloom*petal*cos(a)+helix*coil*cos(phase)+sphere*r*sin(b/2)*cos(a)+ring*tr*cos(a)+wave*h
+      const y=knot*radius*sin(2*a)+bloom*petal*sin(a)+helix*((u-.5)*650+47*sin(b))+sphere*r*cos(b/2)+ring*(108*sin(b)+75*cos(a*3+time))+wave*(85*sin(h*.013+time*2+d*.006)+48*cos(d*.017-time))
+      const z=knot*(138*sin(3*a)+34*sin(b))+bloom*(75*sin(b)+68*cos(5*a+time*.5))+helix*coil*sin(phase)+sphere*r*sin(b/2)*sin(a)+ring*tr*sin(a)+wave*d
       const X=x*cy+z*sy,D=z*cy-x*sy,Y=y*cp-D*sp,Z=y*sp+D*cp
       const k=1650/(1650-Z),band=Math.min(31,Math.max(0,Math.floor(15+Z/24+3*sin(b*4+time*2))))
       bins[band].push(X*k,Y*k)
@@ -508,12 +515,12 @@ function render(pages,root,notify=()=>{}){
       parent.append(node);return node
     }
     root.onmotionchange=null
-    root.updateScene=null
+    root.updateScene=null;root.chooseShape=null
     const particles=p.parts.find(x=>x.op==="particles")
     if(particles){
       let [shape,tint]=particles.fields
       root.className="paper pulseField"
-      root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52"})[tint])
+      root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52",gold:"#ffc95c"})[tint])
       const top=el("div",root,null,"pulseHead")
       el("b",top,p.title)
       const toggle=el("button",top)
@@ -521,17 +528,22 @@ function render(pages,root,notify=()=>{}){
       canvas.width=canvas.height=1080
       const ctx=canvas.getContext("2d")
       const bar=el("div",root,null,"pulseBar")
-      const shapes=["sphere","ring","wave","helix"]
+      const shapes=["sphere","ring","wave","helix","knot","bloom"]
       const reduce=matchMedia("(prefers-reduced-motion:reduce)")
       const quiet=()=>reduce.matches||document.body.classList.contains("quiet")
       let selected=shapes.indexOf(shape),running=!quiet(),time=0,angle=0,drag=null,frame,last=0,progress=1
       const target=()=>shapes.map((_,i)=>Number(i===selected))
-      let weights=target(),from=weights
+      let weights=target(),from=weights,elapsed=0,home=selected,alternate=false
+      function choose(i){
+        home=i;selected=i;elapsed=0;alternate=false
+        from=weights;progress=quiet()||!running?1:0
+      }
       const buttons=shapes.map((name,i)=>{
         const b=el("button",bar,name)
         b.onclick=()=>{
-          if(i===selected)return
-          from=weights;selected=i;progress=quiet()||!running?1:0
+          if(i===home)return
+          if(root.chooseShape){root.chooseShape(name);return}
+          choose(i)
           sync()
         }
         return b
@@ -544,8 +556,16 @@ function render(pages,root,notify=()=>{}){
       }
       function tick(now){
         if(!canvas.isConnected||!running)return
-        if(now-last>=30){
+        if(now-last>=1000/60-1){
           const dt=Math.min(75,now-last)/1000
+          if(particles.morph&&!quiet()){
+            elapsed+=dt
+            if(elapsed>=particles.interval){
+              elapsed-=particles.interval;alternate=!alternate
+              from=weights;progress=0
+              selected=alternate?shapes.indexOf(particles.morph):home
+            }
+          }
           last=now;time+=dt*(particles.speed??1);progress=Math.min(1,progress+dt/.82)
           paint()
         }
@@ -553,8 +573,8 @@ function render(pages,root,notify=()=>{}){
       }
       function sync(){
         cancelAnimationFrame(frame)
-        buttons.forEach((b,i)=>b.setAttribute("aria-pressed",i===selected))
-        canvas.setAttribute("aria-label",shapes[selected]+" particle field")
+        buttons.forEach((b,i)=>b.setAttribute("aria-pressed",i===home))
+        canvas.setAttribute("aria-label",shapes[home]+" particle field")
         toggle.textContent=running?"Pause":"Play"
         paint()
         if(running){last=performance.now();frame=requestAnimationFrame(tick)}
@@ -562,9 +582,9 @@ function render(pages,root,notify=()=>{}){
       root.updateScene=part=>{
         if(!canvas.isConnected)return false
         tint=part.fields[1];particles.speed=part.speed;particles.follow=part.follow
-        root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52"})[tint])
+        root.style.setProperty("--signal",({lime:"#bdfa76",ice:"#72e2ff",coral:"#ff6e52",gold:"#ffc95c"})[tint])
         const next=shapes.indexOf(part.fields[0])
-        if(next!==selected){from=weights;selected=next;progress=quiet()||!running?1:0}
+        if(next!==home)choose(next)
         sync();return true
       }
       toggle.onclick=()=>{running=!running;sync()}

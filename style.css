@@ -232,3 +232,4 @@ body.day main{background:#faf9f4;--lime:#247449}
 @media(max-height:580px){#inspector{max-height:24vh}}
 .publisherLink{display:block;padding:12px 0;color:#bdfa76;text-underline-offset:4px;overflow-wrap:anywhere}
 #body pre{overflow-wrap:anywhere;white-space:pre-wrap}
+.sceneRow button[data-tint=gold]:before{background:#ffc95c}

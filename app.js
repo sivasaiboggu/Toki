@@ -82,7 +82,7 @@ function draw(){
  $("nums").textContent=s.split("\n").map((_,i)=>i+1).join("\n")
  paint.replaceChildren()
  let start=0
- const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:create|color|rotate|follow|helix|wave|ring|sphere|shader|letters|magnetic|particles|animate|app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
+ const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:create|color|rotate|morph|every|follow|bloom|knot|helix|wave|ring|sphere|shader|letters|magnetic|particles|animate|app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
  for(const m of s.matchAll(token)){
    const t=m[0]
    paint.append(s.slice(start,m.index))
@@ -279,7 +279,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Helix","Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Knot","Bloom","Helix","Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -361,7 +361,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Helix","Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Knot","Bloom","Helix","Prism","Volley","Drift","Pulse","Interval","Motif","Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -778,6 +778,8 @@ function startStudio(){
  element("p",panel,"Pick a starting point. Your existing files stay in the project.")
  const grid=element("div",panel,null,"starterGrid")
  for(const [name,style,badge,description] of [
+   ["Knot","knot","∞","Weave a trefoil"],
+   ["Bloom","bloom","✿","Shape a flower"],
    ["Helix","helix","◎","Sculpt with particles"],
    ["Prism","forma","✳","Animate a website"],
    ["Easy math","math","1+2","Try plain words"],
@@ -954,11 +956,12 @@ function sceneInspector(source,part){
      }
      return b
    })
+   if(key==="create")view.chooseShape=name=>choices[values.indexOf(name)]?.click()
    const refresh=s=>choices.forEach((b,i)=>b.setAttribute("aria-pressed",String(read(s)===values[i])))
    groups.push(refresh);refresh(part)
  }
- row("create","Shape",["sphere","ring","wave","helix"],p=>p.fields[0])
- row("color","Color",["lime","ice","coral"],p=>p.fields[1])
+ row("create","Shape",["sphere","ring","wave","helix","knot","bloom"],p=>p.fields[0])
+ row("color","Color",["lime","ice","coral","gold"],p=>p.fields[1])
  row("rotate","Speed",["slowly","quickly"],p=>p.speed===.4?"slowly":p.speed===1.8?"quickly":"")
  undo.disabled=true
  if(motion())enterPanel(box,0,12,300)
@@ -966,7 +969,7 @@ function sceneInspector(source,part){
 
 async function publisherPanel(){
  const box=openModal("Publisher account")
- const host="https://toki-studio.idealnook65.chatgpt.site"
+ const host=location.protocol==="file:"?"https://toki-studio.idealnook65.chatgpt.site":location.origin
  function link(text,url){
    const a=element("a",box,text,"publisherLink");a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a
  }

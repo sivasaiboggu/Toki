@@ -13,7 +13,7 @@ return t_word;
 }
 return "t_" + t_word;
 }
-function t_scan ( t_line ) {
+function t_scan ( t_line , t_raw ) {
 var t_chars = t_split ( t_line , "" );
 var t_tokens = [ ];
 var t_letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_";
@@ -45,7 +45,9 @@ while (t_i < t_len ( t_chars ) && t_contains ( t_letters + t_digits , t_chars [ 
 t_word += t_chars [ t_i ];
 t_i += 1;
 }
+if (! t_raw) {
 var t_word = t_identifier ( t_word );
+}
 } else {
 if (t_contains ( t_digits , t_c )) {
 while (t_i < t_len ( t_chars ) && t_contains ( t_digits , t_chars [ t_i ] )) {
@@ -61,7 +63,7 @@ t_i += 1;
 }
 }
 } else {
-t_assert(t_contains ( "():[],+-*/%=!<>" , t_c ));
+t_assert(t_raw || t_contains ( "():[],+-*/%=!<>" , t_c ));
 if (t_i < t_len ( t_chars ) && t_chars [ t_i ] == "=" && t_contains ( "=!<>+-*" , t_c )) {
 t_word += "=";
 t_i += 1;
@@ -158,7 +160,7 @@ return t_head + " " + t_rest + ";";
 }
 var t_source = t_ask ( "Source" );
 for (let t_line of t_split ( t_source , "\n" )) {
-var t_parts = t_scan ( t_line );
+var t_parts = t_scan ( t_line , false );
 if (t_len ( t_parts ) > 0) {
 t_say(t_emit ( t_parts ));
 }

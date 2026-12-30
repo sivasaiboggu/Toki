@@ -28,8 +28,9 @@ function ask(prompt){
 async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki hub|registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|wasm-hosted|run-wasm|publish|pwa|ios|macos|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki drill|hub|registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|wasm-hosted|run-wasm|publish|pwa|ios|macos|android|desktop|serve|worker file.toki [output or port]")
   if(["packages","lock","verify"].includes(cmd))return require("./catalog")(cmd)
+  if(cmd==="drill")return require("./recovery")("drill",file).then(r=>console.log(JSON.stringify(r,null,2)))
   if(cmd==="hub"){
     const hub=require("./hub")(process.env.TOKI_HUB_DB||"hub.sqlite")
     if(file==="serve"){

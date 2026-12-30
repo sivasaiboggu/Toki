@@ -1,0 +1,43 @@
+# Multivariable least squares. The intercept is the first coefficient.
+fn forecast(weights: list, point: list)
+  assert len(weights) == len(point) + 1
+  value = weights[0]
+  for j in range(len(point))
+    value += weights[j] * point[j-1]
+  end
+  return value
+end
+
+fn trainLinear(xs: list, ys: list, rate: number, epochs: number)
+  assert len(xs) > 0 and len(xs) == len(ys)
+  assert epochs >= 1 and epochs <= 5000 and epochs == floor(epochs)
+  assert rate > 0 and rate <= 1
+  width = len(xs[0])
+  assert width > 0
+  weights = [0]
+  for j in range(width)
+    weights = append(weights,0)
+  end
+  for pass in range(epochs)
+    for i in range(len(xs))
+      row = xs[i-1]
+      delta = rate * (ys[i-1] - forecast(weights,row))
+      next = [weights[0] + delta]
+      for j in range(width)
+        next = append(next,weights[j] + delta * row[j-1])
+      end
+      weights = next
+    end
+  end
+  return weights
+end
+
+fn rmse(weights: list, xs: list, ys: list)
+  assert len(xs) > 0 and len(xs) == len(ys)
+  total = 0
+  for i in range(len(xs))
+    error = forecast(weights,xs[i-1]) - ys[i-1]
+    total += error * error
+  end
+  return sqrt(total / len(xs))
+end

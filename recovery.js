@@ -16,6 +16,14 @@ function inspect(file){
       throw Error("Database integrity check failed")
     const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").all().map(r=>r.name)
     if(!tables.includes("toki_store")&&!tables.includes("toki_releases"))throw Error("Missing Toki schema")
+    for(const [name,columns] of Object.entries({
+      toki_store:["bucket","id","payload"],toki_releases:["name","version","source","sha256"],
+      toki_publishers:["owner","publisher"],toki_claims:["publisher","name","version","digest","withdrawn"]
+    })){
+      if(!tables.includes(name))continue
+      const found=db.prepare("SELECT name FROM pragma_table_info(?)").all(name).map(r=>r.name)
+      if(columns.some(column=>!found.includes(column)))throw Error("Incomplete Toki schema for "+name)
+    }
     if(tables.includes("toki_releases")){
       for(const row of db.prepare("SELECT source,sha256 FROM toki_releases").iterate()){
         if(createHash("sha256").update(row.source).digest("hex")!==row.sha256)throw Error("Package checksum mismatch")
@@ -25,6 +33,19 @@ function inspect(file){
   }finally{db.close()}
 }
 async function recover(action,source,out,expected){
+  if(action==="drill"){
+    if(!source||out)throw Error("Use drill SOURCE")
+    const temp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"toki-recovery-"))
+    try{
+      const copy=path.join(temp,"backup"),restored=path.join(temp,"restored")
+      const start=performance.now(),snapshot=await recover("backup",source,copy)
+      const checkpoint=performance.now()
+      const result=await recover("restore",copy,restored,snapshot.sha256)
+      const end=performance.now()
+      if(result.sha256!==snapshot.sha256)throw Error("Restore mismatch")
+      return {...result,backupMs:checkpoint-start,restoreMs:end-checkpoint,verified:true}
+    }finally{fs.rmSync(temp,{recursive:true,force:true})}
+  }
   if(!["backup","restore"].includes(action)||!source||!out)throw Error("Use backup SOURCE NEW or restore SNAPSHOT NEW SHA256")
   const dir=fs.mkdtempSync(path.join(path.dirname(out),".toki-"))
   const stage=path.join(dir,"snapshot.sqlite")
