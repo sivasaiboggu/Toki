@@ -97,10 +97,36 @@ async function respond(table,request,storage){
 }
 async function handleWorker(table,request,env={}){
   const persistent=table.some(r=>r.kind==="store")
-  if(persistent&&(!env.TOKI_TOKEN||!env.DB))return new Response("Storage not configured",{status:503})
-  if(env.TOKI_TOKEN&&request.headers.get("Authorization")!=="Bearer "+env.TOKI_TOKEN)
-    return new Response("Unauthorized",{status:401,headers:{"WWW-Authenticate":"Bearer"}})
+  const unavailable=()=>new Response("Storage not configured",{status:503})
+  const unauthorized=()=>new Response("Unauthorized",{status:401,headers:{"WWW-Authenticate":"Bearer"}})
+  if(persistent&&!env.DB)return unavailable()
+  const header=request.headers.get("Authorization")
+  let owner=""
+  if(env.TOKI_USERS!==undefined){
+    // Secrets map stable account IDs to distinct bearer tokens. Never fall back to shared storage.
+    let entries
+    try{
+      const accounts=JSON.parse(env.TOKI_USERS)
+      if(!accounts||Array.isArray(accounts)||typeof accounts!=="object")return unavailable()
+      entries=Object.entries(accounts)
+    }catch{return unavailable()}
+    if(!entries.length||entries.some(([id,key])=>!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof key!=="string"||!/^[!-~]{32,256}$/.test(key))||
+       new Set(entries.map(([,key])=>key)).size!==entries.length)return unavailable()
+    const account=entries.find(([,key])=>header==="Bearer "+key)
+    if(!account)return unauthorized()
+    owner=account[0]
+  }else{
+    if(persistent&&!env.TOKI_TOKEN)return unavailable()
+    if(env.TOKI_TOKEN&&header!=="Bearer "+env.TOKI_TOKEN)return unauthorized()
+  }
+  if(env.TOKI_LIMITER){
+    try{
+      const result=await env.TOKI_LIMITER.limit({key:owner||"shared"})
+      if(!result.success)return new Response("Too many requests",{status:429})
+    }catch{return unavailable()}
+  }
   return respond(table,request,async(bucket,id,value)=>{
+    if(owner)bucket=owner+":"+bucket
     if(value===undefined){
       const row=await env.DB.prepare("SELECT payload FROM toki_store WHERE bucket=? AND id=?").bind(bucket,id).first()
       return row?.payload??null

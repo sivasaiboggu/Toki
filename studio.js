@@ -30,6 +30,11 @@ function studio(source,photos=new Map()) {
     if(op==="go"){op="nav";v=v+" open "+v}
     const part={op,v,line}
     if(op==="description"){page.description=v;continue}
+    if(op==="weave"){
+      const [title,color,n,a,...other]=part.fields=v.split("|").map(t=>t.trim())
+      if(!title||other.length||!["ember","ocean","citrus","iris"].includes(color)||!/^\d+$/.test(n)||!/^\d+$/.test(a)||+n<12||+n>120||+a>100)
+        fail("Try weave Afterglow | ember | 72 | 48.")
+    }
     if(op==="poster"){
       part.fields=v.split("|").map(t=>t.trim())
       if(part.fields.length!==4||part.fields.some(t=>!t)||!["wave","sun","tide","arch","pulse","moon"].includes(part.fields[2]))
@@ -80,7 +85,7 @@ function studio(source,photos=new Map()) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -88,6 +93,7 @@ function studio(source,photos=new Map()) {
     page.parts.push(part)
   }
   for(const p of pages)for(const x of p.parts){
+    if(x.op==="weave"&&p.parts.length!==1)throw Error("Line "+x.line+" · Use weave on its own page.")
     if(x.action==="open"&&!names.has(x.arg))throw Error("Line "+x.line+" · Add a page named "+x.arg+".")
     if(["add","take","reset"].includes(x.action)&&!p.parts.some(y=>y.op==="score"))throw Error("Line "+x.line+" · Add a line like score Points first.")
   }
@@ -217,6 +223,115 @@ function render(pages,root,notify=()=>{}){
       if(cls)node.className=cls
       if(text!=null)node.textContent=text
       parent.append(node);return node
+    }
+    const weave=p.parts.find(x=>x.op==="weave")
+    if(weave){
+      root.className="paper loom"
+      const [title,scheme,count,bend]=weave.fields
+      const palettes={
+        ember:["#ffcc66","#ff6941","#ff366f","#bd54ff","#594bff"],
+        ocean:["#e5ff92","#31ffca","#16bfee","#5466ff","#9046ff"],
+        citrus:["#fff9a1","#ffca34","#ff7730","#ff334f","#be235f"],
+        iris:["#fffaff","#d7c1ff","#b895ff","#7567fb","#225aff"]
+      }
+      let colors=palettes[scheme],phase=0,playing=false
+      const head=el("header",root)
+      el("b",head,p.title)
+      const button=(parent,label,fn)=>{
+        const b=el("button",parent,label)
+        b.type="button";b.onclick=fn;return b
+      }
+      button(head,"Export PNG",()=>{
+        const popup=el("dialog",root)
+        popup.setAttribute("aria-label","Save artwork")
+        const snapshot=el("img",popup)
+        snapshot.alt=title
+        snapshot.src=canvas.toDataURL("image/png")
+        const footer=el("div",popup,null,"meta")
+        button(footer,"Close",()=>popup.close())
+        const link=el("a",footer,"Save PNG")
+        link.href=snapshot.src;link.download=title+".png"
+        popup.onclose=()=>popup.remove()
+        popup.showModal()
+      })
+      const grid=el("div",root,null,"bench")
+      const panel=el("div",grid,null,"tools")
+      el("small",panel,"LINE GENERATOR")
+      el("h1",panel,title)
+      const group=el("div",panel,null,"controls")
+      const palette=el("div",group,null,"palette")
+      el("strong",palette,"Palette")
+      const current=el("span",palette,scheme)
+      const swatches=el("div",group,null,"swatches")
+      for(const [name,set] of Object.entries(palettes)){
+        const b=button(swatches,"",()=>{
+          current.textContent=name;colors=set
+          for(const child of swatches.children)child.setAttribute("aria-pressed",child===b)
+          paint()
+        })
+        b.style.background="linear-gradient(125deg,"+set.join(",")+")"
+        b.setAttribute("aria-label",name);b.setAttribute("aria-pressed",name===scheme)
+      }
+      function slider(name,v,min,max){
+        const row=el("label",group)
+        el("strong",row,name)
+        const val=el("span",row,v),bar=el("input",row)
+        bar.type="range";bar.min=min;bar.max=max;bar.value=v;bar.setAttribute("aria-label",name)
+        bar.oninput=()=>{val.textContent=bar.value;paint()}
+        return bar
+      }
+      const lines=slider("Density",count,12,120),depth=slider("Amplitude",bend,0,100),twist=slider("Twist",36,0,100)
+      const actions=el("div",panel,null,"actions")
+      button(actions,"Shuffle",()=>{
+        for(const bar of [lines,depth,twist]){
+          bar.value=Math.round(+bar.min+Math.random()*(bar.max-bar.min));bar.oninput()
+        }
+        phase=Math.random()*6.28;paint()
+      })
+      button(actions,"Reset",()=>{
+        playing=false;sync();phase=0
+        for(const [bar,v] of [[lines,count],[depth,bend],[twist,36]]){bar.value=v;bar.oninput()}
+        swatches.children[Object.keys(palettes).indexOf(scheme)].click()
+      })
+      const stage=el("div",grid,null,"print")
+      const canvas=el("canvas",stage),ctx=canvas.getContext("2d")
+      canvas.width=2400;canvas.height=1800;ctx.scale(2,2)
+      canvas.setAttribute("aria-label",title+" line artwork")
+      const meta=el("div",stage,null,"meta")
+      const play=button(meta,"",()=>{
+        playing=!playing;sync()
+        cancelAnimationFrame(frame)
+        if(playing){last=performance.now();frame=requestAnimationFrame(tick)}
+      })
+      el("span",meta,"2400 × 1800 px")
+      function sync(){play.textContent=playing?"Ⅱ  Pause":"▶  Animate";play.setAttribute("aria-pressed",playing)}
+      let frame,last
+      function tick(now){
+        if(!playing||!canvas.isConnected)return
+        if(now-last>33){phase+=Math.min(now-last,80)*.00056;last=now;paint()}
+        frame=requestAnimationFrame(tick)
+      }
+      function paint(){
+        const N=+lines.value,A=+depth.value*3.4,T=+twist.value*.035
+        ctx.fillStyle="#0d0c17";ctx.fillRect(0,0,1200,900)
+        const g=ctx.createLinearGradient(0,100,1200,800)
+        colors.forEach((c,i)=>g.addColorStop(i/4,c))
+        ctx.strokeStyle=g
+        ctx.globalCompositeOperation="lighter"
+        for(let i=0;i<N;i++){
+          const t=i/(N-1)
+          ctx.lineWidth=1.65;ctx.globalAlpha=.9
+          ctx.beginPath()
+          for(let x=-5;x<=1205;x+=4){
+            const u=x/1200
+            const y=450+220*(t-.5)+A*Math.sin(6.8*u+phase+T*t*2.1-.35)+112*Math.sin(9*u-phase*.8-3.2*t+1.4)-100*Math.cos(2.6*u+3*t+phase)
+            ctx.lineTo(x,y)
+          }
+          ctx.stroke()
+        }
+        ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"
+      }
+      sync();paint();return
     }
     const fields=new Map()
     let doll,stage,score,field,buttons

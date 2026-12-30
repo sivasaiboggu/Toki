@@ -256,7 +256,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -337,7 +337,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Flux","Easy math","Surface Lab","Forma prints","Atlas journal","Developer portfolio","Student class","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -723,7 +723,7 @@ function photoMenu(){
 function libraryMenu(){
  const b=openModal("Package library")
  element("p",b,"Choose a bundled Toki module to inspect its source and add it to your files.")
- const examples={learning:'say nearest([[0, 1], [9, 8]], ["near", "far"], [1, 2])',geometry:'say bezier(0, 8, 0, 0.5)',scaling:'say normalize([5, 10, 15])'}
+ const examples={perceptron:'say classify(train([[-1,0],[1,0]],[-1,1],10),[2,0])',learning:'say nearest([[0, 1], [9, 8]], ["near", "far"], [1, 2])',geometry:'say bezier(0, 8, 0, 0.5)',scaling:'say normalize([5, 10, 15])'}
  for(const pkg of tokiPackages){
    const file="packages/"+pkg.name+".toki"
    element("p",b,pkg.name+" · "+pkg.version)

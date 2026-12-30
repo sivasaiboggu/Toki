@@ -61,3 +61,11 @@ Studio includes animated starters, syntax expansion and an experimental assignme
 ## RC10
 
 Seed adds literal repeat blocks and single-expression functions. Wasm can reduce numeric list literals with sum, min, max and mean. Type inspection checks typed function arguments and infers some expression function returns. SQLite record storage is tested locally. Live D1, independent user accounts, production monitoring, physical devices and signed platform releases still require validation. The package catalog is curated. Whole-language self-hosting, full Wasm parity, general static inference, GPU graphics and broader ML support remain open.
+
+## RC11 verification scope
+
+- Flux adds an interactive line generator to HTML export. Desktop and 390 px browser layouts were inspected. A 2400 × 1800 preview rendered. The automated browser did not report a completed PNG download.
+- Seed handles decimal literals and print. Numeric Wasm traps non-finite arithmetic in the f64 path. Type reports propagate nested additions. Full self-hosting, Wasm coverage and general inference remain open.
+- The perceptron example ran in JavaScript and a local C++ build. Expand model coverage, graphics APIs and native target tests. Physical Android, iOS and desktop device validation and signing remain open.
+- Community bundles can be distributed independently. A hosted upload service still needs publisher identity, moderation, revocation and abuse controls.
+- Exported Workers support isolated account buckets and an optional limiter. Tests use simulated bindings. Live D1 testing, operational monitoring, backups, recovery and production identity management remain open.

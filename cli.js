@@ -28,10 +28,11 @@ function ask(prompt){
 async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki registry|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
   if(["packages","lock","verify"].includes(cmd))return require("./catalog")(cmd)
   if(cmd==="registry")return console.log(require("./registry").registry().map(x=>x.name+"@"+x.version).join("\n"))
   if(cmd==="add")return require("./registry").install(file)
+  if(cmd==="bundle"||cmd==="unbundle")return require("./registry")[cmd](file,args[1])
   if(cmd==="doctor")return require("./project").doctor()
   if(cmd==="new"&&file)return require("./project").createProject(file,args[1])
   if(!file)throw Error("Choose a .toki file. Try toki --help.")

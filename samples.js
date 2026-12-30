@@ -1,4 +1,5 @@
 const samples={
+ "Flux":["site Flux\ndescription Design a flowing line print and save it as a high-resolution PNG.\nweave Afterglow | ember | 72 | 48\n", "Try ocean, citrus or iris."],
  "Surface Lab":["site Surface Lab\nlayout studio\ntheme ink\nbrand Surface Lab\nnav Wave open Waves\nheadline Ripple\nsubtitle Drag the slider to rotate the mesh.\nsurface ripple\npage Waves\nlayout studio\ntheme ink\nbrand Surface Lab\nnav Ripple open Surface Lab\nheadline Waves\nsurface wave\n", "Try surface saddle."],
  "Easy math":["let points be 10\n3 times\n  add 5 to points\nend\nsubtract 2 from points\ncalculate points\n", "Change the numbers and press Run."],
  "Predict a score":["let hours be [1, 2, 3, 4]\nlet scores be [42, 49, 56, 63]\nmodel = fit(hours, scores)\nsay predict(model, 5)\n", "Change the numbers and press Run."],

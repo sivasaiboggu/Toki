@@ -177,11 +177,18 @@ function compile(source,target="js",report=null) {
       x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";if(!dot)need("]")}
     while(ops.get(peek())>min){
       const op=peek();p++
+      const left=x
       const y=expr(ops.get(op))
       if(cpp&&(op==="and"||op==="or"))x="([&](){V result="+x+";return "+(op==="and"?"!":"")+"result?result:"+y+";}())"
       else if(cpp)x='binary("'+op+'",'+values([x,y])+','+n+')'
       else if(op==="and"||op==="or")x="("+x+(op==="and"?"&&":"||")+y+")"
       else x='binary("'+op+'",'+x+','+y+','+n+')'
+      if(report&&["+", "and", "or"].includes(op)){
+        const a=infer(left),b=infer(y)
+        if(op==="+"&&a!=="unknown"&&b!=="unknown"&&(a!==b||!["number","text"].includes(a)))
+          fail("Cannot add "+a+" and "+b+".",n)
+        if(a===b)expressions.set(x,a)
+      }
     }
     return x
   }
@@ -697,6 +704,16 @@ function numericModule(source){
   const math=new Map([["abs",153],["ceil",155],["floor",156],["sqrt",159]])
   let line=0
   function fail(){throw Error("Line "+line+" · Wasm expects numeric functions, assignments and one final say.")}
+  // Trap non-finite f64 results before they propagate into branch conditions.
+  function checked(){
+    if(f.scratch===undefined){
+      f.scratch=f.locals.size
+      f.locals.set(Symbol(),f.scratch)
+    }
+    const slot=leb(f.scratch)
+    // tee; abs; +infinity; lt; eqz; if; unreachable; end; get
+    f.code.push(34,...slot,153,68,0,0,0,0,0,0,240,127,99,69,4,64,0,11,32,...slot)
+  }
   function finish(){
     if(!f.finished||ids.has(f.name)||f.name==="run")fail()
     ids.set(f.name,funcs.length)
@@ -732,7 +749,7 @@ function numericModule(source){
             if(!eat("]")){
               do{
                 expr()
-                if(size++)f.code.push(t==="min"?164:t==="max"?165:160)
+                if(size++){f.code.push(t==="min"?164:t==="max"?165:160);checked()}
               }while(eat(","))
               need("]")
             }
@@ -747,7 +764,7 @@ function numericModule(source){
           }else{
           if(!eat(")")){do{expr()}while(eat(","));need(")")}
           if(ids.has(t))f.code.push(16,...leb(ids.get(t)))
-          else if(math.has(t)&&t!==f.name)f.code.push(math.get(t))
+          else if(math.has(t)&&t!==f.name){f.code.push(math.get(t));checked()}
           else fail()
           }
         }else{
@@ -758,7 +775,7 @@ function numericModule(source){
       while(Object.hasOwn(precedence,tokens[p])&&precedence[tokens[p]]>min){
         const op=tokens[p++]
         expr(precedence[op])
-        f.code.push(opcodes[op])
+        f.code.push(opcodes[op]);checked()
       }
     }
     if(eat("end")&&blocks.length){
@@ -811,7 +828,7 @@ function numericModule(source){
         f.code.push(32,...leb(f.locals.get(key)))
       }
       expr()
-      if(op!=="=")f.code.push(opcodes[op[0]])
+      if(op!=="="){f.code.push(opcodes[op[0]]);checked()}
       if(blocks.length&&!f.locals.has(key))fail()
       if(!f.locals.has(key))f.locals.set(key,f.locals.size)
       f.code.push(33,...leb(f.locals.get(key)))
@@ -838,7 +855,7 @@ function validateSeed(source){
   if(source.length>12000)throw Error("Keep Seed programs under 12,000 characters.")
   for(const [i,line] of source.split(/\r?\n/).entries()){
     const plain=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"")
-    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:print|show|chart|count)\b|^\s*repeat\s+(?!\d+\s*$)/.test(plain)||line.includes("${"))
+    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:show|chart|count)\b|^\s*repeat\s+(?!\d+\s*$)/.test(plain.replace(/\b[0-9]+\.[0-9]+\b/g,"0"))||line.includes("${"))
       throw Error("Line "+(i+1)+" · Outside the Seed subset. Try Seed sum.")
   }
 }

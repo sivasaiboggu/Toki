@@ -1,0 +1,30 @@
+# Train a linear classifier on two features with labels -1 or 1.
+fn classify(model: list, point: list)
+  assert len(model) == 3 and len(point) == 2
+  if model[0] * point[0] + model[1] * point[1] + model[2] >= 0
+    return 1
+  end
+  return -1
+end
+
+fn train(points: list, labels: list, epochs: number)
+  assert len(points) > 0 and len(points) == len(labels)
+  assert epochs > 0 and epochs <= 1000 and floor(epochs) == epochs
+  weights = [0, 0, 0]
+  for epoch in range(epochs)
+    mistakes = 0
+    for step in range(len(points))
+      point = points[step - 1]
+      label = labels[step - 1]
+      assert label == 1 or label == -1
+      if classify(weights, point) != label
+        weights = [weights[0] + label * point[0], weights[1] + label * point[1], weights[2] + label]
+        mistakes += 1
+      end
+    end
+    if mistakes == 0
+      return weights
+    end
+  end
+  return weights
+end

@@ -55,6 +55,14 @@ fn scan(line)
               word += chars[i]
               i += 1
             end
+            if i + 1 < len(chars) and chars[i] == "." and contains(digits, chars[i + 1])
+              word += "."
+              i += 1
+              while i < len(chars) and contains(digits, chars[i])
+                word += chars[i]
+                i += 1
+              end
+            end
           else
             assert contains("()[],+-*/%=!<>", c)
             if i < len(chars) and chars[i] == "=" and contains("=!<>+-*", c)
@@ -115,6 +123,9 @@ fn emit(tokens)
   end
   if head == "t_return"
     return "return " + rest + ";"
+  end
+  if head == "t_print"
+    return "t_say(" + rest + ");"
   end
   if head == "t_say" or head == "t_assert"
     return head + "(" + rest + ");"

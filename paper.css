@@ -108,3 +108,56 @@
 @media(prefers-reduced-motion:no-preference){.prints canvas{transition:transform .4s}.prints button:hover canvas{transform:translateY(-6px) rotate(-1deg)}}
 .spread img{display:block;width:100%;height:auto;border-radius:12px}.spread .lead img{aspect-ratio:4/5;object-fit:cover}.paper .prints button{min-width:0;grid-template-columns:minmax(0,1fr) auto}@container(min-width:720px){.spread .lead:has(img){grid-template-columns:1.15fr 1fr}}
 .paper canvas.terrain{image-rendering:auto;border-radius:14px;margin:24px 0 8px}.paper .terrain+input[type=range]{padding:0;width:100%;accent-color:var(--action);cursor:ew-resize}
+
+.paper.loom{width:100%;min-height:100svh;background:#f8f8f5;color:#1c1d21;border-radius:0;text-align:left;font:16px/1.4 Arial,sans-serif}
+.loom *{box-sizing:border-box}
+.loom header,.loom .palette,.loom label,.loom .meta,.loom .actions,.loom .swatches{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.loom header{border-bottom:1px solid #dadbd6;padding:18px 5%}
+.loom header b{display:flex;align-items:center;gap:12px;font-size:30px;letter-spacing:-1.7px}
+.loom header b:before{content:"";height:34px;width:34px;background:repeating-conic-gradient(#1b1c1d 0deg 12deg,transparent 12deg 24deg);border-radius:50%;mask:radial-gradient(transparent 18%,black 19%)}
+.paper.loom button{border:1px solid #cdcec9;color:inherit;background:none;padding:12px 18px;border-radius:9px;font:600 15px Arial;cursor:pointer;margin:0;width:auto;box-shadow:none;transition:transform .2s}
+.paper.loom button:hover{transform:translateY(-2px)}
+.paper.loom header button{background:#222226;color:white;border:0;padding:14px 23px}
+.loom .bench{display:grid;grid-template-columns:26% 1fr;gap:6%;width:90%;max-width:1400px;margin:4cqw auto}
+.loom .tools{padding-top:2cqw}
+.loom small{font:600 13px monospace;letter-spacing:1.6px;color:#636363}
+.paper.loom h1{font:500 4.65cqw/1.1 Arial;letter-spacing:-.065em;margin:12px 0 3cqw}
+.loom .controls{border-block:1px solid #d8d8d4;padding:2cqw 0}
+.loom .swatches{margin:18px 4px 0}
+.paper.loom .swatches button{flex:1;height:46px;border:0;padding:0}
+.loom button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:3px}
+.loom label{flex-wrap:wrap;margin:2.3cqw 0 0;gap:12px}
+.loom span{color:#62626a;font:14px monospace;text-transform:capitalize}
+.paper.loom input[type=range]{margin:0;padding:0;width:100%;height:18px;accent-color:#222;cursor:pointer}
+.loom .actions{margin-top:2cqw}
+.loom .actions button{flex:1}
+.loom .actions button:first-child{background:#e1f994;border-color:#d6ed8d}
+.loom .print canvas{border-radius:16px;image-rendering:auto}
+.loom .meta{margin-top:16px}
+.paper.loom .meta button{border:0;padding:6px 3px;white-space:pre}
+@container (max-width:900px){
+.loom .bench{display:flex;flex-direction:column;gap:16px}
+.loom .print{order:-1}
+.paper.loom h1{font-size:42px}
+.loom .controls{padding:20px 0}
+.loom label,.loom .actions{margin-top:22px}
+.loom .tools{padding:0 0 24px}
+}
+.paper.loom :is(header,.meta) button{flex:none}
+.paper.loom .actions button:last-child{background:transparent}
+.loom .meta span{text-transform:none}
+.paper.loom .print{min-width:0}
+@container(max-width:350px){.paper.loom header button{padding:10px}.loom header b{font-size:24px}.loom .meta span{font-size:12px}}
+@container(max-width:500px){
+.loom .meta{margin-top:3px}
+.loom .bench{gap:6px}
+.paper.loom h1{margin-top:4px}
+.loom label{gap:6px;margin-top:16px}
+.loom .swatches{margin-top:12px}
+.loom .controls{padding:15px 0}
+.loom .actions{margin-top:14px}
+}
+.paper.loom dialog{max-width:min(92%,640px);border:0;border-radius:16px;padding:18px;background:#f8f8f5}
+.loom dialog::backdrop{background:#12131ace}
+.loom dialog img{width:100%;max-height:60svh;object-fit:contain;display:block;border-radius:10px;margin-bottom:12px}
+.paper.loom dialog a{flex:none;background:#e1f994;box-shadow:none;border:0}

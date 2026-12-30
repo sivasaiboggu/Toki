@@ -1,10 +1,24 @@
-# Toki 1.0 RC10
+# Toki 1.0 RC11
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
+
+## Make a print with RC11
+
+[Open Flux](https://toki-studio.idealnook65.chatgpt.site/flux) · [View the Toki source](examples/flux.toki)
+
+```toki
+site Flux
+weave Afterglow | ember | 72 | 48
+```
+
+Choose **Flux** in Studio. Change `ember` to `ocean`, drag the sliders, then choose **Export PNG** to preview the current frame. The generated page works offline.
+
+RC11 adds a trainable [perceptron](registry/perceptron.toki), shareable package bundles, per-account storage in exported Workers, stricter numeric WebAssembly checks and improved type reports. See the [guide](docs/guide.md) and [verification limits](ROADMAP.md#rc11-verification-scope).
+
 ## RC10 developer preview
 
 [Download source](https://toki-studio.idealnook65.chatgpt.site/toki-source.zip) · [Surface Lab](https://toki-studio.idealnook65.chatgpt.site/surface) · [Package index](https://toki-studio.idealnook65.chatgpt.site/registry.json) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

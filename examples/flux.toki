@@ -1,0 +1,3 @@
+site Flux
+description Design a flowing line print and save it as a high-resolution PNG.
+weave Afterglow | ember | 72 | 48

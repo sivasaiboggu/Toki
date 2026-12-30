@@ -490,3 +490,33 @@ Choose wave, ripple or saddle. Drag the slider or use arrow keys to rotate the h
 Set TOKI_DB to a writable SQLite path and TOKI_TOKEN to a private, high-entropy bearer secret in your environment. Run node cli.js serve examples/notes-api.toki 3000. Send an authenticated POST with a JSON object to /notes/item to create or replace it. Read it with GET on the same path. The Authorization header uses Bearer followed by a space and the secret. All token holders share access. The sample service binds to loopback. Never put the secret in a public project.
 
 For an exported Worker, apply store.sql to D1, bind the database as DB and configure TOKI_TOKEN as a Worker secret. Missing bindings return 503. Studio's request simulator has no persistent store. The public IDE does not host user databases. Before production, configure TLS, rate limits, separate user authorization, monitoring and backup recovery.
+
+## Interactive line art
+
+    site Flux
+    weave Afterglow | ember | 72 | 48
+
+Use weave as the only component on a page. The fields set the artwork title, palette (ember, ocean, iris or citrus), line density from 12 to 120 and amplitude from 0 to 100. Select Animate to start, or change the sliders while paused. Reset restores the original settings. Export PNG opens a 2400 × 1800 snapshot. Choose Save PNG or save the preview image directly.
+
+## Train a two-feature classifier
+
+    node cli.js add perceptron@1.0.0
+
+    use "packages/perceptron.toki"
+    model = train([[-1, 0], [1, 0]], [-1, 1], 10)
+    say classify(model, [2, 0])
+
+Labels must be -1 or 1. Training stops at a perfect pass or the epoch limit. This small linear model can fail to separate overlapping classes. Evaluate it on unseen data before relying on predictions.
+
+## Share a single-file package
+
+    node cli.js bundle geometry.toki 1.0.0
+    node cli.js unbundle geometry@1.0.0.toki.json TRUSTED_SHA256
+
+Share the generated file through a host you control. Replace TRUSTED_SHA256 with the digest obtained independently from the author. Review the code before importing it. The digest checks integrity only. Installation writes into packages and refuses to overwrite existing files. The built-in catalog accepts reviewed contributions.
+
+## Account separation in exported Workers
+
+For a Worker with store routes, bind DB to a D1 database initialized with store.sql. Configure TOKI_USERS as a secret containing a JSON object mapping stable, unique account IDs to distinct randomly generated bearer tokens of 32 to 256 printable non-space ASCII characters. Never reuse account IDs. Rotating a token keeps its records. This mode uses separate buckets and takes precedence over TOKI_TOKEN. Existing shared records are not migrated. Without TOKI_USERS the previous shared token mode remains available.
+
+Optionally bind a rate limiter as TOKI_LIMITER. It checks authenticated requests per account or one shared bucket. Set the limit and period in the hosting configuration. This is a service integration example. Configure edge protection for unauthenticated traffic, monitoring, backups and recovery separately. Studio's public demo does not provision user databases.

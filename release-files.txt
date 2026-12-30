@@ -83,3 +83,6 @@ test.js
 toki.js
 verify.js
 worker.test.js
+examples/flux.toki
+registry/perceptron.toki
+rc11.test.js
