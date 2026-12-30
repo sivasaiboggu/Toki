@@ -21,7 +21,7 @@ function model(source){
   const pages=studio(source)
   if(!pages)throw Error("Start with app or site to build a graphical application.")
   for(const p of pages){
-    if(p.layout||p.parts.some(x=>["poster","brand","hero","card","nav","section","art","footer","faq","ask","image","game","cube"].includes(x.op)))throw Error("Website layouts, named fields, images, games and cubes require web export.")
+    if(p.layout||p.parts.some(x=>["surface","poster","brand","hero","card","nav","section","art","footer","faq","ask","image","game","cube"].includes(x.op)))throw Error("Website layouts, named fields, images, games and cubes require web export.")
     const value=k=>p.parts.find(x=>x.op===k)?.v
     if(value("scene")||value("pet"))p.art=art(value("scene"),value("pet")).toString("base64")
   }

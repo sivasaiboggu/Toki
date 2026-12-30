@@ -48,8 +48,9 @@ function compile(source,target="js",report=null) {
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
   }
-  const inferred=new Map()
+  const inferred=new Map(),expressions=new Map()
   function infer(value){
+    if(expressions.has(value))return expressions.get(value)
     const plus=value.match(/^binary\("\+",(v\d+|\d+(?:\.\d+)?),(v\d+|\d+(?:\.\d+)?),\d+\)$/)
     if(plus&&infer(plus[1])==="number"&&infer(plus[2])==="number")return "number"
     if(types.has(value))return types.get(value)
@@ -143,8 +144,18 @@ function compile(source,target="js",report=null) {
           const f=functions.get(s)
           if(!f)fail("Define "+s+" with fn before calling it.",n)
           if(f.count!==args.length)fail(s+" needs "+f.count+" arguments.",n)
+          if(report&&f.signature){
+            let shared
+            f.signature.forEach((type,i)=>{
+              const actual=infer(args[i])
+              if(!type||actual==="unknown")return
+              if(type===f.generic){shared??=actual;type=shared}
+              if(type!==actual)fail(s+" argument "+(i+1)+" expects "+type+", got "+actual+".",n)
+            })
+          }
           x=f.id+"("+(cpp?values(args):args.join(","))+")"
           if(asyncMode)x="(await "+x+")"
+          if(report&&f.result)expressions.set(x,f.result)
         }
         }
       }else{
@@ -286,7 +297,7 @@ function compile(source,target="js",report=null) {
         })
         const local=new Map(params.map(k=>[k,"v"+serial++]))
         if(local.size!==params.length)fail("Use different parameter names.",n)
-        functions.set(key,{id,count:params.length})
+        functions.set(key,{id,count:params.length,signature:params.map(k=>annotations.get(k)),generic})
         let checks=""
         let first
         for(const [k,type] of annotations){
@@ -309,7 +320,9 @@ function compile(source,target="js",report=null) {
         }
         if(eat("=")){
           scope=local
-          code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+expr()+";}"
+          const result=expr()
+          if(report)functions.get(key).result=infer(result)
+          code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+result+";}"
           scope=outer;need("\n");continue
         }
         code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+body(local,true)+"return null;}"
@@ -714,10 +727,29 @@ function numericModule(source){
       }else{
         name()
         if(eat("(")){
+          if(["sum","min","max","mean"].includes(t)&&!ids.has(t)&&t!==f.name&&eat("[")){
+            let size=0
+            if(!eat("]")){
+              do{
+                expr()
+                if(size++)f.code.push(t==="min"?164:t==="max"?165:160)
+              }while(eat(","))
+              need("]")
+            }
+            need(")")
+            if(!size&&t!=="sum")fail()
+            if(t==="mean"||!size){
+              const data=new DataView(new ArrayBuffer(8))
+              data.setFloat64(0,size,true)
+              f.code.push(68,...new Uint8Array(data.buffer))
+              if(size)f.code.push(163)
+            }
+          }else{
           if(!eat(")")){do{expr()}while(eat(","));need(")")}
           if(ids.has(t))f.code.push(16,...leb(ids.get(t)))
           else if(math.has(t)&&t!==f.name)f.code.push(math.get(t))
           else fail()
+          }
         }else{
           if(!f.locals.has(t))fail()
           f.code.push(32,...leb(f.locals.get(t)))
@@ -806,7 +838,7 @@ function validateSeed(source){
   if(source.length>12000)throw Error("Keep Seed programs under 12,000 characters.")
   for(const [i,line] of source.split(/\r?\n/).entries()){
     const plain=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"")
-    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:repeat|print|show|chart|count)\b|\bfn\b.*\)\s*=/.test(plain)||line.includes("${"))
+    if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:print|show|chart|count)\b|^\s*repeat\s+(?!\d+\s*$)/.test(plain)||line.includes("${"))
       throw Error("Line "+(i+1)+" · Outside the Seed subset. Try Seed sum.")
   }
 }

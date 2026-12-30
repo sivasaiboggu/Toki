@@ -1,0 +1,14 @@
+fn clamp(value: number, low: number, high: number)
+  assert low <= high
+  return min([high, max([value, low])])
+end
+fn normalize(values: list)
+  low = min(values)
+  width = max(values) - low
+  assert width > 0
+  result = []
+  for value in values
+    result = append(result, (value - low) / width)
+  end
+  return result
+end

@@ -1,0 +1,37 @@
+fn dot(a: list, b: list)
+  assert len(a) == len(b)
+  total = 0
+  for i in range(len(a))
+    total += a[i - 1] * b[i - 1]
+  end
+  return total
+end
+
+fn cosine(a: list, b: list)
+  return dot(a, b) / (sqrt(dot(a, a)) * sqrt(dot(b, b)))
+end
+
+fn mse(actual: list, predicted: list)
+  assert len(actual) == len(predicted)
+  loss = 0
+  for i in range(len(actual))
+    error = actual[i - 1] - predicted[i - 1]
+    loss += error * error
+  end
+  return loss / len(actual)
+end
+
+fn nearest(samples: list, labels: list, query: list)
+  assert len(samples) == len(labels)
+  assert len(samples) > 0
+  index = 0
+  distance = mse(samples[0], query)
+  for i in range(len(samples))
+    candidate = mse(samples[i - 1], query)
+    if candidate < distance
+      distance = candidate
+      index = i - 1
+    end
+  end
+  return labels[index]
+end

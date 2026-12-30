@@ -4,6 +4,12 @@ require("./build-worker")
 async function test(){
  const worker=(await import("data:text/javascript;base64,"+fs.readFileSync("dist/server/index.js").toString("base64"))).default
  const get=(path,options)=>worker.fetch(new Request("https://example.org"+path,options))
+ assert.match(await (await get("/LICENSE")).text(),/MIT License/)
+ assert.match((await get("/offline.html")).headers.get("Content-Disposition"),/attachment/)
+ if(process.argv.includes("--release"))assert.equal(Buffer.from(await (await get("/toki-source.zip")).arrayBuffer()).compare(fs.readFileSync("dist/source.zip")),0)
+ assert.equal((await (await get("/registry.json")).json()).length,3)
+ assert.match(await (await get("/registry/learning@1.0.0.toki")).text(),/fn nearest/)
+ assert.match(await (await get("/surface")).text(),/Surface Lab/)
  for(const [path,name] of [["/","index"],["/docs","docs"]])
    assert.equal(await (await get(path)).text(),fs.readFileSync("dist/"+name+".html","utf8"))
  for(const path of ["/forma","/atlas","/folio"])assert.match(await (await get(path)).text(),/className="paper /)

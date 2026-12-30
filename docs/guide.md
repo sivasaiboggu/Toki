@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.9 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.10 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -294,7 +294,7 @@ Each run appends a record to Students.sqlite beside the source and prints all re
 
 ## Network access and AI
 
-Set TOKI_TOKEN on the local Node server to require a matching Bearer token. This option does not protect exported Workers. Keep secrets out of source and browser storage. The following commands require permission for the exact origin.
+Set TOKI_TOKEN on the local Node server to require a matching Bearer token. For an exported Worker, configure TOKI_TOKEN separately as a Worker secret. Keep secrets out of source and browser storage. The following commands require permission for the exact origin.
 
     node cli.js http http://127.0.0.1:3000/api/health --allow=http://127.0.0.1:3000
     node cli.js socket ws://127.0.0.1:9000 --allow=ws://127.0.0.1:9000
@@ -462,3 +462,31 @@ The fitted line predicts 70 for this illustrative dataset. fit returns slope and
     node cli.js verify
 
 The local catalog checks standalone .toki modules in packages. Lock creates toki.lock with SHA-256 digests and refuses to overwrite an existing file. Commit the reviewed lockfile. Verify compares the current files to it. Verification is explicit and does not authenticate publishers or fetch remote packages.
+
+## Package library
+
+Workshop → Package library opens examples of learning, scaling and geometry. Each example installs a bundled module into the browser project. The CLI can list versions with node cli.js registry and install with node cli.js add learning@1.0.0. The public index is /registry.json. Publishing requires maintainer review and a release. Source files, inputs and browser projects stay separate from the catalog.
+
+    use "packages/learning.toki"
+    say nearest([[0,1],[9,8]], ["near","far"], [1,2])
+
+learning provides dot, cosine, mse and nearest. nearest picks the first training example with the lowest mean squared distance. scaling provides clamp and normalize. geometry includes distance, lerp and bezier.
+
+## Surface Lab
+
+    site Waves
+    layout studio
+    theme ink
+    headline Ocean
+    surface wave
+
+Choose wave, ripple or saddle. Drag the slider or use arrow keys to rotate the height field. The HTML renderer projects a mesh onto a 2D canvas.
+
+## Persistent records
+
+    server Notes
+    store /notes
+
+Set TOKI_DB to a writable SQLite path and TOKI_TOKEN to a private, high-entropy bearer secret in your environment. Run node cli.js serve examples/notes-api.toki 3000. Send an authenticated POST with a JSON object to /notes/item to create or replace it. Read it with GET on the same path. The Authorization header uses Bearer followed by a space and the secret. All token holders share access. The sample service binds to loopback. Never put the secret in a public project.
+
+For an exported Worker, apply store.sql to D1, bind the database as DB and configure TOKI_TOKEN as a Worker secret. Missing bindings return 503. Studio's request simulator has no persistent store. The public IDE does not host user databases. Before production, configure TLS, rate limits, separate user authorization, monitoring and backup recovery.

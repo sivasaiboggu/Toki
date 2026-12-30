@@ -8,6 +8,17 @@ function routes(source){
   const table=[]
   for(const [line,n] of rows){
     const fail=s=>{throw Error("Line "+n+" · "+s)}
+    const resource=line.match(/^store (\/[a-zA-Z][a-zA-Z0-9_-]*)$/)
+    if(resource){
+      const base=resource[1]
+      if(table.some(r=>r.path===base||r.path.startsWith(base+"/")))fail("Choose a separate store path.")
+      for(const method of ["GET","POST"]){
+        const path=base+"/:id"
+        table.push({method,path,segments:path.slice(1).split("/"),kind:"store",body:base})
+      }
+      if(table.length>100)fail("Use up to 100 routes.")
+      continue
+    }
     const m=line.match(/^(get|post)\s+(\/[A-Za-z0-9_/:.-]*)\s+(text|json)\s+(.+)$/i)
     if(!m)fail("Try get /hello text Hello!")
     let [,method,path,kind,body]=m
@@ -26,7 +37,7 @@ function routes(source){
   if(!table.length)throw Error("Line 1 · Add a route like get / text Hello!")
   return table.sort((a,b)=>a.segments.filter(s=>s.startsWith(":")).length-b.segments.filter(s=>s.startsWith(":")).length)
 }
-async function respond(table,request){
+async function respond(table,request,storage){
   function send(body,status=200,json=false){
     return new Response(json?JSON.stringify(body):body,{status,headers:{"Content-Type":(json?"application/json":"text/plain")+"; charset=utf-8","X-Content-Type-Options":"nosniff","Cache-Control":"no-store"}})
   }
@@ -59,6 +70,14 @@ async function respond(table,request){
       try{data=JSON.parse(raw)}catch{return send("Expected a JSON object",400)}
       if(!data||typeof data!=="object"||Array.isArray(data))return send("Expected a JSON object",400)
     }
+    if(r.kind==="store"){
+      if(!storage)return send("Configure authenticated storage.",503)
+      if(!/^[a-zA-Z0-9_-]{1,96}$/.test(values.id))return send("Invalid record ID",400)
+      try{
+        const result=await storage(r.body,values.id,r.method==="POST"?JSON.stringify(data):undefined)
+        return result===null?send("Record not found",404):send(JSON.parse(result),200,true)
+      }catch{return send("Storage unavailable",503)}
+    }
     let remaining=131072
     function fill(v,depth=0){
       if(depth>30)throw Error()
@@ -76,22 +95,49 @@ async function respond(table,request){
   }
   return found?send("Method not allowed",405):send("Not found",404)
 }
+async function handleWorker(table,request,env={}){
+  const persistent=table.some(r=>r.kind==="store")
+  if(persistent&&(!env.TOKI_TOKEN||!env.DB))return new Response("Storage not configured",{status:503})
+  if(env.TOKI_TOKEN&&request.headers.get("Authorization")!=="Bearer "+env.TOKI_TOKEN)
+    return new Response("Unauthorized",{status:401,headers:{"WWW-Authenticate":"Bearer"}})
+  return respond(table,request,async(bucket,id,value)=>{
+    if(value===undefined){
+      const row=await env.DB.prepare("SELECT payload FROM toki_store WHERE bucket=? AND id=?").bind(bucket,id).first()
+      return row?.payload??null
+    }
+    await env.DB.prepare("INSERT INTO toki_store(bucket,id,payload) VALUES(?,?,?) ON CONFLICT(bucket,id) DO UPDATE SET payload=excluded.payload").bind(bucket,id,value).run()
+    return value
+  })
+}
 function workerSource(table){
-  return respond.toString()+"\nconst table="+JSON.stringify(table)+";\nexport default {fetch(request){return respond(table,request)}};\n"
+  return [respond,handleWorker].join("\n")+"\nconst table="+JSON.stringify(table)+";\nexport default {fetch(request,env){return handleWorker(table,request,env)}};\n"
 }
 function serve(table,port=3000){
   const http=require("node:http")
+  let db,storage
+  const token=process.env.TOKI_TOKEN
+  if(table.some(r=>r.kind==="store")){
+    if(!token||!process.env.TOKI_DB)throw Error("Set TOKI_TOKEN and TOKI_DB before serving a store.")
+    db=new (require("node:sqlite").DatabaseSync)(process.env.TOKI_DB)
+    db.exec("CREATE TABLE IF NOT EXISTS toki_store(bucket TEXT,id TEXT,payload TEXT NOT NULL,PRIMARY KEY(bucket,id))")
+    const read=db.prepare("SELECT payload FROM toki_store WHERE bucket=? AND id=?")
+    const write=db.prepare("INSERT INTO toki_store VALUES(?,?,?) ON CONFLICT(bucket,id) DO UPDATE SET payload=excluded.payload")
+    storage=(bucket,id,value)=>{
+      if(value===undefined)return read.get(bucket,id)?.payload??null
+      write.run(bucket,id,value);return value
+    }
+  }
   const server=http.createServer(async(req,res)=>{
     try{
-      const token=process.env.TOKI_TOKEN
       if(token&&req.headers.authorization!=="Bearer "+token){res.writeHead(401,{"WWW-Authenticate":"Bearer"});res.end("Unauthorized");return}
       const options={method:req.method}
       if(req.method==="POST"){options.body=req;options.duplex="half"}
       const request=new Request("http://127.0.0.1"+req.url,options)
-      const response=await respond(table,request)
+      const response=await respond(table,request,storage)
       res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text())
     }catch{res.writeHead(400);res.end("Bad request")}
   })
+  server.once("close",()=>db?.close())
   server.requestTimeout=15000
   return server.listen(port,"127.0.0.1")
 }

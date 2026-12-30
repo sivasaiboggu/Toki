@@ -1,10 +1,25 @@
-# Toki 1.0 RC9
+# Toki 1.0 RC10
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
-[Open Studio (owner access)](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://raw.githubusercontent.com/sivasaiboggu/Toki/main/dist/index.html)
+[Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
+## RC10 developer preview
+
+[Download source](https://toki-studio.idealnook65.chatgpt.site/toki-source.zip) · [Surface Lab](https://toki-studio.idealnook65.chatgpt.site/surface) · [Package index](https://toki-studio.idealnook65.chatgpt.site/registry.json) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+Open **Workshop → Package library** to run a module example in the browser. Use **Surface Lab** to rotate a mesh. The CLI installs the same modules offline.
+
+```sh
+node cli.js registry
+node cli.js add learning@1.0.0
+node cli.js lock
+node cli.js verify
+```
+
+RC10 also adds a [persistent records API](docs/guide.md#persistent-records), numeric WebAssembly reductions on literal lists, Seed repeat blocks and expression functions, and type reports for typed calls and simple expression functions. See [remaining limitations](ROADMAP.md).
+
 ## Start a project in RC9
 
 Choose **Start a project → Easy math** in Studio and press Run. Change 5 to 10 to see the result change from 23 to 38.
@@ -24,7 +39,7 @@ The [prediction example](examples/predict.toki) fits a line locally in JavaScrip
 
 ## Build an interactive gallery with RC8
 
-[Open Forma](https://toki-studio.idealnook65.chatgpt.site/forma) (owner access) · [View source](examples/forma.toki)
+[Open Forma](https://toki-studio.idealnook65.chatgpt.site/forma) · [View source](examples/forma.toki)
 
 In Studio, choose **Forma prints**, select a category and open a print. Each poster has an 800 × 960 PNG download. The exported gallery runs offline.
 
@@ -73,7 +88,7 @@ In **Workshop**, search across files, download a project backup or restore one i
 
 ## Build a website with RC6
 
-[Preview Atlas](https://toki-studio.idealnook65.chatgpt.site/atlas) · [Preview portfolio](https://toki-studio.idealnook65.chatgpt.site/folio) (owner access)
+[Preview Atlas](https://toki-studio.idealnook65.chatgpt.site/atlas) · [Preview portfolio](https://toki-studio.idealnook65.chatgpt.site/folio)
 
 Open **Atlas journal** or **Developer portfolio** in Studio. Change the text in the editor or reorder sections in Workshop → Visual page builder. Choose Export → Save website or app as HTML. The included artwork works offline.
 

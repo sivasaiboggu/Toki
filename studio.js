@@ -40,6 +40,7 @@ function studio(source,photos=new Map()) {
       if(!["editorial","studio","gallery"].includes(v))fail("Choose editorial, studio or gallery.")
       page.layout=v;continue
     }
+    if(op==="surface"&&!["ripple","saddle","wave"].includes(v))fail("Use ripple, saddle or wave.")
     if(op==="art"&&!["coast","orbit"].includes(v))fail("Choose coast or orbit.")
     if(["hero","card","faq"].includes(op)){
       part.fields=v.split("|").map(a=>a.trim())
@@ -79,7 +80,7 @@ function studio(source,photos=new Map()) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -276,6 +277,40 @@ function render(pages,root,notify=()=>{}){
       if(x.op!=="card")grid=null
       if(!["button","link"].includes(x.op))buttons=null
       switch(x.op){
+        case "surface":{
+          const canvas=el("canvas",box,null,"terrain")
+          canvas.width=900;canvas.height=560
+          canvas.setAttribute("aria-label","Interactive "+x.v+" height field")
+          const c=canvas.getContext("2d")
+          const dial=el("input",box)
+          dial.type="range";dial.min=-180;dial.max=180;dial.value=28
+          dial.setAttribute("aria-label","Rotate surface")
+          function paint(){
+            const angle=Number(dial.value)*Math.PI/180
+            const C=Math.cos(angle),S=Math.sin(angle),faces=[]
+            function point(i,j){
+              const u=i/10,v=j/10,r=Math.hypot(u,v)
+              const z=x.v==="ripple"?Math.cos(4*r)/(1+0.48*r):x.v==="saddle"?(u*u-v*v)/9:Math.sin(u*2)*Math.cos(v*2)*.6
+              const d=S*u+C*v
+              return [450+(C*u-S*v)*95,270+d*43-z*104,d+z*.45,z]
+            }
+            for(let i=-26;i<26;i++)for(let j=-26;j<26;j++){
+              const a=point(i,j),b=point(i+1,j),d=point(i,j+1),e=point(i+1,j+1)
+              faces.push({vertices:[a,b,e,d],depth:a[2]+e[2],light:Math.max(25,Math.min(78,47+80*(a[3]-b[3])+38*(a[3]-d[3])+a[3]*20))})
+            }
+            c.fillStyle="#0d1722";c.fillRect(0,0,900,560)
+            c.strokeStyle="#102438";c.lineWidth=.9
+            for(const face of faces.sort((a,b)=>a.depth-b.depth)){
+              c.beginPath()
+              for(const [u,v] of face.vertices)c.lineTo(u,v)
+              c.closePath()
+              c.fillStyle="hsl("+(193-face.vertices[0][3]*65)+" 80% "+face.light+"%)"
+              c.fill();c.stroke()
+            }
+          }
+          dial.oninput=paint;paint()
+          break
+        }
         case "poster":{
           if(!gallery){
             const filters=el("div",box,null,"filters")

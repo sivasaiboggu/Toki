@@ -74,7 +74,28 @@ fn emit(tokens)
   head = tokens[0]
   rest = join(drop(tokens, 1), " ")
   if head == "t_fn"
+    if contains(tokens, "=")
+      left = ""
+      right = ""
+      after = false
+      for part in drop(tokens, 1)
+        if part == "="
+          after = true
+        else
+          if after
+            right += " " + part
+          else
+            left += " " + part
+          end
+        end
+      end
+      return "function" + left + " { return" + right + "; }"
+    end
     return "function " + rest + " {"
+  end
+  if head == "t_repeat"
+    assert len(tokens) == 2
+    return "for (let i = 0, end = " + tokens[1] + "; i < end; i++) {"
   end
   if head == "t_if"
     return "if (" + rest + ") {"

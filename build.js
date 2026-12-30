@@ -1,6 +1,6 @@
 const fs=require("node:fs")
 const read=f=>fs.readFileSync(f,"utf8")
-const scripts=[require("./toki").format.toString(),"studio.js","server.js","icons.js","samples.js","app.js"].map((x,i)=>i?read(x):x).join("\n;\n")
+const scripts=["const tokiPackages="+JSON.stringify(require("./registry").registry())+";"+require("./toki").format.toString(),"studio.js","server.js","icons.js","samples.js","app.js"].map((x,i)=>i?read(x):x).join("\n;\n")
 const guide=require("./manual")()
 const parts={seed:read("compiler/seed.toki"),manual:encodeURIComponent(guide),paper:read("paper.css"),style:read("style.css"),engine:read("toki.js"),scripts}
 if(/<\/script/i.test(scripts+parts.engine))throw Error("Unexpected script terminator")

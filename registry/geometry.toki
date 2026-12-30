@@ -1,0 +1,9 @@
+fn distance(x: number, y: number)
+  return sqrt(x*x + y*y)
+end
+fn lerp(a: number, b: number, t: number)
+  return a + (b - a) * t
+end
+fn bezier(a: number, b: number, c: number, t: number)
+  return lerp(lerp(a,b,t), lerp(b,c,t), t)
+end

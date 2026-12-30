@@ -57,3 +57,7 @@ RC8 adds the Forma gallery, image embedding, description metadata, page history 
 ## RC9 scope
 
 Studio includes animated starters, syntax expansion and an experimental assignment type report. Local package checks, one-variable regression and native set operations are available. Full compiler self-hosting, whole-language Wasm, control-flow-aware inference, production hosting infrastructure for user applications, public registry services, platform parity, advanced rendering and broader AI libraries remain open. Test mobile input, signing and installation on physical devices before a stable release.
+
+## RC10
+
+Seed adds literal repeat blocks and single-expression functions. Wasm can reduce numeric list literals with sum, min, max and mean. Type inspection checks typed function arguments and infers some expression function returns. SQLite record storage is tested locally. Live D1, independent user accounts, production monitoring, physical devices and signed platform releases still require validation. The package catalog is curated. Whole-language self-hosting, full Wasm parity, general static inference, GPU graphics and broader ML support remain open.

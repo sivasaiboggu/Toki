@@ -107,3 +107,4 @@
 .paper .printDialog h2{margin:0}
 @media(prefers-reduced-motion:no-preference){.prints canvas{transition:transform .4s}.prints button:hover canvas{transform:translateY(-6px) rotate(-1deg)}}
 .spread img{display:block;width:100%;height:auto;border-radius:12px}.spread .lead img{aspect-ratio:4/5;object-fit:cover}.paper .prints button{min-width:0;grid-template-columns:minmax(0,1fr) auto}@container(min-width:720px){.spread .lead:has(img){grid-template-columns:1.15fr 1fr}}
+.paper canvas.terrain{image-rendering:auto;border-radius:14px;margin:24px 0 8px}.paper .terrain+input[type=range]{padding:0;width:100%;accent-color:var(--action);cursor:ew-resize}
