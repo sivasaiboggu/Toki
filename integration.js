@@ -1,0 +1,30 @@
+const assert=require("node:assert/strict")
+const fs=require("node:fs"),path=require("node:path"),os=require("node:os")
+const {spawnSync}=require("node:child_process")
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),"toki-check-"))
+function cli(args,input="",expect=0){
+  const r=spawnSync(process.execPath,["cli.js",...args],{input,encoding:"utf8",timeout:10000})
+  assert.equal(r.status,expect,r.stderr)
+  return r.stdout
+}
+try{
+  const file=path.join(dir,"hello.toki"),bin=path.join(dir,process.platform==="win32"?"loop.exe":"loop")
+  fs.writeFileSync(file,'name = ask "Name?"\nsay name')
+  assert.equal(cli([file],"Sai\n"),"Sai\n")
+  cli(["check",file])
+  cli(["test","examples/tests.toki"])
+  cli(["build",file,bin],"",1)
+  cli(["wasm","examples/loop.toki",bin+".wasm"])
+  const instance=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(bin+".wasm")))
+  assert.equal(instance.exports.run(),67666)
+  if(process.argv.includes("--native")){
+    cli(["build","examples/loop.toki",bin])
+    assert.equal(spawnSync(bin,[],{encoding:"utf8"}).stdout.trim(),"67666")
+    cli(["build","examples/loop.toki",bin],"",1)
+  }
+  const html=fs.readFileSync("dist/index.html","utf8")
+  assert.ok(html.includes(fs.readFileSync("toki.js","utf8")))
+  assert.ok(html.includes(fs.readFileSync("app.js","utf8")))
+  for(const file of fs.readdirSync("editor/toki"))JSON.parse(fs.readFileSync("editor/toki/"+file,"utf8"))
+  console.log("CLI, imports, exports, editor metadata and playground bundle passed.")
+}finally{fs.rmSync(dir,{recursive:true,force:true})}

@@ -1,0 +1,12 @@
+{
+  "name":"toki-language",
+  "displayName":"Toki Language",
+  "version":"1.0.0-rc.1",
+  "publisher":"toki-local",
+  "engines":{"vscode":"^1.85.0"},
+  "contributes":{
+    "languages":[{"id":"toki","extensions":[".toki"],"aliases":["Toki"]}],
+    "grammars":[{"language":"toki","scopeName":"source.toki","path":"./grammar.json"}],
+    "snippets":[{"language":"toki","path":"./snippets.json"}]
+  }
+}

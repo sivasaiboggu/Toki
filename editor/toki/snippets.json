@@ -1,0 +1,5 @@
+{
+ "Loop":{"prefix":"rep","body":["repeat $1 times","  say $2","end"]},
+ "Function":{"prefix":"fn","body":["fn $1(x) = x * 2"]},
+ "Dashboard":{"prefix":"chart","body":["scores = [4, 1, 6]","chart scores"]}
+}

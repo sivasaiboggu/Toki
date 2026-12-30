@@ -1,10 +1,10 @@
 "use strict";
-// Toki 0.1. Compile only parsed tokens to JS. Names are mapped to fresh slots.
+// Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
 function compile(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const tokens=[]
   source.split(/\r?\n/).forEach((row,i)=>{
-    for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|==|!=|<=|>=|\S/gu)){
+    for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|\+=|-=|\*=|==|!=|<=|>=|\S/gu)){
       if(s.startsWith("#"))break
       tokens.push([s,i+1])
     }
@@ -17,12 +17,16 @@ function compile(source) {
   function need(s){if(!eat(s))fail(s==="\n"?"Start the next instruction on a new line.":"Expected "+s+".")}
   const ops=new Map([["or",1],["and",2],["==",3],["!=",3],["<",4],[">",4],["<=",4],[">=",4],["+",5],["-",5],["*",6],["/",6],["%",6]])
   const reserved="say if else end repeat times for in fn return true false and or not".split(" ")
-  const built="sum len max min round abs upper lower".split(" ")
-  const functions=new Map()
+  const built="sum len max min round abs upper lower mean median sorted unique reverse sqrt floor ceil text number range join split contains append take drop ask".split(" ")
+  function suggestion(key){
+    const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
+    return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
+  }
+  const functions=new Map(),types=new Map()
   let scope=new Map()
   function name(){
     let s=peek()
-    if(!s||!/^[_\p{L}]/u.test(s)||reserved.includes(s)||built.includes(s))fail("Choose a name like score or player.")
+    if(!s||!/^[_\p{L}]/u.test(s)||reserved.includes(s))fail("Choose a name like score or player.")
     p++;return s
   }
   function items(close,parse){
@@ -34,21 +38,30 @@ function compile(source) {
     const s=peek(),n=line()
     let x
     if(eat("(")){x=expr();need(")")}
-    else if(eat("["))x="["+items("]",()=>expr()).join(",")+"]"
+    else if(eat("["))x="array(["+items("]",()=>expr()).join(",")+"],"+n+")"
     else if(eat("not"))x="(!"+expr(7)+")"
     else if(eat("-"))x="num(-numeric("+expr(7)+","+n+"),"+n+")"
     else if(eat("true")||eat("false"))x=s
     else if(/^\d/.test(s)){p++;if(!Number.isFinite(+s))fail("Number too large.",n);x=String(+s)}
     else if(s?.startsWith('"')){
       try{x=JSON.stringify(JSON.parse(s))}catch{fail('Check the closing quote and escapes.')}
+      if(x.includes("${")){
+        const parts=JSON.parse(s).split(/\$\{([\p{L}_][\p{L}\p{M}_0-9]*)\}/gu)
+        x="interpolate(["+parts.map((v,i)=>{
+          if(i%2===0)return JSON.stringify(v)
+          if(!scope.has(v))fail("Set "+v+" first."+suggestion(v))
+          return scope.get(v)
+        }).join(",")+"],"+n+")"
+      }
       p++
     }else if(s && /^[_\p{L}]/u.test(s)){
       p++
       if(eat("(")){
         const args=items(")",()=>expr())
-        if(built.includes(s)){
-          if(args.length!==1)fail(s+" takes one value.",n)
-          x='builtin("'+s+'",'+args[0]+','+n+')'
+        if(built.includes(s)&&!functions.has(s)){
+          const arity=["join","split","append","contains","take","drop"].includes(s)?2:1
+          if(args.length!==arity)fail(s+" needs "+arity+" argument(s).",n)
+          x='builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
         }else{
           const f=functions.get(s)
           if(!f)fail("Define "+s+" with fn before calling it.",n)
@@ -56,7 +69,7 @@ function compile(source) {
           x=f.id+"("+args.join(",")+")"
         }
       }else{
-        if(!scope.has(s))fail("Set "+s+" first. Try "+s+" = 1",n)
+        if(!scope.has(s))fail("Set "+s+" first."+suggestion(s),n)
         x=scope.get(s)
       }
     }else fail("Expected a number, text, name or list.")
@@ -70,6 +83,7 @@ function compile(source) {
     return x
   }
   function block(depth=0,inFn=false){
+    if(depth>100)fail("Use fewer nested blocks.")
     let code=""
     while(peek()){
       if(eat("\n"))continue
@@ -82,18 +96,28 @@ function compile(source) {
         need("\n");scope=inner
         const result=block(depth+1,fn);scope=outer;return result
       }
-      if(eat("say")){
+      if(peek()==="assert"&&tokens[p+1]?.[0]!=="="){
+        p++;code+="check("+expr()+","+n+",'Assertion failed.');"
+      }else if(peek()==="chart"&&tokens[p+1]?.[0]!=="="){
+        p++;code+="chart("+expr()+","+n+");"
+      }else if(peek()==="while"&&tokens[p+1]?.[0]!=="="){
+        p++;code+="while("+expr()+"){tick();"+body()+"}"
+        need("end")
+      }else if(eat("say")||(peek()==="print"&&tokens[p+1]?.[0]!=="="&&eat("print"))){
         const parts=[expr()]
         while(eat(","))parts.push(expr())
         code+="say("+parts.join(",")+");"
       }else if(eat("if")){
-        code+="if("+expr()+"){"+body()+"}"
+        const condition=expr()
+        if(eat("say")){code+="if("+condition+")say("+expr()+");";need("\n");continue}
+        code+="if("+condition+"){"+body()+"}"
         if(eat("else"))code+="else{"+body()+"}"
         need("end")
       }else if(eat("repeat")){
         const count=expr(),id=serial++;eat("times")
-        code+="for(let i"+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+body()+"}"
-        need("end")
+        const inline=eat("say")
+        code+="for(let i"+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+(inline?"say("+expr()+");":body())+"}"
+        if(!inline)need("end")
       }else if(eat("for")){
         const key=name(),id="v"+serial++;need("in")
         code+="for(let "+id+" of list("+expr()+","+n+")){tick();"+body(new Map(outer).set(key,id))+"}"
@@ -106,15 +130,46 @@ function compile(source) {
         const local=new Map(params.map(k=>[k,"v"+serial++]))
         if(local.size!==params.length)fail("Use different parameter names.",n)
         functions.set(key,{id,count:params.length})
+        if(eat("=")){
+          scope=local
+          code+="function "+id+"("+[...local.values()].join(",")+"){tick();return "+expr()+";}"
+          scope=outer;need("\n");continue
+        }
         code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+body(local,true)+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
         code+="return "+expr()+";"
       }else{
-        const key=name();need("=");const value=expr()
+        const key=name()
+        let annotation
+        if(eat(":")){
+          annotation=peek()
+          if(!["number","text","bool","list"].includes(annotation))fail("Choose number, text, bool or list.")
+          if(scope.has(key))fail("Add the type on the first assignment.")
+          p++
+        }
+        const op=peek()
+        let value
+        if(["+=","-=","*="].includes(op)){
+          if(!scope.has(key))fail("Set "+key+" before updating it.")
+          p++;value='binary("'+op[0]+'",'+scope.get(key)+','+expr()+','+n+')'
+        }else{
+          need("=")
+          if(peek()==="ask"&&tokens[p+1]?.[0]?.startsWith('"')){
+            p++;value='builtin("ask",'+expr()+','+n+')'
+          }else value=expr()
+        }
         if(!scope.has(key)){scope.set(key,"v"+serial++);code+="let "}
-        code+=scope.get(key)+"="+value+";"
+        const slot=scope.get(key)
+        if(annotation)types.set(slot,annotation)
+        if(types.has(slot)){
+          const expected=types.get(slot)
+          const literal=/^\d/.test(value)?"number":value.startsWith('"')?"text":value.startsWith("array(")?"list":/^(true|false)$/.test(value)?"bool":null
+          if(literal&&literal!==expected)fail(key+" expects "+expected+", got "+literal+".",n)
+          value='typed('+value+',"'+expected+'",'+n+')'
+        }
+        code+=slot+"="+value+";"
       }
       need("\n");code+="\n"
     }
@@ -123,7 +178,43 @@ function compile(source) {
   return block()
 }
 
-function run(source){
+function format(source){
+  let depth=0
+  return source.split(/\r?\n/).map(raw=>{
+    const line=raw.trim()
+    const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
+    if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
+    const out=line?"  ".repeat(Math.min(depth,100))+line:""
+    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\bsay\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    return out
+  }).join("\n")
+}
+function run(source,opts={}){
+  let allocation=2000000
+  function spend(size,n){allocation-=size;check(allocation>=0,n,"Program created too much data.")}
+  function typed(x,type,n){
+    const actual=Array.isArray(x)?"list":typeof x==="boolean"?"bool":typeof x==="string"?"text":x===null?"null":typeof x
+    check(type===actual,n,"Expected "+type+", got "+actual+".")
+    return x
+  }
+  function array(x,n){spend(x.length+1,n);return x}
+  function interpolate(parts,n){
+    let result=""
+    for(const v of parts){
+      check(!Array.isArray(v),n,"Print lists with say.")
+      const s=String(v);spend(s.length,n);result+=s
+    }
+    return result
+  }
+  function chart(values,n){
+    list(values,n);check(values.length>0&&values.length<=80,n,"Chart needs 1 to 80 numbers.")
+    values.forEach(x=>numeric(x,n))
+    if(opts.chart)opts.chart(values)
+    else{
+      const high=Math.max(1,...values.map(Math.abs))
+      for(const v of values)say(v,"█".repeat(Math.round(Math.abs(v)/high*30)))
+    }
+  }
   let budget=5000000,output=""
   function tick(){if(--budget<0)throw Error("Stopped after five million loop steps or calls.")}
   function check(ok,n,msg){if(!ok)throw Error("Line "+n+" · "+msg)}
@@ -152,11 +243,51 @@ function run(source){
       case ">=":return a>=b
     }
   }
-  function builtin(k,x,n){
+  function builtin(k,x,n,y){
+    const str=v=>{check(typeof v==="string",n,"Expected text.");return v}
+    if(k==="ask"){
+      const answer=opts.ask?.(str(x))
+      check(typeof answer==="string",n,"Add an input line for "+x)
+      spend(answer.length,n);return answer
+    }
+    if(k==="number"){
+      check(typeof x==="number"||typeof x==="string"&&x.trim()!==""&&Number.isFinite(+x),n,"Expected numeric text.")
+      return +x
+    }
+    if(k==="text")return interpolate([x],n)
+    if(k==="range"){
+      count(x,n);check(x<=100000,n,"range accepts up to 100000.");spend(x,n)
+      return Array.from({length:x},(_,i)=>i+1)
+    }
+    if(["sqrt","floor","ceil"].includes(k))return num(Math[k](numeric(x,n)),n)
+    if(k==="split"){
+      str(x);str(y);spend(x.length+1,n);return y?x.split(y):Array.from(x)
+    }
+    if(k==="contains")return typeof x==="string"?x.includes(str(y)):list(x,n).includes(y)
+    if(k==="join"){
+      list(x,n);str(y)
+      let length=Math.max(0,x.length-1)*y.length
+      for(const v of x){check(!Array.isArray(v),n,"Join a flat list.");length+=String(v).length}
+      spend(length,n);return x.join(y)
+    }
+    if(["unique","sorted","reverse","median","append","take","drop"].includes(k)){
+      list(x,n);spend(x.length+1,n)
+      if(k==="unique")return [...new Set(x)]
+      if(k==="reverse")return [...x].reverse()
+      if(k==="append")return [...x,y]
+      if(k==="take")return x.slice(0,count(y,n))
+      if(k==="drop")return x.slice(count(y,n))
+      const a=x.map(v=>numeric(v,n)).sort((a,b)=>a-b)
+      if(k==="sorted")return a
+      check(a.length,n,"List is empty.")
+      const i=Math.floor(a.length/2)
+      return a.length%2?a[i]:a[i-1]/2+a[i]/2
+    }
+    if(k==="mean"){check(list(x,n).length,n,"List is empty.");return builtin("sum",x,n)/x.length}
     if(k==="len")return typeof x==="string"?Array.from(x).length:list(x,n).length
     if(k==="upper"||k==="lower"){
       check(typeof x==="string",n,"Expected text.")
-      return k==="upper"?x.toUpperCase():x.toLowerCase()
+      spend(x.length,n);return k==="upper"?x.toUpperCase():x.toLowerCase()
     }
     if(k==="round"||k==="abs")return Math[k](numeric(x,n))
     list(x,n);check(k==="sum"||x.length,n,"List is empty.")
@@ -171,13 +302,120 @@ function run(source){
     write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
   }
   function say(...args){args.forEach((a,i)=>{if(i)write(" ");show(a)});write("\n")}
-  const api={tick,numeric,num,count,list,at,binary,builtin,say}
+  const api={typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
   new Function(...Object.keys(api),'"use strict";\n'+compile(source))(...Object.values(api))
   return output
 }
-if(typeof module!=="undefined")module.exports={run,compile}
+// Lower a bounded integer kernel to a small typed IR. Reject uncertain bounds.
+function kernel(source){
+  compile(source)
+  const lines=source.split(/\r?\n/).map(x=>x.split("#")[0].trim()).filter(Boolean)
+  const init=lines.shift()?.match(/^([A-Za-z_]\w*)\s*=\s*(\d+)$/)
+  const loop=lines.shift()?.match(/^repeat\s+(\d+)(?:\s+times)?$/)
+  if(!init||!loop||Number(loop[1])>5000000)return null
+  const [,key,start]=init,steps=Number(loop[1])
+  if(lines.pop()?.replace(/^print /,"say ").split(/\s+/).join(" ")!=="say "+key||lines.pop()!=="end")return null
+  if(!lines.length||lines.length>100)return null
+  const body=[]
+  for(const line of lines){
+    const m=line.match(/^([A-Za-z_]\w*)\s*(=|\+=|\*=)\s*(.*)$/)
+    if(!m||m[1]!==key)return null
+    const src=m[2]==="="?m[3]:key+m[2][0]+"("+m[3]+")"
+    const ts=src.match(/[a-zA-Z_]\w*|\d+|\S/g)
+    if(!ts||ts.length>150)return null
+    let i=0
+    function parse(min=0){
+      let t=ts[i++],x
+      if(t==="("){x=parse();if(ts[i++]!==")")throw Error()}
+      else if(t===key)x={kind:"local"}
+      else if(/^\d+$/.test(t)&&+t<=2147483647)x={kind:"const",value:+t}
+      else throw Error()
+      for(;;){
+        const op=ts[i],prec=op==="+"?1:op==="*"||op==="%"?2:0
+        if(prec<=min)break
+        i++
+        const y=parse(prec)
+        if(op==="%"&&(y.kind!=="const"||!y.value))throw Error()
+        x={kind:op,x,y}
+      }
+      return x
+    }
+    try{body.push(parse())}catch{return null}
+    if(i!==ts.length)return null
+  }
+  function bound(t,b){
+    if(t.kind==="local")return b
+    if(t.kind==="const")return t.value
+    const a=bound(t.x,b),c=bound(t.y,b)
+    const v=t.kind==="+"?a+c:t.kind==="*"?a*c:Math.min(a,c-1)
+    if(v>2147483647)throw Error()
+    return v
+  }
+  if(+start>2147483647)return null
+  let b=+start
+  if(body.at(-1).kind==="%")b=Math.max(b,body.at(-1).y.value-1)
+  try{
+    for(let i=0;i<Math.min(steps,64);i++){
+      let next=b
+      for(const t of body)next=bound(t,next)
+      if(next<=b)break
+      if(i===63&&steps>64){
+        if(!body.every(t=>t.kind==="+"&&t.x.kind==="local"&&t.y.kind==="const"))return null
+        if(b+(next-b)*(steps-i)>2147483647)return null
+      }
+      b=next
+    }
+  }catch{return null}
+  return {start:+start,steps,body}
+}
+function emitC(ir){
+  function emit(t){
+    if(t.kind==="local")return "x"
+    if(t.kind==="const")return String(t.value)
+    return "("+emit(t.x)+t.kind+emit(t.y)+")"
+  }
+  return '#include <stdio.h>\nint main(void){int x='+ir.start+';\nfor(int i=0;i<'+ir.steps+';i++){\n'+ir.body.map(t=>"x="+emit(t)+";").join("\n")+'\n}\nprintf("%d\\n",x);return 0;}\n'
+}
+function wasm(ir){
+  function bytes(n,signed=false){
+    const out=[]
+    do{
+      let b=n&127;n>>>=7
+      const more=n!==0||(signed&&(b&64))
+      out.push(b|(more?128:0))
+      if(!more)return out
+    }while(true)
+  }
+  const section=(id,a)=>[id,...bytes(a.length),...a]
+  function expr(t){
+    if(t.kind==="local")return [32,0]
+    if(t.kind==="const")return [65,...bytes(t.value,true)]
+    return [...expr(t.x),...expr(t.y),{"+":106,"*":108,"%":112}[t.kind]]
+  }
+  const f=[1,2,127,65,...bytes(ir.start,true),33,0,65,...bytes(ir.steps,true),33,1,
+    2,64,3,64,32,1,69,13,1,...ir.body.flatMap(t=>[...expr(t),33,0]),
+    32,1,65,1,107,33,1,12,0,11,11,32,0,11]
+  return Uint8Array.from([0,97,115,109,1,0,0,0,...section(1,[1,96,0,1,127]),...section(3,[1,0]),
+    ...section(7,[1,3,114,117,110,0,0]),...section(10,[1,...bytes(f.length),...f])])
+}
+function execute(source,opts={}){
+  if(/^\s*[a-zA-Z_]\w*\s*=\s*\d+\s*$/m.test(source)&&source.includes("repeat")&&typeof WebAssembly!=="undefined"){
+    const ir=kernel(source)
+    if(ir){
+      try{
+        const engine=new WebAssembly.Instance(new WebAssembly.Module(wasm(ir)))
+        return {output:engine.exports.run()+"\n",backend:"WebAssembly"}
+      }catch(e){if(!(e instanceof WebAssembly.CompileError))throw e}
+    }
+  }
+  return {output:run(source,opts),backend:"JavaScript"}
+}
+if(typeof module!=="undefined")module.exports={run,compile,format,kernel,emitC,wasm,execute}
 else if(typeof document==="undefined")onmessage=e=>{
-  const t=performance.now()
-  try{postMessage({output:run(e.data),ms:performance.now()-t})}
-  catch(err){postMessage({error:err.message})}
+  const t=performance.now(),{source,input}=e.data
+  let chart
+  try{
+    const result=execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
+    postMessage({...result,chart,ms:performance.now()-t})
+  }catch(err){postMessage({error:err.message})}
 }

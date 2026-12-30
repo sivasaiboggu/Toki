@@ -20,7 +20,7 @@ aside{background:white;min-width:0;position:relative}
 .bar{font-size:14px;font-weight:600;height:58px;padding:0 21px;border-bottom:1px solid #88879d33}
 .bar button{padding:7px;color:inherit;opacity:.78}.push{margin-left:auto}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.edit,#out{height:clamp(350px,54vh,700px);position:relative;overflow:auto}
+.edit,#result{height:clamp(350px,54vh,700px);position:relative;overflow:auto}
 pre,textarea,#nums{font:16px/1.8 'SFMono-Regular',Consolas,'Liberation Mono',monospace;margin:0;tab-size:2}
 textarea,#paint{position:absolute;inset:0;width:100%;height:100%;padding:22px 14px 22px 58px;background:none;border:0;white-space:pre;resize:none;overflow:auto;outline:none}
 textarea{color:transparent;caret-color:white;-webkit-text-fill-color:transparent}
@@ -37,21 +37,31 @@ footer{font-size:13px;border-top:1px solid #88879d30;padding:0 21px;height:44px;
 .tip strong{color:#6342d4}
 dialog{width:min(92%,540px);padding:26px;border:none;border-radius:16px;color:inherit}
 dialog::backdrop{background:#19162a77}dialog pre{background:#f4f2ff;padding:12px;overflow:auto;font-size:14px}h2{margin:4px 0 18px}
-@media(max-width:760px){header{height:62px;padding:0 4%}nav{gap:2px}nav button{padding:8px}.brand{font-size:25px}.logo{width:32px}main{width:94%;margin:20px auto}h1{font-size:28px;width:100%}.row{gap:10px;margin-bottom:14px}select{flex:1;min-width:0}kbd,.version{display:none}section{display:block}.edit{height:320px}#out{height:190px}.bar{height:48px;padding:0 14px}textarea,#paint{padding-left:42px}#nums{width:27px}#pet{width:75px;height:60px;bottom:50px;right:10px}footer{padding:0 14px}.tip{line-height:1.6}}
+@media(max-width:760px){header{height:62px;padding:0 4%}nav{gap:2px}nav button{padding:8px}.brand{font-size:25px}.logo{width:32px}main{width:94%;margin:20px auto}h1{font-size:28px;width:100%}.row{gap:10px;margin-bottom:14px}select{flex:1;min-width:0}kbd,.version{display:none}section{display:block}.edit{height:320px}#result{height:260px}.bar{height:48px;padding:0 14px}textarea,#paint{padding-left:42px}#nums{width:27px}#pet{width:75px;height:60px;bottom:50px;right:10px}footer{padding:0 14px}.tip{line-height:1.6}}
+
+#result{height:calc(clamp(350px,54vh,700px) + 55px)}
+.input{display:flex;padding:10px 18px;align-items:center;gap:14px;font-size:14px;color:#c2badf;border-top:1px solid #ffffff26;height:55px}
+#input{font:15px system-ui;flex:1;min-width:0;border:1px solid #494654;background:#292935;color:white;border-radius:6px;padding:6px 10px}
+#input::placeholder{color:#b6b4c0}
+#plot:not(:empty){margin:0 24px 28px;padding:18px 0;border-top:1px solid #eee}
+#plot div{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;margin:10px 0;font:14px monospace;color:#514969}
+#plot span{display:block;height:21px;border-radius:4px;background:linear-gradient(95deg,#7553ee,#a893ff)}
+#plot span.negative{background:#de4c76}
+@media(max-width:760px){#result{height:265px}header{padding:0 3%;gap:4px}nav button{font-size:13px;padding:7px}nav svg{display:none}.outline{padding:8px}.edit{height:260px}}
 </style>
 <header><div class="brand"><svg class="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#6946ec" stroke="none"/><path d="M9 13H31M20 13V28" stroke="white" stroke-width="6"/><circle cx="29" cy="28" r="3" fill="#c7ff8e" stroke="none"/></svg>Toki</div>
-<nav><button id="guide"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></svg>Guide</button><button id="save" class="outline"><svg viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M3 16V21H21V16"/></svg>Download</button></nav></header>
+<nav><input hidden type="file" accept=".toki,.txt" id="file"><button id="open">Open</button><button id="guide"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></svg>Guide</button><button id="save" class="outline"><svg viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M3 16V21H21V16"/></svg>Download</button></nav></header>
 <main><div class="row"><h1>Playground</h1><select aria-label="Example programs" id="examples"></select><button id="run"><svg viewBox="0 0 24 24"><path fill="white" d="M6 4L20 12L6 20Z"/></svg>Run code <kbd>Ctrl ↵</kbd></button></div>
 <section><article><div class="bar"><svg style="color:#bc9cff" viewBox="0 0 24 24"><path d="M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21"/></svg>main.toki
-<button id="reset" class="push" aria-label="Reset example" title="Reset example"><svg viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10"/></svg></button>
+<button class="push" id="format">Format</button><button id="reset" aria-label="Reset example" title="Reset example"><svg viewBox="0 0 24 24"><path d="M4 10A8.5 8.5 0 1 1 5 17M4 4V10H10"/></svg></button>
 <button id="copy" aria-label="Copy code" title="Copy code"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3V15H5"/></svg></button></div>
 <div class="edit"><pre id="paint" aria-hidden="true"></pre><textarea aria-label="Toki program" id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="60000"></textarea><div id="nums" aria-hidden="true"></div></div>
-<footer><span id="pos"></span><span class="push" id="saved"></span></footer></article>
+<label class="input">Input<input id="input" placeholder="Separate answers with |" maxlength="10000" autocomplete="off"></label><footer><span id="pos"></span><span class="push" id="saved"></span></footer></article>
 <aside><div class="bar"><svg viewBox="0 0 24 24"><path d="M4 6L10 12L4 18M12 18H21"/></svg>Output<button class="push" id="clear">Clear</button></div>
-<pre id="out" aria-live="polite"></pre>
+<div id="result"><pre id="out" aria-live="polite"></pre><div id="plot"></div></div>
 <svg id="pet" viewBox="0 0 40 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e8e5fa" d="M3 28H38V30H3Z"/><path fill="#6845ec" d="M5 28V10H8V4H11V7H14V10H22V7H25V4H28V11H31V23H34V17H37V25H34V28H24V26H12V28Z"/><path fill="#987afa" d="M8 12H28V22H8Z"/><path fill="white" d="M11 14H14V18H11ZM22 14H25V18H22Z"/><path fill="#231e3d" d="M11 15H13V18H11ZM22 15H24V18H22ZM16 19H20V20H16Z"/><path fill="#ff9ec8" d="M8 19H12V20H8ZM24 19H28V20H24Z"/><path fill="#987afa" d="M33 4H35V6H37V8H35V10H33V8H31V6H33Z"/></svg>
 <footer><span id="state" role="status"></span><span class="push" id="time"></span></footer></aside></section>
-<div class="tip"><strong>Try it</strong><span id="hint"></span><span class="push version">Toki v0.1.0</span></div></main>
+<div class="tip"><strong>Try it</strong><span id="hint"></span><span class="push version">Toki 1.0 RC 1</span></div></main>
 <dialog id="help"><form method="dialog"><button style="float:right">Close</button></form><h2>Toki guide</h2>
 Use one instruction per line. Text goes in double quotes. Separate values with commas.
 <pre>name = "Sai"
@@ -70,14 +80,27 @@ end</pre>
 end
 say double(21)</pre>
 <p>Compare with ==, !=, &lt;, &gt;, &lt;= and &gt;=. Combine conditions with and, or and not. Use # for comments.</p>
+<h3>Shortcuts</h3><pre>repeat 3 say "Hi"
+fn triple(x) = x * 3
+score = 10
+score += 5
+if score > 10 say "You won!"</pre>
+<p>Type answers in Input before running. Separate multiple answers with |. Use number() to convert numeric answers.</p>
+<pre>name = ask "Name?"
+say "Hello, ${name}"</pre>
+<p>Plot up to 80 values with chart. The last chart is shown. Bar length represents magnitude and negative values are pink.</p>
+<pre>runs = [4, 1, 0, 6, 2, 6]
+say mean(runs)
+chart runs</pre>
+<p>Try sorted, unique, median, range, take, drop, split, join, reverse, contains and append. Use assert to check a condition and while to repeat until a condition becomes false.</p>
 <p>Programs run locally. Each example keeps its own draft in this browser when storage is available. Download saves the current .toki file.</p></dialog>
 <script id="engine" type="text/plain">"use strict";
-// Toki 0.1. Compile only parsed tokens to JS. Names are mapped to fresh slots.
+// Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
 function compile(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const tokens=[]
   source.split(/\r?\n/).forEach((row,i)=>{
-    for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|==|!=|<=|>=|\S/gu)){
+    for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|\+=|-=|\*=|==|!=|<=|>=|\S/gu)){
       if(s.startsWith("#"))break
       tokens.push([s,i+1])
     }
@@ -90,12 +113,16 @@ function compile(source) {
   function need(s){if(!eat(s))fail(s==="\n"?"Start the next instruction on a new line.":"Expected "+s+".")}
   const ops=new Map([["or",1],["and",2],["==",3],["!=",3],["<",4],[">",4],["<=",4],[">=",4],["+",5],["-",5],["*",6],["/",6],["%",6]])
   const reserved="say if else end repeat times for in fn return true false and or not".split(" ")
-  const built="sum len max min round abs upper lower".split(" ")
-  const functions=new Map()
+  const built="sum len max min round abs upper lower mean median sorted unique reverse sqrt floor ceil text number range join split contains append take drop ask".split(" ")
+  function suggestion(key){
+    const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
+    return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
+  }
+  const functions=new Map(),types=new Map()
   let scope=new Map()
   function name(){
     let s=peek()
-    if(!s||!/^[_\p{L}]/u.test(s)||reserved.includes(s)||built.includes(s))fail("Choose a name like score or player.")
+    if(!s||!/^[_\p{L}]/u.test(s)||reserved.includes(s))fail("Choose a name like score or player.")
     p++;return s
   }
   function items(close,parse){
@@ -107,21 +134,30 @@ function compile(source) {
     const s=peek(),n=line()
     let x
     if(eat("(")){x=expr();need(")")}
-    else if(eat("["))x="["+items("]",()=>expr()).join(",")+"]"
+    else if(eat("["))x="array(["+items("]",()=>expr()).join(",")+"],"+n+")"
     else if(eat("not"))x="(!"+expr(7)+")"
     else if(eat("-"))x="num(-numeric("+expr(7)+","+n+"),"+n+")"
     else if(eat("true")||eat("false"))x=s
     else if(/^\d/.test(s)){p++;if(!Number.isFinite(+s))fail("Number too large.",n);x=String(+s)}
     else if(s?.startsWith('"')){
       try{x=JSON.stringify(JSON.parse(s))}catch{fail('Check the closing quote and escapes.')}
+      if(x.includes("${")){
+        const parts=JSON.parse(s).split(/\$\{([\p{L}_][\p{L}\p{M}_0-9]*)\}/gu)
+        x="interpolate(["+parts.map((v,i)=>{
+          if(i%2===0)return JSON.stringify(v)
+          if(!scope.has(v))fail("Set "+v+" first."+suggestion(v))
+          return scope.get(v)
+        }).join(",")+"],"+n+")"
+      }
       p++
     }else if(s && /^[_\p{L}]/u.test(s)){
       p++
       if(eat("(")){
         const args=items(")",()=>expr())
-        if(built.includes(s)){
-          if(args.length!==1)fail(s+" takes one value.",n)
-          x='builtin("'+s+'",'+args[0]+','+n+')'
+        if(built.includes(s)&&!functions.has(s)){
+          const arity=["join","split","append","contains","take","drop"].includes(s)?2:1
+          if(args.length!==arity)fail(s+" needs "+arity+" argument(s).",n)
+          x='builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
         }else{
           const f=functions.get(s)
           if(!f)fail("Define "+s+" with fn before calling it.",n)
@@ -129,7 +165,7 @@ function compile(source) {
           x=f.id+"("+args.join(",")+")"
         }
       }else{
-        if(!scope.has(s))fail("Set "+s+" first. Try "+s+" = 1",n)
+        if(!scope.has(s))fail("Set "+s+" first."+suggestion(s),n)
         x=scope.get(s)
       }
     }else fail("Expected a number, text, name or list.")
@@ -143,6 +179,7 @@ function compile(source) {
     return x
   }
   function block(depth=0,inFn=false){
+    if(depth>100)fail("Use fewer nested blocks.")
     let code=""
     while(peek()){
       if(eat("\n"))continue
@@ -155,18 +192,28 @@ function compile(source) {
         need("\n");scope=inner
         const result=block(depth+1,fn);scope=outer;return result
       }
-      if(eat("say")){
+      if(peek()==="assert"&&tokens[p+1]?.[0]!=="="){
+        p++;code+="check("+expr()+","+n+",'Assertion failed.');"
+      }else if(peek()==="chart"&&tokens[p+1]?.[0]!=="="){
+        p++;code+="chart("+expr()+","+n+");"
+      }else if(peek()==="while"&&tokens[p+1]?.[0]!=="="){
+        p++;code+="while("+expr()+"){tick();"+body()+"}"
+        need("end")
+      }else if(eat("say")||(peek()==="print"&&tokens[p+1]?.[0]!=="="&&eat("print"))){
         const parts=[expr()]
         while(eat(","))parts.push(expr())
         code+="say("+parts.join(",")+");"
       }else if(eat("if")){
-        code+="if("+expr()+"){"+body()+"}"
+        const condition=expr()
+        if(eat("say")){code+="if("+condition+")say("+expr()+");";need("\n");continue}
+        code+="if("+condition+"){"+body()+"}"
         if(eat("else"))code+="else{"+body()+"}"
         need("end")
       }else if(eat("repeat")){
         const count=expr(),id=serial++;eat("times")
-        code+="for(let i"+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+body()+"}"
-        need("end")
+        const inline=eat("say")
+        code+="for(let i"+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+(inline?"say("+expr()+");":body())+"}"
+        if(!inline)need("end")
       }else if(eat("for")){
         const key=name(),id="v"+serial++;need("in")
         code+="for(let "+id+" of list("+expr()+","+n+")){tick();"+body(new Map(outer).set(key,id))+"}"
@@ -179,15 +226,46 @@ function compile(source) {
         const local=new Map(params.map(k=>[k,"v"+serial++]))
         if(local.size!==params.length)fail("Use different parameter names.",n)
         functions.set(key,{id,count:params.length})
+        if(eat("=")){
+          scope=local
+          code+="function "+id+"("+[...local.values()].join(",")+"){tick();return "+expr()+";}"
+          scope=outer;need("\n");continue
+        }
         code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+body(local,true)+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
         code+="return "+expr()+";"
       }else{
-        const key=name();need("=");const value=expr()
+        const key=name()
+        let annotation
+        if(eat(":")){
+          annotation=peek()
+          if(!["number","text","bool","list"].includes(annotation))fail("Choose number, text, bool or list.")
+          if(scope.has(key))fail("Add the type on the first assignment.")
+          p++
+        }
+        const op=peek()
+        let value
+        if(["+=","-=","*="].includes(op)){
+          if(!scope.has(key))fail("Set "+key+" before updating it.")
+          p++;value='binary("'+op[0]+'",'+scope.get(key)+','+expr()+','+n+')'
+        }else{
+          need("=")
+          if(peek()==="ask"&&tokens[p+1]?.[0]?.startsWith('"')){
+            p++;value='builtin("ask",'+expr()+','+n+')'
+          }else value=expr()
+        }
         if(!scope.has(key)){scope.set(key,"v"+serial++);code+="let "}
-        code+=scope.get(key)+"="+value+";"
+        const slot=scope.get(key)
+        if(annotation)types.set(slot,annotation)
+        if(types.has(slot)){
+          const expected=types.get(slot)
+          const literal=/^\d/.test(value)?"number":value.startsWith('"')?"text":value.startsWith("array(")?"list":/^(true|false)$/.test(value)?"bool":null
+          if(literal&&literal!==expected)fail(key+" expects "+expected+", got "+literal+".",n)
+          value='typed('+value+',"'+expected+'",'+n+')'
+        }
+        code+=slot+"="+value+";"
       }
       need("\n");code+="\n"
     }
@@ -196,7 +274,43 @@ function compile(source) {
   return block()
 }
 
-function run(source){
+function format(source){
+  let depth=0
+  return source.split(/\r?\n/).map(raw=>{
+    const line=raw.trim()
+    const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
+    if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
+    const out=line?"  ".repeat(Math.min(depth,100))+line:""
+    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\bsay\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    return out
+  }).join("\n")
+}
+function run(source,opts={}){
+  let allocation=2000000
+  function spend(size,n){allocation-=size;check(allocation>=0,n,"Program created too much data.")}
+  function typed(x,type,n){
+    const actual=Array.isArray(x)?"list":typeof x==="boolean"?"bool":typeof x==="string"?"text":x===null?"null":typeof x
+    check(type===actual,n,"Expected "+type+", got "+actual+".")
+    return x
+  }
+  function array(x,n){spend(x.length+1,n);return x}
+  function interpolate(parts,n){
+    let result=""
+    for(const v of parts){
+      check(!Array.isArray(v),n,"Print lists with say.")
+      const s=String(v);spend(s.length,n);result+=s
+    }
+    return result
+  }
+  function chart(values,n){
+    list(values,n);check(values.length>0&&values.length<=80,n,"Chart needs 1 to 80 numbers.")
+    values.forEach(x=>numeric(x,n))
+    if(opts.chart)opts.chart(values)
+    else{
+      const high=Math.max(1,...values.map(Math.abs))
+      for(const v of values)say(v,"█".repeat(Math.round(Math.abs(v)/high*30)))
+    }
+  }
   let budget=5000000,output=""
   function tick(){if(--budget<0)throw Error("Stopped after five million loop steps or calls.")}
   function check(ok,n,msg){if(!ok)throw Error("Line "+n+" · "+msg)}
@@ -225,11 +339,51 @@ function run(source){
       case ">=":return a>=b
     }
   }
-  function builtin(k,x,n){
+  function builtin(k,x,n,y){
+    const str=v=>{check(typeof v==="string",n,"Expected text.");return v}
+    if(k==="ask"){
+      const answer=opts.ask?.(str(x))
+      check(typeof answer==="string",n,"Add an input line for "+x)
+      spend(answer.length,n);return answer
+    }
+    if(k==="number"){
+      check(typeof x==="number"||typeof x==="string"&&x.trim()!==""&&Number.isFinite(+x),n,"Expected numeric text.")
+      return +x
+    }
+    if(k==="text")return interpolate([x],n)
+    if(k==="range"){
+      count(x,n);check(x<=100000,n,"range accepts up to 100000.");spend(x,n)
+      return Array.from({length:x},(_,i)=>i+1)
+    }
+    if(["sqrt","floor","ceil"].includes(k))return num(Math[k](numeric(x,n)),n)
+    if(k==="split"){
+      str(x);str(y);spend(x.length+1,n);return y?x.split(y):Array.from(x)
+    }
+    if(k==="contains")return typeof x==="string"?x.includes(str(y)):list(x,n).includes(y)
+    if(k==="join"){
+      list(x,n);str(y)
+      let length=Math.max(0,x.length-1)*y.length
+      for(const v of x){check(!Array.isArray(v),n,"Join a flat list.");length+=String(v).length}
+      spend(length,n);return x.join(y)
+    }
+    if(["unique","sorted","reverse","median","append","take","drop"].includes(k)){
+      list(x,n);spend(x.length+1,n)
+      if(k==="unique")return [...new Set(x)]
+      if(k==="reverse")return [...x].reverse()
+      if(k==="append")return [...x,y]
+      if(k==="take")return x.slice(0,count(y,n))
+      if(k==="drop")return x.slice(count(y,n))
+      const a=x.map(v=>numeric(v,n)).sort((a,b)=>a-b)
+      if(k==="sorted")return a
+      check(a.length,n,"List is empty.")
+      const i=Math.floor(a.length/2)
+      return a.length%2?a[i]:a[i-1]/2+a[i]/2
+    }
+    if(k==="mean"){check(list(x,n).length,n,"List is empty.");return builtin("sum",x,n)/x.length}
     if(k==="len")return typeof x==="string"?Array.from(x).length:list(x,n).length
     if(k==="upper"||k==="lower"){
       check(typeof x==="string",n,"Expected text.")
-      return k==="upper"?x.toUpperCase():x.toLowerCase()
+      spend(x.length,n);return k==="upper"?x.toUpperCase():x.toLowerCase()
     }
     if(k==="round"||k==="abs")return Math[k](numeric(x,n))
     list(x,n);check(k==="sum"||x.length,n,"List is empty.")
@@ -244,20 +398,141 @@ function run(source){
     write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
   }
   function say(...args){args.forEach((a,i)=>{if(i)write(" ");show(a)});write("\n")}
-  const api={tick,numeric,num,count,list,at,binary,builtin,say}
+  const api={typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
   new Function(...Object.keys(api),'"use strict";\n'+compile(source))(...Object.values(api))
   return output
 }
-if(typeof module!=="undefined")module.exports={run,compile}
-else if(typeof document==="undefined")onmessage=e=>{
-  const t=performance.now()
-  try{postMessage({output:run(e.data),ms:performance.now()-t})}
-  catch(err){postMessage({error:err.message})}
+// Lower a bounded integer kernel to a small typed IR. Reject uncertain bounds.
+function kernel(source){
+  compile(source)
+  const lines=source.split(/\r?\n/).map(x=>x.split("#")[0].trim()).filter(Boolean)
+  const init=lines.shift()?.match(/^([A-Za-z_]\w*)\s*=\s*(\d+)$/)
+  const loop=lines.shift()?.match(/^repeat\s+(\d+)(?:\s+times)?$/)
+  if(!init||!loop||Number(loop[1])>5000000)return null
+  const [,key,start]=init,steps=Number(loop[1])
+  if(lines.pop()?.replace(/^print /,"say ").split(/\s+/).join(" ")!=="say "+key||lines.pop()!=="end")return null
+  if(!lines.length||lines.length>100)return null
+  const body=[]
+  for(const line of lines){
+    const m=line.match(/^([A-Za-z_]\w*)\s*(=|\+=|\*=)\s*(.*)$/)
+    if(!m||m[1]!==key)return null
+    const src=m[2]==="="?m[3]:key+m[2][0]+"("+m[3]+")"
+    const ts=src.match(/[a-zA-Z_]\w*|\d+|\S/g)
+    if(!ts||ts.length>150)return null
+    let i=0
+    function parse(min=0){
+      let t=ts[i++],x
+      if(t==="("){x=parse();if(ts[i++]!==")")throw Error()}
+      else if(t===key)x={kind:"local"}
+      else if(/^\d+$/.test(t)&&+t<=2147483647)x={kind:"const",value:+t}
+      else throw Error()
+      for(;;){
+        const op=ts[i],prec=op==="+"?1:op==="*"||op==="%"?2:0
+        if(prec<=min)break
+        i++
+        const y=parse(prec)
+        if(op==="%"&&(y.kind!=="const"||!y.value))throw Error()
+        x={kind:op,x,y}
+      }
+      return x
+    }
+    try{body.push(parse())}catch{return null}
+    if(i!==ts.length)return null
+  }
+  function bound(t,b){
+    if(t.kind==="local")return b
+    if(t.kind==="const")return t.value
+    const a=bound(t.x,b),c=bound(t.y,b)
+    const v=t.kind==="+"?a+c:t.kind==="*"?a*c:Math.min(a,c-1)
+    if(v>2147483647)throw Error()
+    return v
+  }
+  if(+start>2147483647)return null
+  let b=+start
+  if(body.at(-1).kind==="%")b=Math.max(b,body.at(-1).y.value-1)
+  try{
+    for(let i=0;i<Math.min(steps,64);i++){
+      let next=b
+      for(const t of body)next=bound(t,next)
+      if(next<=b)break
+      if(i===63&&steps>64){
+        if(!body.every(t=>t.kind==="+"&&t.x.kind==="local"&&t.y.kind==="const"))return null
+        if(b+(next-b)*(steps-i)>2147483647)return null
+      }
+      b=next
+    }
+  }catch{return null}
+  return {start:+start,steps,body}
 }
-</script><script>"use strict";
+function emitC(ir){
+  function emit(t){
+    if(t.kind==="local")return "x"
+    if(t.kind==="const")return String(t.value)
+    return "("+emit(t.x)+t.kind+emit(t.y)+")"
+  }
+  return '#include <stdio.h>\nint main(void){int x='+ir.start+';\nfor(int i=0;i<'+ir.steps+';i++){\n'+ir.body.map(t=>"x="+emit(t)+";").join("\n")+'\n}\nprintf("%d\\n",x);return 0;}\n'
+}
+function wasm(ir){
+  function bytes(n,signed=false){
+    const out=[]
+    do{
+      let b=n&127;n>>>=7
+      const more=n!==0||(signed&&(b&64))
+      out.push(b|(more?128:0))
+      if(!more)return out
+    }while(true)
+  }
+  const section=(id,a)=>[id,...bytes(a.length),...a]
+  function expr(t){
+    if(t.kind==="local")return [32,0]
+    if(t.kind==="const")return [65,...bytes(t.value,true)]
+    return [...expr(t.x),...expr(t.y),{"+":106,"*":108,"%":112}[t.kind]]
+  }
+  const f=[1,2,127,65,...bytes(ir.start,true),33,0,65,...bytes(ir.steps,true),33,1,
+    2,64,3,64,32,1,69,13,1,...ir.body.flatMap(t=>[...expr(t),33,0]),
+    32,1,65,1,107,33,1,12,0,11,11,32,0,11]
+  return Uint8Array.from([0,97,115,109,1,0,0,0,...section(1,[1,96,0,1,127]),...section(3,[1,0]),
+    ...section(7,[1,3,114,117,110,0,0]),...section(10,[1,...bytes(f.length),...f])])
+}
+function execute(source,opts={}){
+  if(/^\s*[a-zA-Z_]\w*\s*=\s*\d+\s*$/m.test(source)&&source.includes("repeat")&&typeof WebAssembly!=="undefined"){
+    const ir=kernel(source)
+    if(ir){
+      try{
+        const engine=new WebAssembly.Instance(new WebAssembly.Module(wasm(ir)))
+        return {output:engine.exports.run()+"\n",backend:"WebAssembly"}
+      }catch(e){if(!(e instanceof WebAssembly.CompileError))throw e}
+    }
+  }
+  return {output:run(source,opts),backend:"JavaScript"}
+}
+if(typeof module!=="undefined")module.exports={run,compile,format,kernel,emitC,wasm,execute}
+else if(typeof document==="undefined")onmessage=e=>{
+  const t=performance.now(),{source,input}=e.data
+  let chart
+  try{
+    const result=execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
+    postMessage({...result,chart,ms:performance.now()-t})
+  }catch(err){postMessage({error:err.message})}
+}
+</script><script>function format(source){
+  let depth=0
+  return source.split(/\r?\n/).map(raw=>{
+    const line=raw.trim()
+    const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
+    if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
+    const out=line?"  ".repeat(Math.min(depth,100))+line:""
+    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\bsay\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    return out
+  }).join("\n")
+};"use strict";
 const workerURL=URL.createObjectURL(new Blob([document.getElementById("engine").textContent],{type:"text/javascript"}))
 const samples={
- "Hello, Toki":['# Your first Toki program\nname = "World"\nsay "Hello,", name\n\n# Count up by two\nnumber = 0\nrepeat 3 times\n  number = number + 2\n  say number\nend','Replace "World" with your name and run the code.'],
+ "Hello, Toki":['# A tiny program\nname = "World"\nsay "Hello, ${name}!"\n\nrepeat 3 say "Hello, Toki!"','Replace "World" with your name and run the code.'],
+ "Cricket dashboard":['# Runs per ball\nruns = [4, 1, 0, 6, 2, 6]\n\nsay "Total runs:", sum(runs)\nsay "Best ball:", max(runs)\nsay "Median:", median(runs)\nchart runs','Change a score and run again to redraw the chart.'],
+ "Personal greeting":['name = ask "Your name?"\nsay "Welcome, ${name}!"','Type your name in Input before running.',"Sai"],
+ "Fast loop":['x = 1\nrepeat 2000000\n  x = (x * 31 + 7) % 1000003\nend\nsay x','This bounded integer loop can run in WebAssembly.'],
+ "Find the mistake":['score = 42\nsay scora','Run the program and use the hint to fix the variable name.'],
  "Cricket chase":['target = 18\nballs = [4, 1, 0, 6, 2, 6]\nscore = sum(balls)\nsay "Runs:", score\n\nif score >= target\n  say "You won!"\nelse\n  say "Needed:", target - score\nend','Change the last ball to 1. Can you still win?'],
  "Daily steps":['steps = [3200, 9400, 8700]\nfor n in steps\n  if n >= 8000\n    say "Goal reached!", n\n  end\nend\nsay "Average:", round(sum(steps) / len(steps))','Add another day to the list.'],
  "Functions":['fn square(n)\n  return n * n\nend\n\nfor n in [2, 4, 6, 8]\n  say n, "squared is", square(n)\nend','Change the function to calculate cubes.'],
@@ -281,7 +556,7 @@ function draw(){
  $("nums").textContent=s.split("\n").map((_,i)=>i+1).join("\n")
  paint.replaceChildren()
  let start=0
- for(const m of s.matchAll(/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:say|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g)){
+ for(const m of s.matchAll(/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g)){
    const t=m[0],node=document.createElement(t[0]==='"'?"i":t[0]==="#"?"span":/^\d/.test(t)?"em":"b")
    node.textContent=t
    paint.append(s.slice(start,m.index),node);start=m.index+t.length
@@ -292,24 +567,36 @@ function finish(status,error=false){
  worker?.terminate();worker=null;clearTimeout(timer)
  runBtn.innerHTML=original;state.textContent=status
  state.className=out.className=error?"bad":""
- $("pet").hidden=out.scrollHeight>out.clientHeight||out.textContent.length>56||out.textContent.trim().split("\n").length>4||error
+ $("pet").hidden=!!$("plot").childElementCount||$("result").scrollHeight>$("result").clientHeight||out.textContent.length>56||out.textContent.trim().split("\n").length>4||error
 }
 function run(){
  if(worker){finish("Stopped");return}
- out.textContent="";$("time").textContent="";finish("Running…")
+ $("plot").replaceChildren();out.textContent="";$("time").textContent="";finish("Running…")
  runBtn.textContent="■ Stop"
  worker=new Worker(workerURL)
  worker.onmessage=({data})=>{
-   out.textContent=data.error||data.output||"No output. Use say to print a value."
-   $("time").textContent=data.error?"":data.ms.toFixed(2)+" ms"
+   if(data.chart){
+     const high=Math.max(...data.chart.map(Math.abs))||1
+     data.chart.forEach((v,i)=>{
+       const row=document.createElement("div"),bar=document.createElement("span")
+       bar.style.width=(Math.abs(v)/high*100)+"%"
+       if(v<0)bar.className="negative"
+       row.append(String(i+1),bar,String(v))
+       $("plot").append(row)
+     })
+   }
+   $("result").scrollTop=0
+   out.textContent=data.error||data.output||(data.chart?"":"No output. Use say to print a value.")
+   $("time").textContent=data.error?"":data.backend+" · "+data.ms.toFixed(2)+" ms"
    finish(data.error?"Check your code":"✓ Completed",!!data.error)
  }
  worker.onerror=()=>finish("Could not start Toki. Open the hosted playground.",true)
- worker.postMessage(code.value)
+ worker.postMessage({source:code.value,input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
  timer=setTimeout(()=>finish("Stopped after 3 seconds",true),3000)
 }
 function load(){
  const k=menu.value
+ $("input").value=samples[k][2]||""
  let draft=drafts.get(k)
  try{draft??=localStorage.getItem("toki:"+k)}catch{}
  code.value=draft??samples[k][0];$("saved").textContent="";$("hint").textContent=samples[k][1]
@@ -317,6 +604,7 @@ function load(){
 }
 code.oninput=()=>{
  draw();drafts.set(menu.value,code.value)
+ if(menu.value==="Opened file"){$("saved").textContent="In memory";$("clear").click();return}
  try{localStorage.setItem("toki:"+menu.value,code.value);$("saved").textContent="Saved locally"}catch{$("saved").textContent="In memory"}
  $("clear").click()
 }
@@ -325,7 +613,7 @@ code.onkeydown=e=>{
  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
  if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();code.setRangeText("  ",code.selectionStart,code.selectionEnd,"end");code.oninput()}
 }
-$("clear").onclick=()=>{out.textContent="";$("time").textContent="";finish("Ready")}
+$("clear").onclick=()=>{$("plot").replaceChildren();out.textContent="";$("time").textContent="";finish("Ready")}
 menu.onchange=load;runBtn.onclick=run
 $("reset").onclick=()=>{
  if(code.value!==samples[menu.value][0]&&!confirm("Replace your draft with the original example?"))return
@@ -338,6 +626,25 @@ $("guide").onclick=()=>$("help").showModal()
 $("save").onclick=()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code.value],{type:"text/plain"}))
  a.download="main.toki";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$("input").oninput=()=>$("clear").click()
+$("format").onclick=()=>{
+ const result=format(code.value)
+ if(result.length>60000){$("saved").textContent="File too large";return}
+ code.value=result;code.oninput();code.focus()
+}
+$("open").onclick=()=>$("file").click()
+$("file").onchange=async()=>{
+ const file=$("file").files[0];$("file").value=""
+ if(!file)return
+ if(file.size>240000){alert("File too large.");return}
+ const text=await file.text()
+ if(text.length>60000){alert("Use at most 60,000 characters.");return}
+ const k="Opened file"
+ if(!Object.hasOwn(samples,k))menu.add(new Option(k,k))
+ else if(drafts.get(k)!==samples[k][0]&&!confirm("Replace the edited file in this tab?"))return
+ samples[k]=[text,"Review the file before running it."]
+ drafts.set(k,text);menu.value=k;load()
 }
 load()
 </script></html>

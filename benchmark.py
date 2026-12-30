@@ -7,7 +7,9 @@ with tempfile.TemporaryDirectory() as d:
 #include <cstdio>
 int main(){int x=1;for(int i=0;i<2000000;i++)x=(x*31+7)%1000003;printf("%d",x);}
 """)
-    cases={"Toki":["node","cli.js","examples/loop.toki"],
+    native=str(path)+"-toki"
+    call(["node","cli.js","build","examples/loop.toki",native])
+    cases={"Toki-native":[native],"Toki-CLI":["node","cli.js","examples/loop.toki"],
            "JS":["node","-e","let x=1;for(let i=0;i<2000000;i++)x=(x*31+7)%1000003;console.log(x)"],
            "Python":["python3","-c","x=1\nfor _ in range(2000000):x=(x*31+7)%1000003\nprint(x)"],
            "C++":[str(path)]}
@@ -17,7 +19,7 @@ int main(){int x=1;for(int i=0;i<2000000;i++)x=(x*31+7)%1000003;printf("%d",x);}
     timings={k:[] for k in cases}
     order=list(cases)
     rng=random.Random(42)
-    for r in range(10):
+    for r in range(31):
         rng.shuffle(order)
         for k in order:
             start=time.perf_counter()
@@ -25,4 +27,4 @@ int main(){int x=1;for(int i=0;i<2000000;i++)x=(x*31+7)%1000003;printf("%d",x);}
             elapsed=(time.perf_counter()-start)*1000
             if result!=expected:raise ValueError(k)
             if r:timings[k].append(elapsed)
-    for k,t in timings.items():print(k,"median",round(statistics.median(t),2),"ms",list(map(lambda n:round(n,2),t)))
+    for k,t in timings.items():print(k,"median",round(statistics.median(t),2),"ms","p95",round(sorted(t)[28],2),"ms",list(map(lambda n:round(n,2),t)))

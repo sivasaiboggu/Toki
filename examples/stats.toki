@@ -1,0 +1,4 @@
+runs = [4, 1, 0, 6, 2, 6]
+say "Runs:", sum(runs)
+say "Median:", median(runs)
+chart runs

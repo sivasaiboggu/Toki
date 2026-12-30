@@ -1,0 +1,8 @@
+{
+  "name":"toki-local",
+  "version":"1.0.0-rc.1",
+  "private":true,
+  "bin":{"toki":"cli.js"},
+  "scripts":{"test":"node test.js && node verify.js && node integration.js","build":"node build.js"},
+  "engines":{"node":">=20"}
+}
