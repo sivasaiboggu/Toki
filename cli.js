@@ -28,8 +28,20 @@ function ask(prompt){
 async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki hub|registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|publish|pwa|ios|macos|android|desktop|serve|worker file.toki [output or port]")
   if(["packages","lock","verify"].includes(cmd))return require("./catalog")(cmd)
+  if(cmd==="hub"){
+    const hub=require("./hub")(process.env.TOKI_HUB_DB||"hub.sqlite")
+    if(file==="serve"){
+      const server=hub.server(JSON.parse(process.env.TOKI_PUBLISHERS||"{}"))
+      server.requestTimeout=15000
+      server.once("close",hub.close)
+      return server.listen(Number(args[1]||3030),"127.0.0.1",()=>console.log("Hub listening on localhost:"+server.address().port))
+    }
+    try{console.log(JSON.stringify(file==="pending"?hub.pending():hub.review(args[1],file),null,2))}
+    finally{hub.close()}
+    return
+  }
   if(cmd==="registry")return console.log(require("./registry").registry().map(x=>x.name+"@"+x.version).join("\n"))
   if(cmd==="add")return require("./registry").install(file)
   if(cmd==="bundle"||cmd==="unbundle")return require("./registry")[cmd](file,args[1])
@@ -39,12 +51,14 @@ async function main(){
   if(["pack","data","ai","http","socket"].includes(cmd))return require("./services")(cmd,args)
   if(cmd==="fmt")return process.stdout.write(format(fs.readFileSync(file,"utf8")))
   const source=load(file,fs.realpathSync(path.dirname(file)))
+  if(cmd==="publish")return require("./publish")(source,args[1])
+  if(["ios","macos","pwa"].includes(cmd))return require("./portable")(cmd,source,args[1]||file+"-"+cmd)
   const table=routes(source)
   if(table){
     if(cmd==="check")return console.log("Routes OK")
     if(cmd==="worker")return fs.writeFileSync(args[1]||file+".mjs",workerSource(table),{flag:"wx"})
     if(!["serve","run"].includes(cmd))throw Error("Use serve for a local API or worker for Cloudflare.")
-    const port=Number(args[1]??3000)
+    const port=Number(args[1]??source.match(/^\s*server\s+(\d+)\s*$/im)?.[1]??3000)
     if(!Number.isInteger(port)||port<0||port>65535)throw Error("Choose a valid port.")
     const server=serve(table,port)
     server.on("listening",()=>console.log("Toki listening at http://127.0.0.1:"+server.address().port))

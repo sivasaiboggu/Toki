@@ -207,3 +207,8 @@ body.day main{background:#faf9f4;--lime:#247449}
 }
 
 @media(max-width:1450px){#saved{display:none}}
+#body .timing{display:grid;gap:12px;padding:12px 0}
+#body .timing label{display:grid;grid-template-columns:85px 72px 1fr;align-items:center}
+#body .timing input{width:100%;padding:0;margin:0;accent-color:#65a138}
+#body select{font:inherit;background:var(--panel);color:inherit;border:1px solid currentColor;padding:7px;width:100%}
+#body .timelinePreview{max-height:34vh;overflow:auto;container-type:inline-size;isolation:isolate}

@@ -1,0 +1,5 @@
+server 3000
+get "/hello"
+  return "Hello from Toki"
+end
+store /tickets title:text open:bool priority:number

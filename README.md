@@ -1,10 +1,56 @@
-# Toki 1.0 RC12
+# Toki 2.5 alpha 1
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
+
+## 2.5 alpha 1
+
+[Prism](https://toki-studio.idealnook65.chatgpt.site/prism) · [Drift](https://toki-studio.idealnook65.chatgpt.site/drift) · [Volley](https://toki-studio.idealnook65.chatgpt.site/volley) · [Source archive](https://toki-studio.idealnook65.chatgpt.site/toki-source.zip)
+
+This preview adds visual editing, script and server syntax, compiler improvements and portable exports. Stable 2.5 is still in development. Check the [release checklist](ROADMAP.md) before choosing a target.
+
+Open **Prism** in Studio. Under **Workshop → Motion timeline**, choose a page, adjust its entrance, drag the playhead and apply the change back to the source. Use **Export** to capture a PNG or record six seconds of a canvas in a compatible browser. Recording includes only that canvas and has no audio.
+
+```toki
+website Daybreak
+layout studio
+background black
+letters
+magnetic
+on scroll reveal
+animate everything smoothly
+hero 01 / Studies | Daybreak | Move over the artwork.
+shader aurora
+button "Explore" opens Gallery
+
+page Gallery
+heading "Morning"
+shader ember
+button Back opens Daybreak
+```
+
+A short program can also start directly with a shape.
+
+```toki
+create sphere
+color coral
+rotate slowly
+follow mouse
+```
+
+Use Node.js 22.13 or later for the CLI. These commands create fresh output directories.
+
+```sh
+node cli.js new demo prism
+node cli.js pwa demo/main.toki site-output
+node cli.js ios demo/main.toki ios-project
+node cli.js macos demo/main.toki mac-project
+```
+
+The Apple targets generate SwiftUI and WebKit projects for XcodeGen. Build and sign on macOS. The web export includes an offline service worker. See the [guide](docs/guide.md) for deployment, async workers, typed APIs, the moderated registry and neural inference.
 
 ## Motion in one line
 
@@ -195,7 +241,7 @@ node -e "WebAssembly.instantiate(require('fs').readFileSync('calculate.wasm')).t
 
 The bootstrap check compares two compiler generations byte for byte. The seed command prints a JavaScript listing that depends on the [host library](compiler/bootstrap.js). See the [RC5 limitations](docs/guide.md#compiler-lab) before choosing a target.
 
-**Workshop → Local coding assistant** sends the open file and your question to Ollama on your device only when you press Ask. It requires a locally installed model and permission for the Studio origin. Model replies are displayed for review.
+**Workshop → Local coding assistant** sends the selected context and your question to Ollama on your device only when you press Ask. It requires a locally installed model and permission for the Studio origin. Model replies are displayed for review.
 
 ## Start in Studio
 

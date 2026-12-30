@@ -50,3 +50,4 @@ function unbundle(file,pin){
 }
 module.exports.bundle=bundle
 module.exports.unbundle=unbundle
+module.exports.validate=validate

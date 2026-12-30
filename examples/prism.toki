@@ -1,0 +1,27 @@
+website Prism
+layout studio
+theme ink
+animate rise 850 100
+letters
+magnetic
+on scroll reveal
+brand Prism®
+nav Programme opens Programme
+hero 01 / Kinetic studies | Light in transit | Move across the glass to bend the bands of light. Each frame is drawn in your browser.
+shader aurora
+button View programme opens Programme
+section Three studies
+card 01 / Refraction | Glass | Follow a ribbon of colour across the surface.
+card 02 / Rhythm | Phase | Watch intersecting waves slip in and out of sync.
+card 03 / Motion | Drift | Trace a field of points as they turn in space.
+footer Prism  /  Made with Toki
+
+page Programme
+layout editorial
+theme peach
+animate sweep 700 80
+brand Prism®
+nav Back opens Prism
+hero 02 / Programme | Phase shifts | A second arrangement of the same light. Drag across the image to move the centre.
+shader ember
+button Back to study opens Prism

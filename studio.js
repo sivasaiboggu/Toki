@@ -4,6 +4,18 @@ function studio(source,photos=new Map()) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   const first=lines[0]?.[0]||""
+  if(/^create\s+(sphere|ring|wave)$/i.test(first)){
+    const part={op:"particles",v:first.split(/\s+/)[1].toLowerCase(),line:lines[0][1]}
+    part.fields=[part.v,"lime"]
+    for(const [row,n] of lines.slice(1)){
+      const [op,value,...extra]=row.toLowerCase().split(/\s+/)
+      if(!extra.length&&op==="color"&&["lime","ice","coral"].includes(value))part.fields[1]=value
+      else if(!extra.length&&op==="rotate"&&["slowly","quickly"].includes(value))part.speed=value==="slowly"?.4:1.8
+      else if(op==="follow"&&value==="mouse"&&!extra.length)part.follow=true
+      else throw Error("Line "+n+" · Try color coral, rotate slowly or follow mouse.")
+    }
+    return [{title:"Pulse",theme:"ink",parts:[part],line:part.line}]
+  }
   if(/^particles(?:$|\s+(?![=:(]))/i.test(first))lines.unshift(["site Pulse",lines[0][1]])
   else if(/^title\s+(?![=:(])/i.test(first))lines.unshift(["site "+first.slice(5).trim(),lines[0][1]])
   if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
@@ -20,6 +32,12 @@ function studio(source,photos=new Map()) {
     const m=s.match(/^(\S+)(?:\s+(.*))?$/)
     let op=m[1].toLowerCase(),v=(m[2]||"").replace(/^"(.*)"$/,"$1")
     if(op==="particles"&&!v)v="sphere"
+    if(["letters","magnetic"].includes(op)&&!v){page[op]=true;continue}
+    if(op==="on"&&v==="scroll reveal"){page.scroll=true;continue}
+    if(op==="heading")op="title"
+    if(op==="background"&&v==="black"){op="theme";v="ink"}
+    if(op==="animate"&&v==="everything smoothly")v="rise 850 100"
+    if(op==="shader"&&(!["aurora","ember"].includes(v)||page.parts.some(a=>a.op==="shader")))fail("Use one shader aurora or shader ember per page.")
     if(!v)fail("Write something after "+op+".")
     if(["page","site","app"].includes(op)){
       if(names.has(v))fail("Give each page its own name.")
@@ -93,7 +111,10 @@ function studio(source,photos=new Map()) {
       if(src&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/i.test(src))part.src=src
     }
     if(op==="image"&&!/^[a-zA-Z0-9_-]+\.(png|jpg|webp|jpeg)$/i.test(part.v))fail("Use a local filename like profile.png.")
-    if(op==="game"&&v!=="comet")fail("Try game comet.")
+    if(op==="game"&&v!=="comet"){
+      if(!/^volley(?: (?:[1-9]|[1-9]\d))?$/.test(v))fail("Try game comet or game volley 5.")
+      part.goal=Number(v.split(" ")[1]||5)
+    }
     if(op==="cube"&&!["Coral","Sky","Mint"].includes(v))fail("Try cube Coral, Sky or Mint.")
     if(op==="theme"){
       if(!themes.includes(v))fail("Choose mint, peach, ink, lemon or sky.")
@@ -102,15 +123,15 @@ function studio(source,photos=new Map()) {
     if(op==="scene"&&!["meadow","sunset","night"].includes(v))fail("Choose meadow, sunset or night.")
     if(op==="pet"&&!["cat","bunny","fox"].includes(v))fail("Try pet cat, pet bunny or pet fox.")
     if(op==="button"||op==="link"||op==="nav"){
-      const action=v.match(/^(.+?)\s+(add|take|open|show|reset|visit)(?:\s+(.+))?$/i)
+      const action=v.replace(/\s+opens\s+/i," open ").match(/^(.+?)\s+(add|take|open|show|reset|visit)(?:\s+(.+))?$/i)
       if(!action)fail("Try button Feed add 1.")
-      part.v=action[1];part.action=action[2].toLowerCase();part.arg=action[3]||""
+      part.v=action[1].replace(/^"(.*)"$/,"$1");part.action=action[2].toLowerCase();part.arg=action[3]||""
       if(part.action!=="reset"&&!part.arg)fail("Add a value after "+part.action+".")
       if(["add","take"].includes(part.action)&&! /^\d{1,6}$/.test(part.arg))fail("Try add 1 or take 2.")
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["particles","timer","sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["shader","particles","timer","sculpt","weave","surface","poster","brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -282,6 +303,156 @@ function sculpture(c,shape,color,t,count=156){
   c.restore()
 }
 
+// Fixed shader programs keep user text out of GPU source.
+function lightField(canvas,scheme,root){
+  canvas.width=920;canvas.height=960
+  const gl=canvas.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:true})
+  const quiet=()=>matchMedia("(prefers-reduced-motion:reduce)").matches||document.body.classList.contains("quiet")
+  let x=.5,y=.5,t=0,last=0,frame,paint
+  if(gl){
+    const program=gl.createProgram()
+    function attach(type,src){
+      const shader=gl.createShader(type)
+      gl.shaderSource(shader,src);gl.compileShader(shader)
+      gl.attachShader(program,shader);gl.deleteShader(shader)
+    }
+    attach(gl.VERTEX_SHADER,"attribute vec2 p; void main(){gl_Position=vec4(p,0.,1.);}")
+    attach(gl.FRAGMENT_SHADER,`precision highp float;
+      uniform float time, warm;
+      uniform vec2 cursor;
+      void main(){
+        vec2 uv=gl_FragCoord.xy/vec2(920.,960.);
+        vec2 p=(uv-.5)*2.-.48*(cursor-.5);
+        float angle=.55+.2*sin(time*.5);
+        p=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
+        p.y+=.28*sin(3.*p.x+time)+.09*sin(6.*p.x-time*.75);
+        float r=length(p*vec2(.66,1.45));
+        float k=.78-r+.11*sin(8.*p.x+time);
+        float ridge=pow(abs(cos(k*64.)),12.);
+        vec3 spectrum=.52+.48*cos(vec3(0.,2.,4.)+k*7.+time*.45);
+        vec3 color=mix(spectrum.bgr,vec3(1.,.24,.04)+spectrum*.32,warm);
+        vec3 bg=vec3(.038,.046,.072);
+        float light=exp(-4.*abs(k))*(.9+.38*ridge)+.15*exp(-3.*r);
+        gl_FragColor=vec4(bg+color*light+.63*exp(-75.*abs(k)),1.);
+      }`)
+    gl.linkProgram(program)
+    if(gl.getProgramParameter(program,gl.LINK_STATUS)){
+      gl.useProgram(program)
+      const buf=gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+      const pos=gl.getAttribLocation(program,"p")
+      gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pos)
+      const time=gl.getUniformLocation(program,"time"),cursor=gl.getUniformLocation(program,"cursor")
+      gl.uniform1f(gl.getUniformLocation(program,"warm"),scheme==="ember"?1:0)
+      paint=()=>{gl.uniform1f(time,t);gl.uniform2f(cursor,x,y);gl.drawArrays(gl.TRIANGLES,0,3)}
+    }
+  }
+  if(!paint){
+    if(gl){
+      const replacement=canvas.cloneNode(false)
+      canvas.replaceWith(replacement);canvas=replacement
+    }
+    const ctx=canvas.getContext("2d")
+    paint=()=>{
+      ctx.fillStyle="#0a0d15";ctx.fillRect(0,0,920,960)
+      for(let i=0;i<96;i++){
+        ctx.strokeStyle="hsl("+((scheme==="ember"?0:155)+i*(scheme==="ember"?.45:1.6))+" 95% 62%)"
+        ctx.beginPath();ctx.ellipse(460+(x-.5)*215,480-(y-.5)*215,130+i*3,104+i*1.7,.65*Math.sin(t+i*.021),0,Math.PI*2);ctx.stroke()
+      }
+    }
+  }
+  canvas.onpointermove=e=>{
+    if(quiet())return
+    const r=canvas.getBoundingClientRect()
+    x=(e.clientX-r.left)/r.width;y=1-(e.clientY-r.top)/r.height
+  }
+  function tick(now){
+    if(!canvas.isConnected||quiet())return
+    if(now-last>=32){
+      const r=canvas.getBoundingClientRect()
+      if(r.bottom>0&&r.top<innerHeight){t+=Math.min(80,now-last)*.0007;paint()}
+      last=now
+    }
+    frame=requestAnimationFrame(tick)
+  }
+  const previous=root.onmotionchange
+  root.onmotionchange=()=>{previous?.();cancelAnimationFrame(frame);if(!quiet())frame=requestAnimationFrame(tick)}
+  paint()
+  if(!quiet())frame=requestAnimationFrame(tick)
+}
+
+// Fixed 120 Hz simulation. The pure step is shared by Studio, web export and tests.
+function volleyStep(state,paddle,dt){
+  const s=state,r=12
+  s.x+=s.vx*dt;s.y+=s.vy*dt
+  if(s.x<r||s.x>800-r){
+    s.x=Math.max(r,Math.min(800-r,s.x));s.vx*=-1
+  }
+  if(s.y<r){s.y=r;s.vy=Math.abs(s.vy)}
+  if(s.vy>0&&s.y>=408&&s.y-s.vy*dt<408&&Math.abs(s.x-paddle)<=84){
+    const angle=(s.x-paddle)/84*1.03
+    const speed=Math.min(850,Math.hypot(s.vx,s.vy)*1.05)
+    s.vx=speed*Math.sin(angle);s.vy=-speed*Math.cos(angle)
+    s.y=408;s.score++
+  }
+  if(s.y>480+r)s.over=true
+}
+function volley(canvas,play,label,goal){
+  const ctx=canvas.getContext("2d")
+  canvas.width=800;canvas.height=480;canvas.tabIndex=0
+  canvas.setAttribute("aria-label","Volley court. Use left and right arrows or move your pointer.")
+  let state,paddle,running=false,frame,previous,carry=0,left=false,right=false
+  function reset(){
+    state={x:400,y:300,vx:175,vy:-290,score:0};paddle=400;carry=0
+  }
+  function paint(){
+    ctx.fillStyle="#102e2b";ctx.fillRect(0,0,800,480)
+    ctx.strokeStyle="#71938a";ctx.lineWidth=2
+    ctx.strokeRect(25,25,750,430);ctx.strokeRect(93,25,614,215)
+    ctx.beginPath();ctx.moveTo(400,25);ctx.lineTo(400,240);ctx.stroke()
+    ctx.fillStyle="#ff7142";ctx.fillRect(paddle-76,420,152,13)
+    ctx.fillStyle="#e4ff6d";ctx.beginPath();ctx.arc(state.x,state.y,12,0,Math.PI*2);ctx.fill()
+    const status=(state.over?"Missed · ":state.score===goal?"You won · ":"")+state.score+" / "+goal
+    if(label.textContent!==status)label.textContent=status
+  }
+  function pause(){
+    running=false;cancelAnimationFrame(frame)
+    play.textContent=state.over||state.score===goal?"Play again":"Resume"
+  }
+  function tick(now){
+    if(!canvas.isConnected||!running)return
+    carry+=Math.min(.08,(now-previous)/1000);previous=now
+    while(carry>=1/120){
+      carry-=1/120
+      paddle=Math.max(76,Math.min(724,paddle+(Number(right)-Number(left))*5))
+      volleyStep(state,paddle,1/120)
+      if(state.over||state.score===goal){pause();break}
+    }
+    paint()
+    if(running)frame=requestAnimationFrame(tick)
+  }
+  play.onclick=()=>{
+    if(running)return pause()
+    if(state.over||state.score===goal)reset()
+    play.textContent="Pause";canvas.focus({preventScroll:true})
+    running=true;previous=performance.now();frame=requestAnimationFrame(tick)
+  }
+  canvas.onpointerdown=canvas.onpointermove=e=>{
+    const bounds=canvas.getBoundingClientRect()
+    paddle=Math.max(76,Math.min(724,800*(e.clientX-bounds.left)/bounds.width))
+    if(!running)paint()
+  }
+  canvas.onkeydown=canvas.onkeyup=e=>{
+    if(!["ArrowLeft","ArrowRight"].includes(e.key))return
+    e.preventDefault()
+    if(e.key==="ArrowLeft")left=e.type==="keydown"
+    else right=e.type==="keydown"
+  }
+  canvas.onblur=()=>{left=right=false}
+  reset();paint()
+}
+
 function render(pages,root,notify=()=>{}){
   const counts=new Map(),lists=new Map()
   function printArt(canvas,style){
@@ -324,6 +495,7 @@ function render(pages,root,notify=()=>{}){
     }
   }
   function draw(p){
+    root.revealObserver?.disconnect()
     root.replaceChildren()
     if(root.tagName==="MAIN")document.title=p===pages[0]?p.title:p.title+" · "+pages[0].title
     root.className="paper "+p.theme+(p.layout?" spread "+p.layout:"")
@@ -372,7 +544,7 @@ function render(pages,root,notify=()=>{}){
         if(!canvas.isConnected||!running)return
         if(now-last>=30){
           const dt=Math.min(75,now-last)/1000
-          last=now;time+=dt;progress=Math.min(1,progress+dt/.82)
+          last=now;time+=dt*(particles.speed??1);progress=Math.min(1,progress+dt/.82)
           paint()
         }
         frame=requestAnimationFrame(tick)
@@ -388,6 +560,10 @@ function render(pages,root,notify=()=>{}){
       toggle.onclick=()=>{running=!running;sync()}
       canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX}
       canvas.onpointermove=e=>{
+        if(drag===null&&particles.follow&&!quiet()&&running){
+          const rect=canvas.getBoundingClientRect()
+          angle=((e.clientX-rect.left)/rect.width-.5)*Math.PI*2
+        }
         if(drag===null)return
         angle+=(e.clientX-drag)*.012;drag=e.clientX;paint()
       }
@@ -574,6 +750,10 @@ function render(pages,root,notify=()=>{}){
         canvas.setPointerCapture(e.pointerId);drag=e.clientX;running=false;sync()
       }
       canvas.onpointermove=e=>{
+        if(drag===null&&particles.follow&&!quiet()&&running){
+          const rect=canvas.getBoundingClientRect()
+          angle=((e.clientX-rect.left)/rect.width-.5)*Math.PI*2
+        }
         if(drag===null)return
         time+=(e.clientX-drag)*.014;drag=e.clientX;paint()
       }
@@ -839,6 +1019,12 @@ function render(pages,root,notify=()=>{}){
           el("p",item,x.fields[2])
           break
         }
+        case "shader":{
+          const canvas=el("canvas",lead||box,null,"spectrum")
+          canvas.setAttribute("aria-label",x.v+" interactive light field")
+          lightField(canvas,x.v,root)
+          lead=null;break
+        }
         case "art":{
           const picture=el("div",lead||box,null,"print "+x.v)
           picture.setAttribute("aria-hidden","true")
@@ -868,6 +1054,13 @@ function render(pages,root,notify=()=>{}){
           break
         }
         case "game":{
+          if(x.goal){
+            const field=el("canvas",box,null,"volley")
+            const label=el("strong",box);label.setAttribute("aria-live","polite")
+            const play=el("button",el("div",box,null,"actions"),"Play")
+            volley(field,play,label,x.goal)
+            break
+          }
           const board=el("div",box,null,"arena"),hit=el("button",board,"✦"),label=el("strong",box,"0 / 10")
           let points=0
           hit.setAttribute("aria-label","Catch comet")
@@ -928,6 +1121,40 @@ function render(pages,root,notify=()=>{}){
         }
       }
     }
+    const quiet=()=>matchMedia("(prefers-reduced-motion:reduce)").matches||document.body.classList.contains("quiet")
+    if(p.magnetic)for(const button of box.querySelectorAll("button,a")){
+      button.onpointermove=e=>{
+        if(quiet()||e.pointerType!=="mouse")return
+        const r=button.getBoundingClientRect()
+        button.style.translate=(e.clientX-r.left-r.width/2)*.13+"px "+(e.clientY-r.top-r.height/2)*.22+"px"
+      }
+      button.onpointerleave=()=>button.style.translate=""
+    }
+    if(p.letters&&!quiet())for(const h of box.querySelectorAll("h1")){
+      const label=h.textContent
+      if(label.length>150||!Intl.Segmenter)continue
+      h.setAttribute("aria-label",label);h.textContent=""
+      const segmenter=new Intl.Segmenter(undefined,{granularity:"grapheme"})
+      let i=0
+      for(const word of label.split(/(\s+)/)){
+        if(!word.trim()){h.append(word);continue}
+        const group=el("span",h,null,"word")
+        group.setAttribute("aria-hidden","true")
+        for(const {segment} of segmenter.segment(word)){
+          const letter=el("span",group,segment)
+          letter.animate([{opacity:0,transform:"translateY(.62em) rotate(7deg)"},{opacity:1,transform:"none"}],{duration:p.duration??650,delay:Math.min(i++,55)*28,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"})
+        }
+      }
+    }
+    if(p.scroll&&!quiet()&&typeof IntersectionObserver!=="undefined"){
+      root.revealObserver=new IntersectionObserver(entries=>{
+        for(const e of entries)if(e.isIntersecting){
+          root.revealObserver.unobserve(e.target)
+          if(!quiet())e.target.animate([{opacity:0,translate:"0 38px"},{opacity:1,translate:"0 0"}],{duration:p.duration??700,easing:"ease-out"})
+        }
+      })
+      for(const target of box.querySelectorAll("article,h2,details,.colophon"))root.revealObserver.observe(target)
+    }
     if(p.motion&&p.motion!=="none"&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!document.body.classList.contains("quiet")){
       const from={rise:{transform:"translateY(18px)"},slide:{transform:"translateX(-25px)"},zoom:{transform:"scale(.8)"},spring:{transform:"translateY(34px) scale(.91)"},reveal:{clipPath:"inset(0 100% 0 0)"},fade:{},flip:{transform:"perspective(700px) rotateX(-70deg) translateY(22px)"},sweep:{transform:"translateX(-35px) skewX(-9deg)",clipPath:"inset(0 100% 0 0)"},bounce:{transform:"translateY(-34px)"}}
       const frames=[{opacity:0,...from[p.motion]}]
@@ -964,6 +1191,6 @@ function web(source,css,photos){
     return ["text","section","note","brand","footer"].includes(part.op)?"<p>"+escape(part.v)+"</p>":""
   }).join("")
   const description=(pages[0].description||pages[0].parts.find(x=>x.op==="hero")?.fields[2]||pages[0].title).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")
-  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,sculpture,particleField,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+description+'"><meta property="og:description" content="'+description+'"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main><article style="max-width:68ch;margin:auto;padding:2rem;color:white;font:18px/1.6 system-ui">'+initial+'</article></main><script>'+[landscape,sprite,sculpture,particleField,lightField,volleyStep,volley,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
 }
-if(typeof module!=="undefined")module.exports={particleField,sculpture,studio,web,landscape,sprite}
+if(typeof module!=="undefined")module.exports={volleyStep,particleField,sculpture,studio,web,landscape,sprite}

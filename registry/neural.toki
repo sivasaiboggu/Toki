@@ -1,0 +1,33 @@
+# Dense ReLU inference. Each row ends with its bias.
+fn dense(inputs: list, rows: list)
+  assert len(inputs) > 0 and len(rows) > 0
+  outputs = []
+  for row in rows
+    assert len(row) == len(inputs) + 1
+    value = row[len(inputs)]
+    for i in range(len(inputs))
+      value += inputs[i - 1] * row[i - 1]
+    end
+    outputs = append(outputs, max([0, value]))
+  end
+  return outputs
+end
+
+fn forward(inputs: list, layers: list)
+  state = inputs
+  for layer in layers
+    state = dense(state, layer)
+  end
+  return state
+end
+
+fn argmax(scores: list)
+  assert len(scores) > 0
+  best = 0
+  for i in range(len(scores))
+    if scores[i - 1] > scores[best]
+      best = i - 1
+    end
+  end
+  return best
+end

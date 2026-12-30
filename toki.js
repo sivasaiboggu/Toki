@@ -3,7 +3,13 @@
 // Keep one output line per input line so errors and breakpoints stay aligned.
 function simplify(source){
   if(source.length>60000)throw Error("Keep programs under 60,000 characters.")
+  const inputs=new Set()
   return source.split(/\r?\n/).map(row=>{
+    const input=row.match(/^\s*ask\s+([a-zA-Z_]\w*)\s+(number|text)\s*$/)
+    if(input)inputs.add(input[1])
+    const calculation=row.match(/^\s*show\s+(\w+)\s*([+*/-])\s*(\w+)\s*$/)
+    if(calculation&&inputs.has(calculation[1])&&inputs.has(calculation[3]))return "say "+calculation.slice(1).join(" ")
+    if(input)return input[1]+" = "+input[2]+"(ask("+JSON.stringify(input[1])+"))"
     const bind=row.match(/^\s*let\s+([\p{L}_][\p{L}\p{M}\d_]*)\s+(?:be|=)\s+(.+)$/u)
     if(bind)return bind[1]+" = "+bind[2]
     const update=row.match(/^\s*(add|subtract)\s+(.+?)\s+(to|from)\s+([\p{L}_][\p{L}\p{M}\d_]*)\s*$/u)
@@ -49,16 +55,16 @@ function compile(source,target="js",report=null) {
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
   }
   let returns=null,finalReturn=-1
-  const inferred=new Map(),expressions=new Map()
+  const inferred=new Map(),expressions=new Map(),shapes=new Map()
   function infer(value){
     if(expressions.has(value))return expressions.get(value)
     const plus=value.match(/^binary\("\+",(v\d+|\d+(?:\.\d+)?),(v\d+|\d+(?:\.\d+)?),\d+\)$/)
     if(plus&&infer(plus[1])==="number"&&infer(plus[2])==="number")return "number"
     if(types.has(value))return types.get(value)
     if(inferred.has(value))return inferred.get(value)
-    if(/^\d|^num\(|^builtin\("(len|sum|mean|median|sqrt|abs|round|floor|ceil|number|predict)"/.test(value))return "number"
+    if(/^\d|^num\(|^builtin\("(len|sum|min|max|mean|median|sqrt|abs|round|floor|ceil|number|predict)"/.test(value))return "number"
     if(/^"|^interpolate\(|^builtin\("(text|upper|lower|join|ask)"/.test(value))return "text"
-    if(/^(true|false)$|^binary\("(==|!=|<|>|<=|>=)"|^builtin\("has"/.test(value))return "bool"
+    if(/^(true|false)$|^binary\("(==|!=|<|>|<=|>=)"|^builtin\("(has|contains)"/.test(value))return "bool"
     if(/^array\(|^builtin\("(range|split|sorted|reverse|take|drop|unique|append|keys|values|set|union|intersection|difference)"/.test(value))return "list"
     if(/^dictionary\(|^builtin\("fit"/.test(value))return "dict"
     if(value.startsWith("tuple("))return "tuple"
@@ -93,6 +99,7 @@ function compile(source,target="js",report=null) {
     else if(eat("{")){
       if(cpp)fail("Use the JavaScript runtime for dictionaries.")
       const seen=new Set()
+      const fields=new Map()
       const entries=items("}",()=>{
         let key
         if(peek()?.startsWith('"')){
@@ -100,11 +107,18 @@ function compile(source,target="js",report=null) {
         }else key=name()
         if(seen.has(key))fail("Duplicate dictionary key "+key+".")
         seen.add(key);need(":")
-        return "["+JSON.stringify(key)+","+expr()+"]"
+        const value=expr()
+        if(report)fields.set(key,{kind:infer(value),shape:shapes.get(value)})
+        return "["+JSON.stringify(key)+","+value+"]"
       })
       x="dictionary(["+entries.join(",")+"],"+n+")"
+      if(report)shapes.set(x,fields)
     }
-    else if(eat("["))x="array("+values(items("]",()=>expr()))+","+n+")"
+    else if(eat("[")){
+      const elements=items("]",()=>expr())
+      x="array("+values(elements)+","+n+")"
+      if(report)shapes.set(x,elements.map(value=>({kind:infer(value),shape:shapes.get(value)})))
+    }
     else if(eat("not"))x=(cpp?"V(!":"(!")+expr(7)+")"
     else if(eat("-"))x="num(-numeric("+expr(7)+","+n+"),"+n+")"
     else if(eat("true")||eat("false"))x=cpp?"V("+s+")":s
@@ -128,7 +142,9 @@ function compile(source,target="js",report=null) {
           const key=name(),fn=functions.get(key)
           if(!fn||fn.count!==1)fail("Choose a function with one parameter.",n)
           need(",")
-          x="(await parallel("+fn.id+","+expr()+","+n+"))"
+          const collection=expr(),limit=eat(",")?expr():"undefined"
+          x="(await parallel("+fn.id+","+collection+","+n+","+limit+"))"
+          if(report)expressions.set(x,"list")
           need(")")
         }else{
         const args=items(")",()=>expr())
@@ -136,6 +152,7 @@ function compile(source,target="js",report=null) {
           if(!asyncMode)fail("Use the async runtime for delay.",n)
           if(args.length!==2)fail("delay needs milliseconds and a value.",n)
           x="(await delay("+args.join(",")+","+n+"))"
+          if(report)expressions.set(x,infer(args[1]))
         }else if(built.includes(s)&&!functions.has(s)){
           if(cpp&&["keys","values","has","fit","predict"].includes(s))fail("Use the JavaScript runtime for collections.",n)
           const arity=["join","split","append","contains","take","drop","has","union","intersection","difference","fit","predict"].includes(s)?2:1
@@ -145,8 +162,8 @@ function compile(source,target="js",report=null) {
           const f=functions.get(s)
           if(!f)fail("Define "+s+" with fn before calling it.",n)
           if(f.count!==args.length)fail(s+" needs "+f.count+" arguments.",n)
+          let shared
           if(report&&f.signature){
-            let shared
             f.signature.forEach((type,i)=>{
               const actual=infer(args[i])
               if(!type||actual==="unknown")return
@@ -156,7 +173,7 @@ function compile(source,target="js",report=null) {
           }
           x=f.id+"("+(cpp?values(args):args.join(","))+")"
           if(asyncMode)x="(await "+x+")"
-          if(report&&f.result)expressions.set(x,f.result)
+          if(report&&f.result)expressions.set(x,f.result===f.generic?(shared||"unknown"):f.result)
         }
         }
       }else{
@@ -175,7 +192,17 @@ function compile(source,target="js",report=null) {
         if(asyncMode)x="(await "+x+")"
         continue
       }
-      x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";if(!dot)need("]")}
+      const shape=report&&shapes.get(x)
+      x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";if(!dot)need("]")
+      if(shape){
+        let field
+        if(Array.isArray(shape)){
+          if(/^\d+$/.test(index))field=shape[Number(index)]
+          else if(shape.length&&shape.every(v=>v.kind===shape[0].kind))field={kind:shape[0].kind}
+        }else if(index.startsWith('"'))field=shape.get(JSON.parse(index))
+        if(field){expressions.set(x,field.kind);if(field.shape)shapes.set(x,field.shape)}
+      }
+    }
     while(ops.get(peek())>min){
       const op=peek();p++
       const left=x
@@ -311,6 +338,7 @@ function compile(source,target="js",report=null) {
         for(const [k,type] of annotations){
           if(type===generic){
             const slot=local.get(k)
+            if(report)inferred.set(slot,type)
             if(first)checks+="typed("+slot+",kind("+first+"),"+n+");"
             first??=slot
             continue
@@ -372,6 +400,8 @@ function compile(source,target="js",report=null) {
         if(report){
           const actual=infer(value),expected=annotation||types.get(slot)
           if(expected&&actual!=="unknown"&&actual!==expected)fail(key+" expects "+expected+", got "+actual+".",n)
+          if(shapes.has(value))shapes.set(slot,shapes.get(value))
+          else shapes.delete(slot)
           inferred.set(slot,expected||actual)
           report.push("Line "+n+"   "+key+" · "+(expected||actual))
         }
@@ -398,7 +428,7 @@ function format(source){
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
     if(/^(else|end|catch .+)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if(/^\d+\s+times$/.test(head)||(/^(for|if|while|repeat|class|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if(/^(get|post)\s+"[^"]+"$/i.test(line)||/^\d+\s+times$/.test(head)||(/^(for|if|while|repeat|class|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
 }
@@ -578,16 +608,38 @@ function run(source,opts={}){
   async function delay(ms,value,n){
     count(ms,n)
     check(ms<=10000&&(waitBudget-=ms)>=0,n,"Delay exceeds the time budget.")
-    await new Promise(resolve=>setTimeout(resolve,ms))
+    await new Promise((resolve,reject)=>{
+      const signal=opts.signal
+      if(signal?.aborted)return reject(signal.reason)
+      const cancel=()=>{clearTimeout(timer);reject(signal.reason)}
+      const timer=setTimeout(()=>{signal?.removeEventListener("abort",cancel);resolve()},ms)
+      signal?.addEventListener("abort",cancel,{once:true})
+    })
     return value
   }
-  async function parallel(fn,items,n){
+  async function parallel(fn,items,n,limit){
     const size=list(items,n).length
-    check(size+pending<=64,n,"Use at most 64 concurrent tasks.")
+    if(limit!==undefined)check(Number.isInteger(limit)&&limit>=1&&limit<=64,n,"Use 1 to 64 parallel workers.")
+    const width=Math.min(size,limit??size)
+    check(width+pending<=64,n,"Use at most 64 concurrent tasks.")
     spend(size,n)
-    pending+=size
-    try{return await Promise.all(items.map(item=>fn(item)))}
-    finally{pending-=size}
+    const output=new Array(size)
+    let cursor=0,failed=false
+    pending+=width
+    async function worker(){
+      try{
+        while(!failed&&cursor<size){
+          opts.signal?.throwIfAborted()
+          const index=cursor++
+          output[index]=await fn(items[index])
+        }
+      }catch(e){failed=true;throw e}
+      finally{pending--}
+    }
+    const results=await Promise.allSettled(Array.from({length:width},worker))
+    const error=results.find(r=>r.status==="rejected")
+    if(error)throw error.reason
+    return output
   }
   const api={instance,invoke,kind,tuple,recover,dictionary,delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
   if(opts.asyncMode){
@@ -704,7 +756,7 @@ function numericModule(source){
   }
   const sized=a=>[...leb(a.length),...a]
   const section=(id,items)=>[id,...sized([...leb(items.length),...items.flat()])]
-  const make=(name,args)=>({name,args,locals:new Map(args.map((s,i)=>[s,i])),code:[],finished:false})
+  const make=(name,args)=>({name,args,lists:new Map(),locals:new Map(args.map((s,i)=>[s,i])),code:[],finished:false})
   const main=make("run",[])
   let f=main
   const precedence={"+":1,"-":1,"*":2,"/":2}
@@ -740,6 +792,11 @@ function numericModule(source){
       if(!/^[\p{L}_]/u.test(tokens[p]||""))fail()
       return tokens[p++]
     }
+    function constant(n){
+      const bytes=new DataView(new ArrayBuffer(8))
+      bytes.setFloat64(0,n,true)
+      f.code.push(68,...new Uint8Array(bytes.buffer))
+    }
     function expr(min=0){
       const t=tokens[p]
       if(eat("(")){expr();need(")")}
@@ -752,7 +809,19 @@ function numericModule(source){
       }else{
         name()
         if(eat("(")){
-          if(["sum","min","max","mean"].includes(t)&&!ids.has(t)&&t!==f.name&&eat("[")){
+          if(["len","sum","min","max","mean"].includes(t)&&!ids.has(t)&&t!==f.name&&f.lists.has(tokens[p])){
+            const slots=f.lists.get(tokens[p++]);need(")")
+            if(t==="len")constant(slots.length)
+            else{
+              if(!slots.length&&t!=="sum")fail()
+              if(!slots.length)constant(0)
+              slots.forEach((slot,i)=>{
+                f.code.push(32,...leb(slot))
+                if(i){f.code.push(t==="min"?164:t==="max"?165:160);checked()}
+              })
+              if(t==="mean"){constant(slots.length);f.code.push(163)}
+            }
+          }else if(["sum","min","max","mean"].includes(t)&&!ids.has(t)&&t!==f.name&&eat("[")){
             let size=0
             if(!eat("]")){
               do{
@@ -775,6 +844,28 @@ function numericModule(source){
           else if(math.has(t)&&t!==f.name){f.code.push(math.get(t));checked()}
           else fail()
           }
+        }else if(f.lists.has(t)){
+          need("[")
+          const slots=f.lists.get(t)
+          if(!slots.length)fail()
+          if(/^\d+$/.test(tokens[p])&&tokens[p+1]==="]"){
+            const index=Number(tokens[p++])
+            if(index>=slots.length)fail()
+            f.code.push(32,...leb(slots[index]))
+          }else{
+            // Keep small fixed lists in locals. Trap before any select on an invalid index.
+            if(slots.length>256)fail()
+            const key=f.locals.size;f.locals.set(Symbol(),key)
+            expr();f.code.push(34,...leb(key),156,32,...leb(key),98)
+            f.code.push(32,...leb(key));constant(0);f.code.push(99,114)
+            f.code.push(32,...leb(key));constant(slots.length);f.code.push(102,114,4,64,0,11)
+            f.code.push(32,...leb(slots[0]))
+            for(let i=1;i<slots.length;i++){
+              f.code.push(32,...leb(slots[i]),32,...leb(key));constant(i)
+              f.code.push(98,27)
+            }
+          }
+          need("]")
         }else{
           if(!f.locals.has(t))fail()
           f.code.push(32,...leb(f.locals.get(t)))
@@ -788,6 +879,7 @@ function numericModule(source){
     }
     if(eat("end")&&blocks.length){
       const block=blocks.pop()
+      if(block.kind==="while")f.code.push(12,0,11)
       if(block.kind==="range"){
         f.code.push(12,0,11)
         f.locals.delete(block.key)
@@ -801,7 +893,19 @@ function numericModule(source){
       if(f===main)fail()
       finish()
     }else if(f.finished)fail()
-    else if(eat("if")){
+    else if(eat("while")){
+      if(blocks.some(b=>b.kind!=="if"&&b.kind!=="else"))fail()
+      const fuel=f.locals.size;f.locals.set(Symbol(),fuel)
+      constant(100000);f.code.push(33,...leb(fuel),2,64,3,64)
+      expr()
+      const op=tokens[p++]
+      if(!comparisons.has(op))fail()
+      expr();f.code.push(comparisons.get(op),69,13,1)
+      f.code.push(32,...leb(fuel));constant(1)
+      f.code.push(161,34,...leb(fuel));constant(0)
+      f.code.push(99,4,64,0,11)
+      blocks.push({kind:"while"})
+    }else if(eat("if")){
       expr()
       const op=tokens[p++]
       if(!comparisons.has(op))fail()
@@ -814,7 +918,7 @@ function numericModule(source){
     }else if(eat("for")){
       const key=name()
       need("in");need("range");need("(")
-      if(f.locals.has(key)||ids.has("range")||blocks.some(b=>["range","repeat"].includes(b.kind)))fail()
+      if(f.locals.has(key)||ids.has("range")||blocks.some(b=>["range","repeat","while"].includes(b.kind)))fail()
       if(!/^\d+$/.test(tokens[p])||Number(tokens[p])>100000)fail()
       const counter=f.locals.size,slot=counter+1
       f.locals.set(Symbol(),counter);f.locals.set(key,slot)
@@ -825,7 +929,7 @@ function numericModule(source){
       blocks.push({kind:"range",key,slot})
     }else if(eat("repeat")){
       const count=tokens[p]
-      if(!/^\d+$/.test(count)||Number(count)>100000||blocks.some(b=>["repeat","range"].includes(b.kind)))fail()
+      if(!/^\d+$/.test(count)||Number(count)>100000||blocks.some(b=>["repeat","range","while"].includes(b.kind)))fail()
       const index=f.locals.size
       f.locals.set(Symbol(),index)
       expr();if(p!==2)fail();eat("times")
@@ -848,6 +952,22 @@ function numericModule(source){
       const key=name()
       if(eat(":"))need("number")
       const op=tokens[p++]
+      if(f.lists.has(key))fail()
+      if(op==="="&&eat("[")){
+        if(blocks.length||f.locals.has(key))fail()
+        const slots=[]
+        if(!eat("]")){
+          do{
+            expr()
+            const slot=f.locals.size
+            slots.push(slot);f.locals.set(Symbol(),slot)
+            f.code.push(33,...leb(slot))
+          }while(eat(","))
+          need("]")
+        }
+        if(p!==tokens.length)fail()
+        f.lists.set(key,slots);continue
+      }
       if(op!=="="){
         if(!["+=","-=","*="].includes(op)||!f.locals.has(key))fail()
         f.code.push(32,...leb(f.locals.get(key)))
@@ -858,7 +978,7 @@ function numericModule(source){
       if(!f.locals.has(key))f.locals.set(key,f.locals.size)
       f.code.push(33,...leb(f.locals.get(key)))
     }
-    if(p!==tokens.length)fail()
+    if(p!==tokens.length||f.code.length>80000)fail()
   }
   if(f!==main||!main.finished||blocks.length)fail()
   funcs.push(main)
@@ -879,7 +999,8 @@ function wasmProgram(source){
 function validateSeed(source){
   if(source.length>12000)throw Error("Keep Seed programs under 12,000 characters.")
   for(const [i,line] of source.split(/\r?\n/).entries()){
-    const plain=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"")
+    let plain=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"")
+    if(/^\s*fn\s/.test(plain))plain=plain.replace(/:\s*(number|text|list|bool)\b/g,"")
     if(/[^a-zA-Z0-9_ \t()[\],+*/%=!<>-]|^\s*(?:show|chart|count)\b|^\s*repeat\s+(?!\d+(?:\s+times)?(?:\s+say\b.*)?\s*$)/.test(plain.replace(/\b[0-9]+\.[0-9]+\b/g,"0"))||line.includes("${"))
       throw Error("Line "+(i+1)+" · Outside the Seed subset. Try Seed sum.")
   }

@@ -4,17 +4,36 @@ function routes(source){
   const rows=source.split(/\r?\n/).map((s,i)=>[s.trim(),i+1]).filter(([line])=>line&&!line.startsWith("#"))
   if(!/^server(?:\s+[^=:(]|$)/i.test(rows[0]?.[0]||""))return null
   if(source.length>60000)throw Error("Keep programs under 60,000 characters.")
-  rows.shift()
+  const header=rows.shift()[0]
+  const port=header.match(/^server\s+(\d+)$/i)
+  if(port&&+port[1]>65535)throw Error("Choose a valid port.")
+  for(let i=0;i<rows.length;i++){
+    const match=rows[i][0].match(/^(get|post)\s+"(\/[a-zA-Z0-9_/:.-]*)"$/i)
+    if(!match)continue
+    const result=rows[i+1]?.[0].match(/^return\s+(.+)$/)
+    if(!result||rows[i+2]?.[0]!=="end")throw Error("Line "+rows[i][1]+" · Expected return and end.")
+    let value
+    try{value=JSON.parse(result[1])}catch{throw Error("Line "+rows[i+1][1]+" · Return quoted text or JSON.")}
+    if(typeof value==="string"&&(!value.trim()||/[\r\n]/.test(value)))throw Error("Return one line of text.")
+    rows[i][0]=match[1]+" "+match[2]+(typeof value==="string"?" text "+value:" json "+result[1])
+    rows.splice(i+1,2)
+  }
   const table=[]
   for(const [line,n] of rows){
     const fail=s=>{throw Error("Line "+n+" · "+s)}
-    const resource=line.match(/^store (\/[a-zA-Z][a-zA-Z0-9_-]*)$/)
+    const resource=line.match(/^store (\/[a-zA-Z][a-zA-Z0-9_-]*)(?:\s+(.+))?$/)
     if(resource){
       const base=resource[1]
       if(table.some(r=>r.path===base||r.path.startsWith(base+"/")))fail("Choose a separate store path.")
-      for(const method of ["GET","POST"]){
+      const schema=[]
+      for(const field of resource[2]?.split(/\s+/)||[]){
+        const pair=field.match(/^([a-zA-Z_]\w*):(text|number|bool)$/)
+        if(!pair||schema.some(([key])=>key===pair[1]))fail("Try store /notes title:text done:bool")
+        schema.push(pair.slice(1))
+      }
+      for(const method of ["GET","POST","DELETE"]){
         const path=base+"/:id"
-        table.push({method,path,segments:path.slice(1).split("/"),kind:"store",body:base})
+        table.push({method,path,segments:path.slice(1).split("/"),kind:"store",body:base,schema})
       }
       if(table.length>100)fail("Use up to 100 routes.")
       continue
@@ -23,6 +42,7 @@ function routes(source){
     if(!m)fail("Try get /hello text Hello!")
     let [,method,path,kind,body]=m
     method=method.toUpperCase();kind=kind.toLowerCase()
+    if(table.some(r=>r.kind==="store"&&(path===r.body||path.startsWith(r.body+"/"))))fail("Choose a separate store path.")
     const segments=path.split("/").slice(1)
     if(segments.some(s=>s.includes(":")&&!/^:[A-Za-z_]\w*$/.test(s)||s==="."||s===".."))fail("Use a path like /hello/:name.")
     const names=segments.filter(s=>s.startsWith(":"))
@@ -74,7 +94,14 @@ async function respond(table,request,storage){
       if(!storage)return send("Configure authenticated storage.",503)
       if(!/^[a-zA-Z0-9_-]{1,96}$/.test(values.id))return send("Invalid record ID",400)
       try{
-        const result=await storage(r.body,values.id,r.method==="POST"?JSON.stringify(data):undefined)
+        if(r.method==="POST"&&r.schema?.length){
+          if(Object.keys(data).length!==r.schema.length)return send("Unexpected or missing fields",422)
+          for(const [key,kind] of r.schema){
+            if(!Object.hasOwn(data,key)||typeof data[key]!==({text:"string",number:"number",bool:"boolean"})[kind]||kind==="number"&&!Number.isFinite(data[key]))
+              return send("Expected "+kind+" for "+key,422)
+          }
+        }
+        const result=await storage(r.body,values.id,r.method==="POST"?JSON.stringify(data):r.method==="DELETE"?null:undefined)
         return result===null?send("Record not found",404):send(JSON.parse(result),200,true)
       }catch{return send("Storage unavailable",503)}
     }
@@ -127,6 +154,10 @@ async function handleWorker(table,request,env={}){
   }
   return respond(table,request,async(bucket,id,value)=>{
     if(owner)bucket=owner+":"+bucket
+    if(value===null){
+      const deleted=await env.DB.prepare("DELETE FROM toki_store WHERE bucket=? AND id=?").bind(bucket,id).run()
+      return deleted.meta.changes?'{"deleted":true}':null
+    }
     if(value===undefined){
       const row=await env.DB.prepare("SELECT payload FROM toki_store WHERE bucket=? AND id=?").bind(bucket,id).first()
       return row?.payload??null
@@ -148,7 +179,9 @@ function serve(table,port=3000){
     db.exec("CREATE TABLE IF NOT EXISTS toki_store(bucket TEXT,id TEXT,payload TEXT NOT NULL,PRIMARY KEY(bucket,id))")
     const read=db.prepare("SELECT payload FROM toki_store WHERE bucket=? AND id=?")
     const write=db.prepare("INSERT INTO toki_store VALUES(?,?,?) ON CONFLICT(bucket,id) DO UPDATE SET payload=excluded.payload")
+    const remove=db.prepare("DELETE FROM toki_store WHERE bucket=? AND id=?")
     storage=(bucket,id,value)=>{
+      if(value===null)return remove.run(bucket,id).changes?'{"deleted":true}':null
       if(value===undefined)return read.get(bucket,id)?.payload??null
       write.run(bucket,id,value);return value
     }

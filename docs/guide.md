@@ -1,6 +1,108 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.12 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 2.5.0-alpha.1 • A practical guide to scripts, apps and HTTP services.
+
+## 2.5 alpha 1 • Animated websites
+
+Open Prism in Examples, or run node cli.js new demo prism. Run node cli.js web demo/main.toki to get a standalone HTML file.
+
+    website Daybreak
+    layout studio
+    background black
+    letters
+    magnetic
+    on scroll reveal
+    animate everything smoothly
+    hero 01 / Studies | Daybreak | Move over the artwork.
+    shader aurora
+    button "Explore" opens Gallery
+
+    page Gallery
+    heading "Morning"
+    shader ember
+    button Back opens Daybreak
+
+A shader draws an interactive WebGL light field with a Canvas fallback. Use one per page. Place it after hero to share a row on wide screens. Letters animates short headings by grapheme. Magnetic follows the mouse over controls. On scroll reveal plays once for each section heading, article, FAQ and footer as it comes into view.
+
+Workshop → Motion timeline previews page entrances. Choose an effect, scrub the playhead or replay it. Apply to source rewrites the selected page's animate command. Dedicated interactive pages have separate playback controls. Export can save a canvas PNG or a silent six-second canvas video. Video needs captureStream and MediaRecorder. Start motion before recording and keep the tab visible. The browser determines WebM or MP4 support.
+
+## Shapes and games
+
+    create sphere
+    color coral
+    rotate slowly
+    follow mouse
+
+Try ring or wave, lime or ice, and rotate quickly. This shorthand describes a single full-page scene. For a small game use the following.
+
+    title Volley
+    game volley 5
+
+Press Play, then use arrow keys, pointer or touch. The number sets the goal from 1 to 99. The game uses a fixed 120 Hz physics step and increases ball speed after each successful return.
+
+## Inputs, inference and concurrency
+
+    ask first number
+    ask second number
+    show first + second
+
+In Studio enter 10|20 in Input. This short arithmetic form uses two names declared by ask. Use calculate for arbitrary expressions. The types command follows nested literal records, list indexing and simple generic returns. It cannot prove every branch or dynamic type.
+
+    fn square(n) = delay(5, n*n)
+    say parallel(square, range(100), 4)
+
+The third argument limits active tasks to between 1 and 64 while preserving result order. Without it, all items start together and a list longer than 64 fails. Hosts may pass an AbortSignal as the signal option to execute to cancel waits and pending work.
+
+Seed checks number, text, bool and list parameters. The numeric Wasm backend supports named fixed numeric lists, len, sum, mean, min, max, constant indices and computed indices on lists of up to 256 items. Out-of-bounds and fractional indices trap. Numeric while loops trap after 100000 iterations. Nested loops, dynamic collection allocation and text output are outside this target.
+
+## Typed HTTP stores
+
+    server 3000
+    get "/hello"
+      return "Hello from Toki"
+    end
+    store /tickets title:text open:bool priority:number
+
+Studio keeps temporary records until Run. For a local server configure TOKI_TOKEN and TOKI_DB as in Persistent records. Use node cli.js serve examples/tickets.toki. A port on the command line takes precedence. POST the following object to /tickets/one, then read it with GET. DELETE removes that record. A missing record returns 404. Extra, missing or mistyped fields return 422 on write.
+
+    {"title":"Fix layout","open":true,"priority":2}
+
+The quoted route block accepts a single constant text or JSON return. Persistent Workers require a DB binding, the store.sql schema and either TOKI_TOKEN or TOKI_USERS. Store credentials in deployment secrets. Review account isolation, backups and restore procedures before using real data.
+
+## Package review and neural inference
+
+Workshop → Package library includes neural. Or run node cli.js add neural in the same directory as the importing script.
+
+    use "packages/neural.toki"
+    say forward([1,0], [[[1,-1,0],[-1,1,0]],[[1,1,0]]])
+    say argmax([2,8,1])
+
+Each dense layer contains one row per output with the bias last. The activation is ReLU. Supply your own weights. The local coding assistant can send just the question, the current file or the file with imports to an installed Ollama model. A fenced Toki reply can be opened separately for review before Run.
+
+For a team registry set TOKI_HUB_DB to a local SQLite path and TOKI_PUBLISHERS to a JSON object mapping lowercase publisher names to distinct random bearer secrets of at least 32 characters. The default database is hub.sqlite. Keep it and its sidecar files out of source control.
+
+    node cli.js hub serve 3030
+
+Submit a bundle created by toki bundle to POST /submit on localhost with the publisher's bearer token. The operator reviews from a separate terminal using the same database.
+
+    node cli.js hub pending
+    node cli.js hub inspect DIGEST
+    node cli.js hub approve DIGEST
+    node cli.js hub revoke DIGEST
+
+Replace DIGEST with the returned SHA-256. Only approved packages appear in GET /registry.json. Fetch GET /publisher/name@1.0.0 and save the exact JSON bytes. Check the digest with the publisher before toki unbundle. A revoked version cannot be reused. The review server is loopback-only. The public Studio catalog remains curated.
+
+## Portable projects and publishing
+
+    node cli.js pwa examples/prism.toki output-web
+    node cli.js ios examples/prism.toki output-ios
+    node cli.js macos examples/prism.toki output-mac
+
+Serve output-web at its own HTTPS origin or localhost and visit once online. The service worker caches the application files. Portable projects need self-contained artwork. For Apple targets set TOKI_APP_ID to a stable reverse-DNS bundle ID. Run xcodegen generate in the exported folder on macOS, open TokiApp.xcodeproj in Xcode and choose a signing team. These are WebKit wrappers. Native compilation, app distribution and device support need independent testing.
+
+To publish a self-contained web project, install Wrangler, authenticate and choose a Cloudflare Pages project you control. The next command uploads a freshly generated web directory. It can update a live project.
+
+    node cli.js publish examples/prism.toki your-pages-project
 
 ## Motion in one line
 

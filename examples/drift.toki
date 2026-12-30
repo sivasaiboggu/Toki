@@ -1,0 +1,4 @@
+create sphere
+color coral
+rotate slowly
+follow mouse

@@ -64,7 +64,7 @@ fn scan(line)
               end
             end
           else
-            assert contains("()[],+-*/%=!<>", c)
+            assert contains("():[],+-*/%=!<>", c)
             if i < len(chars) and chars[i] == "=" and contains("=!<>+-*", c)
               word += "="
               i += 1
@@ -82,6 +82,22 @@ fn emit(tokens)
   head = tokens[0]
   rest = join(drop(tokens, 1), " ")
   if head == "t_fn"
+    checks = ""
+    clean = []
+    i = 0
+    while i < len(tokens)
+      if tokens[i] == ":"
+        tag = tokens[i + 1]
+        assert contains(["t_number", "t_text", "t_list", "t_bool"], tag)
+        checks += " check_" + tag + "(" + tokens[i - 1] + ");"
+        i += 2
+      else
+        clean = append(clean, tokens[i])
+        i += 1
+      end
+    end
+    tokens = clean
+    rest = join(drop(tokens, 1), " ")
     if contains(tokens, "=")
       left = ""
       right = ""
@@ -97,9 +113,9 @@ fn emit(tokens)
           end
         end
       end
-      return "function" + left + " { return" + right + "; }"
+      return "function" + left + " {" + checks + " return" + right + "; }"
     end
-    return "function " + rest + " {"
+    return "function " + rest + " {" + checks
   end
   if head == "t_repeat"
     loop = "for (let i = 0, end = " + tokens[1] + "; i < end; i++) {"

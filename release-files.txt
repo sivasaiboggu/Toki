@@ -93,3 +93,13 @@ catalog-store.js
 rc12.test.js
 examples/interval.toki
 examples/pulse.toki
+examples/prism.toki
+examples/tickets.toki
+registry/neural.toki
+examples/neural.toki
+portable.js
+alpha.test.js
+hub.js
+examples/drift.toki
+examples/volley.toki
+publish.js

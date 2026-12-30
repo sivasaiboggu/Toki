@@ -1,5 +1,20 @@
 # Release checklist
 
+## 2.5 alpha 1
+
+Release status is experimental. The version identifies the development target. Previous RC notes below are historical.
+
+| Area | Available in the preview | Remaining for stable |
+| --- | --- | --- |
+| Language | Short number inputs, particles, page actions and constant HTTP returns | Broader syntax and compatibility tests |
+| Motion and Studio | Page entrance timeline, letter and scroll effects, magnetic controls, canvas recording | Editable keyframes, camera paths, collaboration and cross-browser recording |
+| Compiler | Typed Seed subset, inferred literal fields and generic identity calls, numeric Wasm lists and loops | Whole-language self-hosting, Wasm parity, full static inference and optimizer verification |
+| Services | Bounded async pools, cancellable delays, typed SQLite and D1 stores, deletion and publisher review | Production identity, live tenant tests, recovery exercises, observability and public publisher onboarding |
+| Graphics and models | WebGL shaders with Canvas fallback, fixed-step Volley, dense ReLU inference and optional local model context | Device GPU checks, general scene engine, broader ML libraries and model integration tests |
+| Distribution | PWA files, SwiftUI WebKit project generation and a Wrangler CLI adapter | Real Apple toolchain builds, signed mobile and desktop testing, live CLI publish test, GitHub publishing and native parity |
+
+Run npm test, node verify.js --full, node integration.js --native and node worker.test.js --release. Check the archive after extracting into a clean directory. The suite uses simulated D1 bindings backed by SQLite and a fake Wrangler process. Deployment of Studio uses the hosted site workflow.
+
 ## RC5 preview
 
 Seed reproduces its own compiler with a JavaScript host. Expand its parser, type checks, runtime checks and diagnostics before using it as the primary compiler. Compare behavior across targets before changing defaults.

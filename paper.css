@@ -243,3 +243,13 @@
 .pulseField .pulseBar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .paper.pulseField button[aria-pressed=true]{color:#131713;background:var(--signal)}
 .paper.pulseField button:hover{border-color:var(--signal)}
+.paper .spectrum{display:block;width:100%;height:auto;aspect-ratio:23/24;touch-action:pan-y}
+.paper .word{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.paper .word span{display:inline-block}
+@media(prefers-reduced-motion:no-preference){.paper :is(button,a){transition:translate .18s ease,background-color .2s}}
+.paper canvas.spectrum{image-rendering:auto;min-width:0}
+.spread .lead:has(.spectrum){grid-template-columns:minmax(0,1fr)}
+@container(min-width:720px){
+ .spread .lead:has(.spectrum){grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:4cqi 0}
+}
+.paper canvas.volley{touch-action:none;image-rendering:auto;margin:1rem 0;border-radius:8px}

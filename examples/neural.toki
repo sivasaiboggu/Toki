@@ -1,0 +1,2 @@
+use "packages/neural.toki"
+say forward([1,0], [[[1,-1,0],[-1,1,0]],[[1,1,0]]])

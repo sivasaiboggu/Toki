@@ -9,7 +9,9 @@ for(const source of [read("seed"),'say "Hi # there"','x = 5\nwhile x > 1\n x -= 
  'fn fact(n)\nif n <= 1\nreturn 1\nend\nreturn n * fact(n - 1)\nend\nsay fact(7)']){
   assert.equal(instantiate(translate(source))(""),run(source))
 }
-assert.throws(()=>translate(read("typed")),/Seed/)
+assert.equal(instantiate(translate(read("typed")))(""),run(read("typed")))
+assert.throws(()=>instantiate(translate('fn inc(x: number) = x + 1\nsay inc("x")'))(""),/Expected number/)
+assert.throws(()=>translate('fn data(x: dict) = x'),/Seed/)
 const moduleFor=s=>new WebAssembly.Instance(new WebAssembly.Module(wasmProgram(s))).exports
 assert.equal(moduleFor(read("typed")).calculate(4,7),11)
 assert.equal(moduleFor(read("loop")).run(),67666)
