@@ -136,3 +136,16 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 #reference{width:min(98vw,990px);height:92dvh;padding:0;overflow:hidden}
 #reference iframe{border:0;width:100%;height:100%;display:block}
 #reference>button{position:absolute;top:10px;right:15px;background:#343934;color:white}
+.builderRow{display:flex;align-items:center;gap:3px;cursor:grab;padding:3px 0}
+.builderRow input{min-width:0;flex:1;margin:0!important}
+.builderRow button{padding:7px!important;width:32px!important}
+#body pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono)}
+body.day main{background:#faf9f4;--lime:#247449}
+.day #paint{color:#252925}.day #paint b{color:#74329e}.day #paint strong{color:#125a86}.day #paint i{color:#286526}.day #paint em{color:#9a3920}.day #paint span,.day #nums{color:#656965}
+.day #line{background:#2137040a}.day #consoleBar{background:#202521}
+.day #tabs .selected{background:#343d31}
+@media(max-width:900px){#lab{font-size:0;gap:0}}
+@media(max-width:460px){.right{gap:0}header{padding:0 4px;gap:2px}#lab,#guide,#export,#toggle{padding:7px}}
+#files summary{cursor:pointer;padding:8px 12px;color:var(--dim);font-size:14px}
+#files details button{padding-left:24px}
+#files details button.selected{color:var(--lime);background:#293524}

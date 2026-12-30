@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.3 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.4 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -235,3 +235,73 @@ Cannot find fltk-config | Install FLTK development tools or set FLTK_ROOT
 Missing ANDROID_HOME | Point it at the SDK root, not the build-tools folder
 
 Studio stops a script worker after three seconds. Scripts have limits of 60000 source units, 64000 output units and five million combined loop steps and function calls. range accepts up to 100000. Partial allocation accounting is not a security boundary. Use trusted programs only. The desktop and Android builds are experimental. A successful package verification does not establish device compatibility.
+
+## Studio Workshop
+
+Open Workshop from the toolbar. Try Calculator, choose Visual page builder and edit its title. Drag a row or use the arrows to reorder it. Close the builder to see the source. Create a file called games/score to group it in a folder. Ctrl Space suggests commands using the current prefix. Local history keeps up to ten recent snapshots per filename when storage allows. Restore creates a copy.
+
+Open First words and choose Script debugger. Step pauses before each instruction. Set a line number and continue to inspect variables. The debugger replays the script from the start with the same Input field. It limits each replay to 10,000 statements or three seconds. The Toki terminal accepts ls, open filename, run, debug, build and clear. It has no system shell access.
+
+## Interactive web pages
+
+    app Calculator
+    animate rise
+    ask First number as a
+    ask Second number as b
+    button Add
+      show a + b
+
+Use two named fields with +, -, * or /. The line after a button can also open another page. Add page Contact before linking to it. Use image profile.png with an offline export and put that file next to the HTML. Hosted Studio shows a filename hint.
+
+    app Orbit
+    theme ink
+    animate slide
+    cube Coral
+    title Catch the comet
+    game comet
+
+Motion choices include rise, slide, fade and none. The rotating CSS cube accepts Coral, Sky and Mint. Reduced motion stops the rotation. Named fields, images, games and cubes are web features. The phone layout previews web content.
+
+## Typed functions and LLVM
+
+    fn calculate(a: number, b: number)
+      return a + b
+    end
+    say calculate(10, 20)
+
+Parameters optionally check number, text, bool or list at runtime. The LLVM path lowers scripts through generated C++17 and Clang with optimization. Install clang++ or set CLANGXX to its path.
+
+    node cli.js llvm examples/typed.toki typed.ll
+    clang++ typed.ll -o typed
+    ./typed
+
+## Local packages and databases
+
+Use Node.js 22.13 or later. From the project folder run node cli.js pack examples/math.toki to copy a checked local module into packages. Reference it from a script in that folder.
+
+    use "packages/math.toki"
+    say square(7)
+
+Try the data command with examples/students.toki.
+
+    database Students
+    save name, age
+    show all Students
+
+    node cli.js data examples/students.toki name=Sai age=22
+
+Each run appends a record to Students.sqlite beside the source and prints all records. Remove save to read only. Values are text. Do not commit database files. For PostgreSQL, install pg locally, configure DATABASE_URL in the environment and append --postgres. The driver uses a shared toki_records table and groups rows by collection. Database commands run separately from scripts and the hosted IDE.
+
+## Network access and AI
+
+Set TOKI_TOKEN on the local Node server to require a matching Bearer token. This option does not protect exported Workers. Keep secrets out of source and browser storage. The following commands require permission for the exact origin.
+
+    node cli.js http http://127.0.0.1:3000/api/health --allow=http://127.0.0.1:3000
+    node cli.js socket ws://127.0.0.1:9000 --allow=ws://127.0.0.1:9000
+    node cli.js ai "Explain a loop" --allow=http://127.0.0.1:11434
+
+HTTP fetches text. Socket reads one message from an existing WebSocket service. AI requires a local Ollama server and TOKI_MODEL set to an installed model. These are CLI tools. No prompt is sent by Studio.
+
+## Android release configuration
+
+For a signed build, append --release after the output APK name. Set TOKI_KEYSTORE to the keystore path, TOKI_ALIAS to its alias, TOKI_STORE_PASS through a private environment, TOKI_APP_ID to a dotted lowercase identifier and TOKI_VERSION_CODE to an increasing positive integer. This path assumes a shared key and store password. Back up your signing key securely. Without --release the compiler uses the disposable test key described earlier. Release signing still requires device and update tests.

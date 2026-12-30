@@ -1,0 +1,12 @@
+app Calculator
+theme ink
+animate rise
+title Calculator
+ask First number as a
+ask Second number as b
+
+button Add
+  show a + b
+button Subtract show a - b
+button Multiply show a * b
+button Divide show a / b

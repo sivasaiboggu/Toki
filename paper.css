@@ -33,3 +33,17 @@
 .paper :focus-visible{outline:3px solid #0877c1;outline-offset:2px}
 .paper .task{animation:addTask .18s ease-out}
 @keyframes addTask{from{transform:translateY(5px);opacity:.3}}
+.paper .numberField{display:grid;gap:6px;text-align:left;width:100%;font-size:14px}
+.orbit{height:130px;display:grid;place-items:center;perspective:540px}
+.solid{width:68px;height:68px;position:relative;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(32deg);color:#ff7857}
+.solid.Sky{color:#59c6ff}.solid.Mint{color:#96f1bd}
+.solid i{position:absolute;inset:0;background:currentColor;border:1px solid #fff8;border-radius:6px;transform:translateZ(34px)}
+.solid i:nth-child(2){transform:rotateY(90deg) translateZ(34px);filter:brightness(.75)}
+.solid i:nth-child(3){transform:rotateY(-90deg) translateZ(34px);filter:brightness(.85)}
+.solid i:nth-child(4){transform:rotateY(180deg) translateZ(34px)}
+.solid i:nth-child(5){transform:rotateX(90deg) translateZ(34px);filter:brightness(1.3)}
+.solid i:nth-child(6){transform:rotateX(-90deg) translateZ(34px)}
+.paper .arena{position:relative;width:100%;height:200px;border-radius:12px;background:radial-gradient(#8886 1px,transparent 1px) 0 0/16px 16px;border:1px solid #8886}
+.paper .arena button{position:absolute;left:42%;top:33%;width:48px;height:48px;padding:0;min-width:0;border-radius:50%;font-size:26px}
+@keyframes turnCube{to{transform:rotateX(-24deg) rotateY(392deg)}}
+@media(prefers-reduced-motion:no-preference){body:not(.quiet) .solid{animation:turnCube 12s linear infinite}}

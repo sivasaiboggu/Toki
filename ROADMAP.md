@@ -1,5 +1,9 @@
 # Release checklist
 
+## RC4 preview
+
+Workshop includes line-based page editing, script replay, local history and lessons. Scripts have typed parameters and a Clang LLVM export. Local tools add packages, data and networking. The new web components currently target HTML.
+
 ## RC3 scope
 
 - Script compiler with a C fast path and a C++17 runtime

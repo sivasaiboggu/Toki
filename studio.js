@@ -4,6 +4,11 @@ function studio(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
+  for(let i=1;i<lines.length;i++){
+    if(/^button /i.test(lines[i-1][0])&&/^(open|show) /i.test(lines[i][0])){
+      lines[i-1][0]+=" "+lines[i][0];lines.splice(i--,1)
+    }
+  }
   const pages=[],names=new Set()
   let page
   const themes=["mint","peach","ink","lemon","sky"]
@@ -20,6 +25,18 @@ function studio(source) {
       pages.push(page);continue
     }
     const part={op,v,line}
+    if(op==="animate"){
+      if(!["rise","fade","slide","none"].includes(v))fail("Choose rise, slide, fade or none.")
+      page.motion=v;continue
+    }
+    if(op==="ask"){
+      const field=v.match(/^(.+) as ([a-zA-Z_]\w*)$/)
+      if(!field||page.parts.some(a=>a.key===field[2]))fail("Try ask Your number as a with a new name.")
+      part.key=field[2];part.v=field[1]
+    }
+    if(op==="image"&&!/^[a-zA-Z0-9_-]+\.(png|jpg|webp|jpeg)$/i.test(v))fail("Use a local filename like profile.png.")
+    if(op==="game"&&v!=="comet")fail("Try game comet.")
+    if(op==="cube"&&!["Coral","Sky","Mint"].includes(v))fail("Try cube Coral, Sky or Mint.")
     if(op==="theme"){
       if(!themes.includes(v))fail("Choose mint, peach, ink, lemon or sky.")
       page.theme=v;continue
@@ -35,7 +52,7 @@ function studio(source) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -133,6 +150,7 @@ function render(pages,root,notify=()=>{}){
       if(text!=null)node.textContent=text
       parent.append(node);return node
     }
+    const fields=new Map()
     let doll,stage,score,field,buttons
     if(scene||pet){
       stage=el("div",root,null,"scene")
@@ -156,6 +174,14 @@ function render(pages,root,notify=()=>{}){
         notify(x.v,x.line);return
       }
       if(x.action==="show"){
+        const sum=x.arg.match(/^(\w+)\s*([+*/-])\s*(\w+)$/)
+        if(sum&&fields.has(sum[1])&&fields.has(sum[3])){
+          const vals=[sum[1],sum[3]].map(k=>fields.get(k).value.trim())
+          const [a,b]=vals.map(Number),op=sum[2]
+          const result=op==="+"?a+b:op==="-"?a-b:op==="*"?a*b:a/b
+          message.textContent=vals.includes("")||!Number.isFinite(a)||!Number.isFinite(b)?"Enter two numbers.":op==="/"&&!b?"Cannot divide by zero.":Number.isFinite(result)?String(result):"Result too large."
+          notify(x.v,x.line);return
+        }
         const value=field?.value||""
         if(value.length*x.arg.split("{input}").length>250000){message.textContent="Please use a shorter answer.";return}
         message.textContent=x.arg.replaceAll("{input}",()=>value)
@@ -176,6 +202,33 @@ function render(pages,root,notify=()=>{}){
     for(const x of p.parts){
       if(!["button","link"].includes(x.op))buttons=null
       switch(x.op){
+        case "ask":{
+          const label=el("label",box,x.v,"numberField"),f=el("input",label)
+          f.inputMode="decimal";f.maxLength=64;fields.set(x.key,f);break
+        }
+        case "image":{
+          const img=el("img",box);img.alt=x.v;img.style.maxWidth="100%"
+          if(location.protocol==="file:")img.src=x.v
+          else img.alt="Place "+x.v+" beside the exported HTML."
+          break
+        }
+        case "cube":{
+          const stage=el("div",box,null,"orbit"),cube=el("div",stage,null,"solid "+x.v)
+          for(let i=0;i<6;i++)el("i",cube)
+          break
+        }
+        case "game":{
+          const board=el("div",box,null,"arena"),hit=el("button",board,"✦"),label=el("strong",box,"0 / 10")
+          let points=0
+          hit.setAttribute("aria-label","Catch comet")
+          hit.onclick=()=>{
+            if(points===10){points=0;hit.textContent="✦";hit.setAttribute("aria-label","Catch comet")}
+            else if(++points===10){hit.textContent="↻";hit.setAttribute("aria-label","Play again")}
+            hit.style.left=Math.random()*75+"%";hit.style.top=Math.random()*68+"%"
+            label.textContent=points===10?"You won! Tap ↻ to restart.":points+" / 10"
+          }
+          break
+        }
         case "title":el("h1",box,x.v);break
         case "text":el("p",box,x.v);break
         case "note":el("small",box,x.v);break
@@ -225,6 +278,8 @@ function render(pages,root,notify=()=>{}){
         }
       }
     }
+    if(p.motion&&p.motion!=="none"&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!document.body.classList.contains("quiet"))
+      Array.from(box.children).forEach((child,i)=>child.animate([{opacity:0,transform:p.motion==="fade"?"none":p.motion==="rise"?"translateY(15px)":"translateX(-20px)"},{opacity:1,transform:"none"}],{duration:390,delay:Math.min(i,8)*48,fill:"backwards",easing:"cubic-bezier(.2,.8,.2,1)"}))
     box.append(message)
     if(!p.parts.length)el("h1",box,p.title)
     root.scrollTop=0

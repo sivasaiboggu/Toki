@@ -1,4 +1,4 @@
-# Toki 1.0 RC3
+# Toki 1.0 RC4
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
@@ -28,7 +28,7 @@ Open Guide → Reference and build instructions to search the manual. Select My 
 
 ## Develop locally
 
-Use Node.js 20 or later. The CLI and web build use only Node built-ins. Run commands from the repository root. Use a new output name for each build.
+Use Node.js 22.13 or later. The CLI and web build use only Node built-ins. Run commands from the repository root. Use a new output name for each build.
 
 ```sh
 node cli.js run examples/native.toki

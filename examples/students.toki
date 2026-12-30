@@ -1,0 +1,3 @@
+database Students
+save name, age
+show all Students

@@ -1,8 +1,8 @@
 {
   "name":"toki-local",
-  "version":"1.0.0-rc.3",
+  "version":"1.0.0-rc.4",
   "private":true,
   "bin":{"toki":"cli.js"},
-  "scripts":{"test":"node build.js && node test.js && node verify.js && node integration.js && node studio.test.js && node server.test.js && node worker.test.js","build":"node build.js"},
-  "engines":{"node":">=20"}
+  "scripts":{"test":"node build.js && node test.js && node verify.js && node integration.js && node studio.test.js && node server.test.js && node worker.test.js && node preview.test.js","build":"node build.js"},
+  "engines":{"node":">=22.13"}
 }

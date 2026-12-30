@@ -28,8 +28,9 @@ function ask(prompt){
 function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
   if(!file)throw Error("Choose a .toki file. Try toki --help.")
+  if(["pack","data","ai","http","socket"].includes(cmd))return require("./services")(cmd,args)
   if(cmd==="fmt")return process.stdout.write(format(fs.readFileSync(file,"utf8")))
   const source=load(file,fs.realpathSync(path.dirname(file)))
   const table=routes(source)
@@ -56,10 +57,11 @@ function main(){
     if(cmd==="test")console.log("Completed without assertion failures.")
     return
   }
-  if(!["wasm","build","android","desktop"].includes(cmd))throw Error("Unknown command. Try toki --help")
+  if(!["llvm","wasm","build","android","desktop"].includes(cmd))throw Error("Unknown command. Try toki --help")
   const win=process.platform==="win32"||process.env.CXX?.includes("mingw")
-  const ext=cmd==="wasm"?".wasm":cmd==="android"?".apk":win?".exe":".bin"
-  const out=path.resolve(args[1]||file.replace(/\.toki$/i,"")+ext)
+  if(cmd==="llvm"&&studio(source))throw Error("LLVM supports scripts only.")
+  const ext=cmd==="llvm"?".ll":cmd==="wasm"?".wasm":cmd==="android"?".apk":win?".exe":".bin"
+  const out=path.resolve((args[1]==="--release"?null:args[1])||file.replace(/\.toki$/i,"")+ext)
   if(fs.existsSync(out))throw Error("Output already exists. Choose a new name.")
   if(cmd==="wasm"){
     const ir=kernel(source)
@@ -69,10 +71,10 @@ function main(){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"toki-"))
   try{
     const bin=path.join(dir,"program"+ext)
-    if(cmd==="android")android(source,dir,bin)
+    if(cmd==="android")android(source,dir,bin,args.includes("--release"))
     else if(cmd==="desktop"||studio(source))desktop(source,bin)
-    else native(source,bin)
+    else native(source,bin,cmd==="llvm")
     fs.copyFileSync(bin,out,fs.constants.COPYFILE_EXCL)
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
-try{main()}catch(e){console.error(e.message);process.exitCode=1}
+Promise.resolve().then(main).catch(e=>{console.error(e.message);process.exitCode=1})

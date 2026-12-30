@@ -1,0 +1,7 @@
+app Orbit
+theme ink
+animate rise
+cube Coral
+title Catch the comet
+text Catch the comet ten times.
+game comet

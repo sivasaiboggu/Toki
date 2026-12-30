@@ -190,8 +190,18 @@ function schedule(){
 function renderFiles(){
  for(const [id,names] of [["files",files.keys()],["tabs",tabs]]){
    $(id).replaceChildren()
+   const folders=new Map()
    for(const name of names){
-     const b=button($(id),name,"code",()=>select(name))
+     let parent=$(id),label=name
+     if(id==="files"&&name.includes("/")){
+       const folder=name.slice(0,name.lastIndexOf("/"))
+       if(!folders.has(folder)){
+         const group=element("details",parent);group.open=true
+         element("summary",group,folder);folders.set(folder,group)
+       }
+       parent=folders.get(folder);label=name.slice(folder.length+1)
+     }
+     const b=button(parent,label,"code",()=>select(name))
      b.title=name
      if(name===current){b.classList.add("selected");b.setAttribute("aria-current","true")}
    }
@@ -226,7 +236,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Pocket pet","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -235,6 +245,7 @@ function openModal(title){
 }
 function fileName(rename=false){
  const b=openModal(rename?"Rename file":"New file"),form=element("form",b),input=element("input",form)
+ element("p",b,"Use a slash for folders, like games/score.")
  input.value=rename?current:unique("untitled");input.required=true;input.maxLength=72;input.setAttribute("aria-label","File name")
  element("button",form,rename?"Rename":"Create","primary")
  input.oninput=()=>input.setCustomValidity("")
@@ -242,8 +253,8 @@ function fileName(rename=false){
    e.preventDefault()
    const name=input.value.trim().replace(/\.toki$/i,"")
    const key=name+".toki"
-   if(!name||/[\\/]/.test(name)||files.has(key)&&(!rename||key!==current)){
-     input.setCustomValidity("Choose a unique file name without slashes.");input.reportValidity();return
+   if(!name||name.includes("\\")||name.split("/").some(x=>!x.trim()||x==="."||x==="..")||files.has(key)&&(!rename||key!==current)){
+     input.setCustomValidity("Try a unique path like games/score.");input.reportValidity();return
    }
    if(rename){
      if(unreviewed.delete(current))unreviewed.add(key)
@@ -302,7 +313,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Pocket pet","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -403,9 +414,10 @@ $("format").onclick=()=>{
  if(result.length>60000)return status("File too large",true)
  code.value=result;code.oninput();code.focus()
 }
-code.oninput=()=>{draw();storeFiles();schedule()}
+code.oninput=()=>{remember();draw();storeFiles();schedule()}
 code.onscroll=sync;code.onkeyup=code.onclick=code.onselect=cursor
 code.onkeydown=e=>{
+ if(e.ctrlKey&&e.code==="Space"){e.preventDefault();complete();return}
  if(e.key==="Tab"&&!e.shiftKey&&code.selectionStart!==code.selectionEnd&&code.value.length<59999){
    e.preventDefault();code.setRangeText("  ",code.selectionStart,code.selectionEnd,"end");code.oninput()
  }
@@ -422,3 +434,101 @@ document.addEventListener("keydown",e=>{
 $("referenceClose").onclick=()=>$("reference").close()
 $("reference").querySelector("iframe").srcdoc=decodeURIComponent($("manual").textContent)
 select(current)
+
+function snapshots(){
+ try{return JSON.parse(localStorage.getItem("revisions:"+current))||[]}catch{return []}
+}
+function remember(){
+ const old=files.get(current),past=snapshots()
+ if(old===undefined||old===code.value||old===past[0]?.source)return
+ if(past.length&&Date.now()-past[0].time<3000)return
+ try{localStorage.setItem("revisions:"+current,JSON.stringify([{source:old,time:Date.now()},...past].slice(0,10)))}catch{}
+}
+function historyMenu(){
+ const b=openModal("Local history")
+ if(!snapshots().length)element("p",b,"Edit this file to create a restore point.")
+ for(const rev of snapshots())button(b,new Date(rev.time).toLocaleString()+" · "+rev.source.slice(0,28),"code",()=>{
+   modal.close();create("restored",rev.source,"",false)
+ })
+}
+function debugMenu(){
+ const b=openModal("Script debugger")
+ const line=element("input",b);line.type="number";line.min=1;line.placeholder="Breakpoint line";line.setAttribute("aria-label",line.placeholder)
+ const report=element("pre",b,"Step through a script or stop before a line runs.")
+ let start=1,running=false
+ function step(until){
+   if(running)return
+   const w=new Worker(workerURL)
+   running=true
+   const timer=setTimeout(()=>finish("Stopped after 3 seconds."),3000)
+   function finish(t){clearTimeout(timer);running=false;w.terminate();report.textContent=t}
+   w.onmessage=({data:d})=>{
+     if(!d.frame){start=1;return finish(d.error||"Finished.\n"+d.output)}
+     const f=d.frame;start=f.step+1
+     finish("Line "+f.line+"   ·   Step "+f.step+"\n"+code.value.split("\n")[f.line-1]+"\n\n"+f.vars.map(([k,v])=>k+" = "+v).join("\n"))
+   }
+   w.postMessage({source:code.value,debug:true,start,until,input:$("input").value.split("|").map(x=>x.trim())})
+ }
+ button(b,"Step","arrow",()=>step(0))
+ button(b,"Continue to breakpoint","run",()=>line.valueAsNumber>0?step(line.valueAsNumber):report.textContent="Enter a line number.")
+ button(b,"Restart","code",()=>{if(!running){start=1;step(0)}})
+}
+function complete(){
+ const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
+ const b=openModal("Complete · Ctrl Space")
+ const words=/^\s*(app|site|page|website) /m.test(code.value)?["title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
+   modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
+ })
+ if(!b.children.length)element("p",b,"No matches for "+prefix)
+}
+function builder(){
+ const b=openModal("Page builder")
+ if(!/^\s*(app|website|site|page) /m.test(code.value)){
+   button(b,"Create a page","plus",()=>{modal.close();create("page","app My page\ntitle Welcome");builder()});return
+ }
+ const rows=code.value.split("\n")
+ const commit=()=>{code.value=rows.join("\n");code.oninput();run();builder()}
+ element("p",b,"Drag rows or use arrows to change the order. Edit labels directly.")
+ let drag
+ rows.forEach((s,i)=>{
+   if(!s.trim()||s.trim().startsWith("#"))return
+   const row=element("div",b,null,"builderRow")
+   row.draggable=true;row.ondragstart=()=>drag=i;row.ondragover=e=>e.preventDefault()
+   row.ondrop=e=>{e.preventDefault();if(drag!=null){rows.splice(i,0,rows.splice(drag,1)[0]);commit()}}
+   const field=element("input",row);field.value=s;field.setAttribute("aria-label","Line "+(i+1))
+   field.oninput=()=>{rows[i]=field.value;code.value=rows.join("\n");code.oninput()}
+   for(const [label,j] of [["↑",i-1],["↓",i+1],["×",i]]){
+     const ctrl=element("button",row,label);ctrl.disabled=j<0||j>=rows.length
+     ctrl.setAttribute("aria-label",label+" line "+(i+1))
+     ctrl.onclick=()=>{rows.splice(i,1);if(j!==i)rows.splice(j,0,field.value);commit()}
+   }
+ })
+ for(const s of ["title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
+   button(b,s,"plus",()=>{rows.push(s);commit()})
+}
+function shell(){
+ const b=openModal("Toki terminal"),out=element("pre",b,"Try ls, run, open filename, build, debug or clear.")
+ const input=element("input",b);input.setAttribute("aria-label","Command");input.focus()
+ input.onkeydown=e=>{
+   if(e.key!=="Enter")return
+   const s=input.value.trim();input.value=""
+   if(s==="clear"){out.textContent="";return}
+   out.textContent+="\n› "+s+"\n"
+   if(s==="ls")out.textContent+=[...files.keys()].join("\n")
+   else if(s==="run"){modal.close();run(true)}
+   else if(s==="build")exportMenu()
+   else if(s==="debug")debugMenu()
+   else if(s.startsWith("open ")&&files.has(s.slice(5))){modal.close();select(s.slice(5))}
+   else out.textContent+="Unknown command or file."
+ }
+}
+$("lab").onclick=()=>{
+ const b=openModal("Workshop")
+ for(const [name,fn] of [["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
+   const list=openModal("Learn by changing code")
+   for(const [name,task] of [["First words","Print your own greeting"],["Calculator","Add a new operation"],["Functions","Change squares to cubes"]])
+     button(list,task,"arrow",()=>{modal.close();example(name)})
+ }],["Switch editor theme",()=>{document.body.classList.toggle("day");modal.close();try{localStorage.setItem("day",String(document.body.classList.contains("day")))}catch{}}]])button(b,name,"arrow",fn)
+}
+try{document.body.classList.toggle("day",localStorage.getItem("day")==="true")}catch{}

@@ -1,4 +1,7 @@
 const samples={
+ "Calculator":["app Calculator\ntheme ink\nanimate rise\ntitle Calculator\nask First number as a\nask Second number as b\n\nbutton Add\n  show a + b\nbutton Subtract show a - b\nbutton Multiply show a * b\nbutton Divide show a / b\n","Try changing the theme."],
+ "Orbit":["app Orbit\ntheme ink\nanimate rise\ncube Coral\ntitle Catch the comet\ntext Catch the comet ten times.\ngame comet\n","Try changing the theme."],
+
  "My API":["server Greetings\nget /api/health json {\"ok\":true,\"language\":\"Toki\"}\nget /api/hello/:name text Hello, {name}!\nget /api/search json {\"term\":\"{query.q}\"}\npost /api/greet json {\"message\":\"Welcome, {body.name}!\"}\n","Try a request.","","terminal"],
  "Pocket pet":[`# My first app
 app Pocket Pet

@@ -83,6 +83,8 @@ function serve(table,port=3000){
   const http=require("node:http")
   const server=http.createServer(async(req,res)=>{
     try{
+      const token=process.env.TOKI_TOKEN
+      if(token&&req.headers.authorization!=="Bearer "+token){res.writeHead(401,{"WWW-Authenticate":"Bearer"});res.end("Unauthorized");return}
       const options={method:req.method}
       if(req.method==="POST"){options.body=req;options.duplex="half"}
       const request=new Request("http://127.0.0.1"+req.url,options)

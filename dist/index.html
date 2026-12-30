@@ -34,6 +34,20 @@
 .paper :focus-visible{outline:3px solid #0877c1;outline-offset:2px}
 .paper .task{animation:addTask .18s ease-out}
 @keyframes addTask{from{transform:translateY(5px);opacity:.3}}
+.paper .numberField{display:grid;gap:6px;text-align:left;width:100%;font-size:14px}
+.orbit{height:130px;display:grid;place-items:center;perspective:540px}
+.solid{width:68px;height:68px;position:relative;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(32deg);color:#ff7857}
+.solid.Sky{color:#59c6ff}.solid.Mint{color:#96f1bd}
+.solid i{position:absolute;inset:0;background:currentColor;border:1px solid #fff8;border-radius:6px;transform:translateZ(34px)}
+.solid i:nth-child(2){transform:rotateY(90deg) translateZ(34px);filter:brightness(.75)}
+.solid i:nth-child(3){transform:rotateY(-90deg) translateZ(34px);filter:brightness(.85)}
+.solid i:nth-child(4){transform:rotateY(180deg) translateZ(34px)}
+.solid i:nth-child(5){transform:rotateX(90deg) translateZ(34px);filter:brightness(1.3)}
+.solid i:nth-child(6){transform:rotateX(-90deg) translateZ(34px)}
+.paper .arena{position:relative;width:100%;height:200px;border-radius:12px;background:radial-gradient(#8886 1px,transparent 1px) 0 0/16px 16px;border:1px solid #8886}
+.paper .arena button{position:absolute;left:42%;top:33%;width:48px;height:48px;padding:0;min-width:0;border-radius:50%;font-size:26px}
+@keyframes turnCube{to{transform:rotateX(-24deg) rotateY(392deg)}}
+@media(prefers-reduced-motion:no-preference){body:not(.quiet) .solid{animation:turnCube 12s linear infinite}}
 </style><style>:root{color-scheme:dark;--base:#161817;--dark:#111312;--line:#303330;--fg:#f2f4ef;--dim:#a3aaa4;--lime:#bdfa76;--speed:180ms;--ease:cubic-bezier(.2,.76,.24,1);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
 body{margin:0;background:var(--dark);color:var(--fg);font:15px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
@@ -172,6 +186,19 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 #reference{width:min(98vw,990px);height:92dvh;padding:0;overflow:hidden}
 #reference iframe{border:0;width:100%;height:100%;display:block}
 #reference>button{position:absolute;top:10px;right:15px;background:#343934;color:white}
+.builderRow{display:flex;align-items:center;gap:3px;cursor:grab;padding:3px 0}
+.builderRow input{min-width:0;flex:1;margin:0!important}
+.builderRow button{padding:7px!important;width:32px!important}
+#body pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono)}
+body.day main{background:#faf9f4;--lime:#247449}
+.day #paint{color:#252925}.day #paint b{color:#74329e}.day #paint strong{color:#125a86}.day #paint i{color:#286526}.day #paint em{color:#9a3920}.day #paint span,.day #nums{color:#656965}
+.day #line{background:#2137040a}.day #consoleBar{background:#202521}
+.day #tabs .selected{background:#343d31}
+@media(max-width:900px){#lab{font-size:0;gap:0}}
+@media(max-width:460px){.right{gap:0}header{padding:0 4px;gap:2px}#lab,#guide,#export,#toggle{padding:7px}}
+#files summary{cursor:pointer;padding:8px 12px;color:var(--dim);font-size:14px}
+#files details button{padding-left:24px}
+#files details button.selected{color:var(--lime);background:#293524}
 </style></head>
 <body>
 <header>
@@ -181,7 +208,7 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 <button id="run" data-icon="run" title="Run (Ctrl or ⌘ + Enter)">Run</button>
 <div class="right">
 <span id="saved"></span>
-<button id="guide" aria-label="Guide" data-icon="book">Guide</button>
+<button id="lab" data-icon="keys" aria-label="Workshop">Workshop</button><button id="guide" aria-label="Guide" data-icon="book">Guide</button>
 <button id="export" aria-label="Export" data-icon="download">Export</button>
 </div></header>
 <div id="work">
@@ -209,11 +236,11 @@ body.quiet *,body.quiet *::before,body.quiet *::after{animation:none!important;t
 <div id="stage"><div id="display"></div></div>
 </aside>
 </div>
-<footer><span id="status" role="status">Ready</span><span id="backend"></span><span id="pos"></span><span class="version">Toki 1.0 RC 3</span></footer>
+<footer><span id="status" role="status">Ready</span><span id="backend"></span><span id="pos"></span><span class="version">Toki Preview 4</span></footer>
 <div id="mobile"><button id="editMode" data-icon="code">Code</button><button id="viewMode" data-icon="eye">Preview</button></div>
 <input hidden type="file" id="file" accept=".toki,.txt">
 <dialog id="modal" aria-labelledby="heading"><div class="heading"><h2 id="heading"></h2><button data-icon="x" aria-label="Close" id="close"></button></div><div id="body"></div></dialog>
-<dialog id="reference" aria-label="Toki reference"><button id="referenceClose" aria-label="Close reference" data-icon="x"></button><iframe title="Toki language reference"></iframe></dialog><script type="text/plain" id="manual">%3C!doctype%20html%3E%3Chtml%20lang%3D%22en%22%3E%3Cmeta%20charset%3D%22utf-8%22%3E%3Cmeta%20name%3D%22viewport%22%20content%3D%22width%3Ddevice-width%2Cinitial-scale%3D1%22%3E%3Ctitle%3EToki%20Reference%3C%2Ftitle%3E%3Cstyle%3E*%7Bbox-sizing%3Aborder-box%7Dhtml%7Bscroll-padding-top%3A85px%7Dbody%7Bmargin%3A0%3Bfont%3A16px%2F1.65%20system-ui%2Csans-serif%3Bcolor%3A%23222921%3Bbackground%3A%23fafbf8%7Dheader%7Bheight%3A66px%3Bdisplay%3Aflex%3Bgap%3A24px%3Balign-items%3Acenter%3Bpadding%3A0%2064px%200%205%25%3Bbackground%3A%23171b17%3Bcolor%3A%23c0f68c%3Bposition%3Asticky%3Btop%3A0%3Bz-index%3A1%7Dheader%20b%7Bwhite-space%3Anowrap%3Bfont-size%3A20px%3Bletter-spacing%3A-1px%7Dinput%7Bpadding%3A10px%2012px%3Bwidth%3Amin(370px%2C60%25)%3Bmin-width%3A0%3Bborder%3A1px%20solid%20%23505950%3Bbackground%3A%23282f27%3Bcolor%3Awhite%3Bborder-radius%3A6px%3Bfont%3Ainherit%7Dinput%3A%3Aplaceholder%7Bcolor%3A%23ccd4c9%7D.layout%7Bmax-width%3A1160px%3Bmargin%3Aauto%3Bdisplay%3Agrid%3Bgrid-template-columns%3A220px%20minmax(0%2C1fr)%3Bgap%3A5%25%3Bpadding%3A32px%204%25%7Dnav%7Bposition%3Asticky%3Btop%3A90px%3Bmax-height%3Acalc(100vh%20-%20104px)%3Boverflow%3Aauto%3Balign-self%3Astart%7Da%7Bdisplay%3Ablock%3Bcolor%3A%233a4b37%3Btext-decoration%3Anone%3Bfont-size%3A14px%3Bpadding%3A6px%209px%3Bborder-left%3A2px%20solid%20%23d5dbd1%7Da%3Ahover%2Ca%3Afocus%7Bbackground%3A%23def2c9%3Bborder-color%3A%23366222%7Dh1%2Ch2%7Bline-height%3A1.15%3Bletter-spacing%3A-.045em%7Dh1%7Bfont-size%3Aclamp(32px%2C4vw%2C50px)%3Bmargin%3A0%7Dh2%7Bfont-size%3A28px%7Dsection%7Bmargin%3A34px%200%3Bborder-top%3A1px%20solid%20%23d4dcd2%7Dpre%7Bbackground%3A%23182019%3Bcolor%3A%23cbf3a4%3Bpadding%3A20px%3Bborder-radius%3A9px%3Boverflow%3Aauto%3Bfont%3A15px%2F1.7%20monospace%7Dp%7Boverflow-wrap%3Aanywhere%7D.scroll%7Boverflow%3Aauto%7Dtable%7Bborder-collapse%3Acollapse%3Bwidth%3A100%25%3Bfont-size%3A15px%7Dtd%2Cth%7Btext-align%3Aleft%3Bvertical-align%3Atop%3Bborder-bottom%3A1px%20solid%20%23dae0d7%3Bpadding%3A10px%7Dtd%3Afirst-child%7Bfont%3A14px%2F1.5%20monospace%3Bcolor%3A%23315927%7Dth%7Bbackground%3A%23e9efe4%7D%5Bhidden%5D%7Bdisplay%3Anone!important%7D%40media(max-width%3A740px)%7B.layout%7Bdisplay%3Ablock%7Dnav%7Bposition%3Astatic%3Bdisplay%3Aflex%3Boverflow%3Aauto%3Bmargin-bottom%3A20px%7Dnav%20a%7Bwhite-space%3Anowrap%7Dheader%7Bgap%3A10px%7Dheader%20b%7Bfont-size%3A17px%7Dinput%7Bfont-size%3A16px%7Dpre%7Bfont-size%3A14px%7D%7D%0A%3C%2Fstyle%3E%3Cheader%3E%3Cb%3EToki%20%2F%20Docs%3C%2Fb%3E%3Cinput%20type%3D%22search%22%20aria-label%3D%22Search%20the%20reference%22%20placeholder%3D%22Search%20documentation%22%3E%3C%2Fheader%3E%3Cdiv%20class%3D%22layout%22%3E%3Cnav%3E%3Ca%20href%3D%22%23s0%22%3EYour%20first%20minute%3C%2Fa%3E%3Ca%20href%3D%22%23s1%22%3EChoose%20a%20target%3C%2Fa%3E%3Ca%20href%3D%22%23s2%22%3EValues%20and%20names%3C%2Fa%3E%3Ca%20href%3D%22%23s3%22%3EOperators%20and%20control%20flow%3C%2Fa%3E%3Ca%20href%3D%22%23s4%22%3EFunctions%20and%20modules%3C%2Fa%3E%3Ca%20href%3D%22%23s5%22%3EStandard%20library%3C%2Fa%3E%3Ca%20href%3D%22%23s6%22%3EWebsites%20and%20apps%3C%2Fa%3E%3Ca%20href%3D%22%23s7%22%3EBackend%20servers%3C%2Fa%3E%3Ca%20href%3D%22%23s8%22%3ECommand%20reference%3C%2Fa%3E%3Ca%20href%3D%22%23s9%22%3ENative%20compilation%3C%2Fa%3E%3Ca%20href%3D%22%23s10%22%3EAndroid%20builds%3C%2Fa%3E%3Ca%20href%3D%22%23s11%22%3EDesktop%20builds%3C%2Fa%3E%3Ca%20href%3D%22%23s12%22%3EDiagnostics%20and%20limits%3C%2Fa%3E%3C%2Fnav%3E%3Cmain%3E%3Ch1%3EToki%20language%20reference%3C%2Fh1%3E%3Cp%3EToki%20Studio%201.0.0-rc.3%20%E2%80%A2%20A%20practical%20guide%20to%20scripts%2C%20apps%20and%20HTTP%20services.%0A%3C%2Fp%3E%3Cp%20hidden%20id%3D%22none%22%3ENo%20matches.%20Try%20a%20command%20like%20show%20or%20build.%3C%2Fp%3E%3Csection%20id%3D%22s0%22%3E%3Ch2%3EYour%20first%20minute%3C%2Fh2%3E%3Cp%3EOpen%20Studio%20and%20choose%20First%20words.%20Type%20one%20instruction%20per%20line.%20A%20green%20Run%20button%20starts%20the%20program.%20Ctrl%20or%20Command%20plus%20Enter%20also%20works.%20The%20browser%20needs%20no%20installation%20for%20these%20examples.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eshow%20Hello%2C%20Sai!%0Acount%20to%205%0Arepeat%202%20show%20Go!%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EThe%20first%20line%20prints%20text.%20The%20second%20prints%20%5B1%2C%202%2C%203%2C%204%2C%205%5D.%20The%20last%20prints%20Go!%20twice.%20Use%20show%20for%20plain%20words%20and%20say%20for%20expressions.%20A%20comment%20starts%20with%20%23.%20Keep%20comments%20on%20separate%20lines%20for%20show%20and%20page%20commands.%3C%2Fp%3E%3Cp%3EUse%20Insert%20to%20choose%20a%20command%20without%20typing.%20On%20phones%2C%20switch%20between%20Code%20and%20Preview%20at%20the%20bottom.%20Select%20My%20API%20for%20an%20HTTP%20example.%20Open%20Commands%20to%20search%20files%20and%20actions%20or%20reduce%20motion.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s1%22%3E%3Ch2%3EChoose%20a%20target%3C%2Fh2%3E%3Cp%3EThe%20first%20meaningful%20line%20selects%20the%20language%20mode.%20app%2C%20site%2C%20website%20and%20page%20begin%20a%20page%20program.%20server%20begins%20a%20route%20file.%20Other%20programs%20run%20as%20scripts.%20These%20modes%20are%20separate.%20Each%20file%20has%20one%20entry%20point.%3C%2Fp%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3ETarget%3C%2Fth%3E%3Cth%3EInput%3C%2Fth%3E%3Cth%3EOutput%3C%2Fth%3E%3Cth%3ERun%20with%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EBrowser%3C%2Ftd%3E%3Ctd%3EScript%3C%2Ftd%3E%3Ctd%3EConsole%20or%20chart%3C%2Ftd%3E%3Ctd%3ERun%20in%20Studio%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ENative%3C%2Ftd%3E%3Ctd%3EScript%3C%2Ftd%3E%3Ctd%3EMachine%20executable%3C%2Ftd%3E%3Ctd%3Ebuild%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EWebAssembly%3C%2Ftd%3E%3Ctd%3EBounded%20loop%3C%2Ftd%3E%3Ctd%3EModule%20exporting%20run()%3C%2Ftd%3E%3Ctd%3Ewasm%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EWebsite%3C%2Ftd%3E%3Ctd%3EPages%3C%2Ftd%3E%3Ctd%3EStandalone%20HTML%3C%2Ftd%3E%3Ctd%3Eweb%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EDesktop%3C%2Ftd%3E%3Ctd%3EPages%3C%2Ftd%3E%3Ctd%3EFLTK%20executable%3C%2Ftd%3E%3Ctd%3Edesktop%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EAndroid%3C%2Ftd%3E%3Ctd%3EPages%3C%2Ftd%3E%3Ctd%3ETest%20APK%3C%2Ftd%3E%3Ctd%3Eandroid%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EServer%3C%2Ftd%3E%3Ctd%3ERoutes%3C%2Ftd%3E%3Ctd%3ELocal%20HTTP%20process%3C%2Ftd%3E%3Ctd%3Eserve%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ECloudflare%3C%2Ftd%3E%3Ctd%3ERoutes%3C%2Ftd%3E%3Ctd%3EWorker%20module%3C%2Ftd%3E%3Ctd%3Eworker%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EAll%20command%20examples%20assume%20you%20are%20in%20the%20repository%20root.%20The%20compiler%20uses%20Node.js%2020%20or%20later%20with%20no%20npm%20dependencies.%20Use%20node%20cli.js%20--version%20to%20confirm%20your%20copy.%20Build%20the%20offline%20Studio%20with%20node%20build.js.%20Open%20dist%2Findex.html%20in%20a%20modern%20browser.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s2%22%3E%3Ch2%3EValues%20and%20names%3C%2Fh2%3E%3Cp%3ENames%20begin%20with%20a%20letter%20or%20underscore.%20Digits%20and%20combining%20marks%20can%20follow.%20Assignment%20creates%20a%20name%20in%20the%20current%20block%20or%20updates%20the%20nearest%20existing%20name.%20Blocks%20use%20end.%20Indentation%20improves%20readability.%20Put%20text%20in%20double%20quotes%20for%20expressions.%20The%20text%20after%20show%20is%20already%20literal.%20Interpolation%20inserts%20a%20scalar%20name%20in%20either%20form.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eplayer%20%3D%20%22Sai%22%0Aruns%20%3D%206%0Aruns%20%2B%3D%204%0Ashow%20Welcome%2C%20%24%7Bplayer%7D!%0Asay%20%22Score%22%2C%20runs%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EUse%20number%2C%20text%2C%20bool%20or%20list%20after%20a%20colon%20to%20check%20assignments.%20Literal%20mismatches%20may%20be%20detected%20during%20compilation.%20Other%20checks%20happen%20at%20runtime.%20Lists%20may%20contain%20mixed%20types.%20Numbers%20use%20double%20precision.%20Use%20integers%20within%20%C2%B19007199254740991%20for%20exact%20integer%20values.%20Division%20by%20zero%20and%20nonfinite%20arithmetic%20are%20errors.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Etotal%3A%20number%20%3D%200%0Aready%3A%20bool%20%3D%20true%0Aplayers%3A%20list%20%3D%20%5B%22Sai%22%2C%20%22Asha%22%5D%0Asay%20players%5B0%5D%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EIndices%20start%20at%20zero.%20Lists%20compare%20by%20identity.%20Builtins%20return%20fresh%20lists%20when%20transforming%20them.%20Boolean%20conditions%20treat%20zero%2C%20empty%20text%2C%20false%20and%20null%20as%20false.%20Lists%20are%20truthy.%20A%20function%20with%20no%20explicit%20return%20produces%20null.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s3%22%3E%3Ch2%3EOperators%20and%20control%20flow%3C%2Fh2%3E%3Cp%3EFrom%20low%20precedence%20to%20high%2C%20operators%20are%20or%2C%20and%2C%20equality%20(%3D%3D%20and%20!%3D)%2C%20comparisons%20(%26lt%3B%20%26lt%3B%3D%20%26gt%3B%20%26gt%3B%3D)%2C%20addition%20and%20subtraction%2C%20multiplication%2C%20division%20and%20remainder%2C%20then%20unary%20not%20and%20minus.%20Parentheses%20override%20precedence.%20Logical%20operations%20short%20circuit%20and%20return%20the%20selected%20operand.%20Use%20%2B%20to%20join%20two%20strings.%20Use%20%2B%3D%2C%20-%3D%20or%20*%3D%20to%20update%20a%20name.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Escore%20%3D%200%0Afor%20ball%20in%20%5B4%2C%201%2C%200%2C%206%2C%202%2C%206%5D%0A%20%20score%20%2B%3D%20ball%0Aend%0Aif%20score%20%26gt%3B%3D%2018%0A%20%20show%20You%20won!%0Aelse%0A%20%20say%20%22Still%20needed%22%2C%2018%20-%20score%0Aend%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3Erepeat%20accepts%20a%20nonnegative%20whole%20number.%20The%20word%20times%20is%20optional.%20A%20one-line%20repeat%20can%20use%20say%20or%20a%20literal%20count%20with%20show.%20A%20one-line%20if%20accepts%20say.%20Use%20while%20for%20a%20condition%20that%20changes%20during%20the%20loop.%3C%2Fp%3E%3Cpre%3E%3Ccode%3En%20%3D%203%0Awhile%20n%20%26gt%3B%200%0A%20%20say%20n%0A%20%20n%20-%3D%201%0Aend%0Aif%20n%20%3D%3D%200%20say%20%22Done%22%0A%3C%2Fcode%3E%3C%2Fpre%3E%3C%2Fsection%3E%3Csection%20id%3D%22s4%22%3E%3Ch2%3EFunctions%20and%20modules%3C%2Fh2%3E%3Cp%3EDefine%20a%20function%20before%20calling%20it.%20Functions%20see%20their%20own%20parameters%20and%20locals.%20Recursion%20is%20supported.%20A%20one-line%20definition%20returns%20its%20expression.%20Use%20return%20in%20longer%20functions.%20assert%20stops%20on%20a%20false%20condition.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Efn%20double(n)%20%3D%20n%20*%202%0Afn%20cost(price%2C%20quantity)%0A%20%20return%20price%20*%20quantity%0Aend%0Aassert%20double(5)%20%3D%3D%2010%0Asay%20cost(20%2C%203)%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EIn%20scripts%20on%20the%20CLI%2C%20use%20a%20top-level%20import%20at%20the%20left%20margin.%20The%20loader%20expands%20files%20once%20within%20the%20main%20program%20directory.%20It%20limits%20a%20project%20to%2050%20source%20files.%20Error%20locations%20refer%20to%20the%20expanded%20text.%20Studio%20files%20are%20independent.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Euse%20%22math.toki%22%0Aassert%20square(9)%20%3D%3D%2081%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3ERun%20node%20cli.js%20test%20examples%2Ftests.toki%20to%20try%20the%20module%20example.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s5%22%3E%3Ch2%3EStandard%20library%3C%2Fh2%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3EFunction%3C%2Fth%3E%3Cth%3EMeaning%3C%2Fth%3E%3Cth%3EExample%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Erange(n)%3C%2Ftd%3E%3Ctd%3EIntegers%201%20through%20n%3C%2Ftd%3E%3Ctd%3Erange(3)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Elen(value)%3C%2Ftd%3E%3Ctd%3EList%20size%20or%20Unicode%20code%20points%3C%2Ftd%3E%3Ctd%3Elen(%22Sai%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Esum%2C%20mean%2C%20median%3C%2Ftd%3E%3Ctd%3ETotal%2C%20average%20or%20midpoint%3C%2Ftd%3E%3Ctd%3Emean(%5B2%2C%204%5D)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Emin%2C%20max%3C%2Ftd%3E%3Ctd%3ESmallest%20or%20largest%20number%3C%2Ftd%3E%3Ctd%3Emax(%5B2%2C%204%5D)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Esorted%2C%20reverse%2C%20unique%3C%2Ftd%3E%3Ctd%3ESort%20numbers%2C%20reverse%20or%20remove%20repeats%3C%2Ftd%3E%3Ctd%3Eunique(%5B4%2C%204%2C%206%5D)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etake%2C%20drop%3C%2Ftd%3E%3Ctd%3EFirst%20n%20items%20or%20everything%20after%20them%3C%2Ftd%3E%3Ctd%3Etake(%5B1%2C%202%5D%2C%201)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eappend%3C%2Ftd%3E%3Ctd%3ECopy%20with%20an%20extra%20item%3C%2Ftd%3E%3Ctd%3Eappend(%5B1%5D%2C%202)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Econtains%3C%2Ftd%3E%3Ctd%3EMembership%20or%20substring%3C%2Ftd%3E%3Ctd%3Econtains(%22Toki%22%2C%20%22ok%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ejoin%2C%20split%3C%2Ftd%3E%3Ctd%3EConvert%20between%20text%20and%20a%20list%3C%2Ftd%3E%3Ctd%3Ejoin(%5B1%2C%202%5D%2C%20%22%2C%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eupper%2C%20lower%3C%2Ftd%3E%3Ctd%3EChange%20letter%20case%3C%2Ftd%3E%3Ctd%3Eupper(%22hello%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eabs%2C%20sqrt%3C%2Ftd%3E%3Ctd%3EMagnitude%20or%20square%20root%3C%2Ftd%3E%3Ctd%3Esqrt(16)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Efloor%2C%20ceil%2C%20round%3C%2Ftd%3E%3Ctd%3ERound%20down%2C%20up%20or%20to%20nearest%3C%2Ftd%3E%3Ctd%3Eround(4.6)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etext%2C%20number%3C%2Ftd%3E%3Ctd%3EConvert%20a%20scalar%20or%20numeric%20text%3C%2Ftd%3E%3Ctd%3Enumber(%2242%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eask%3C%2Ftd%3E%3Ctd%3ERead%20one%20answer%3C%2Ftd%3E%3Ctd%3Eask(%22Name%3F%22)%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EUse%20the%20Input%20tab%20in%20Studio.%20Separate%20answers%20with%20a%20vertical%20bar.%20A%20terminal%20reads%20one%20line%20per%20question.%20chart%20accepts%201%20to%2080%20numbers.%20The%20browser%20shows%20the%20last%20chart%20and%20the%20CLI%20uses%20text%20bars.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Ename%20%3D%20ask%20%22Your%20name%3F%22%0Asay%20%22Welcome%2C%22%2C%20name%0Achart%20%5B4%2C%201%2C%200%2C%206%2C%202%2C%206%5D%0A%3C%2Fcode%3E%3C%2Fpre%3E%3C%2Fsection%3E%3Csection%20id%3D%22s6%22%3E%3Ch2%3EWebsites%20and%20apps%3C%2Fh2%3E%3Cp%3EStart%20with%20website%20or%20app.%20Write%20words%20directly%20after%20each%20command.%20A%20page%20starts%20another%20view%20in%20the%20same%20file.%20Link%20names%20are%20case%20sensitive.%20Export%20as%20HTML%20for%20a%20standalone%20file.%20An%20external%20link%20needs%20an%20HTTPS%20address.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Ewebsite%20Home%0Ascene%20meadow%0Atitle%20Hello%20from%20Toki%0Atext%20This%20is%20my%20first%20site.%0Abutton%20About%20open%20About%3C%2Fcode%3E%3C%2Fpre%3E%3Cpre%3E%3Ccode%3Epage%20About%0Atheme%20sky%0Atitle%20About%20me%0Alist%20Cricket%2C%20Reading%2C%20Coding%0Abutton%20Back%20open%20Home%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3ETry%20this%20app.%20Each%20button%20changes%20the%20current%20score.%20The%20shorter%20%2B1%20form%20means%20add%201.%20Use%20-1%20to%20take%20a%20point%20away.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eapp%20My%20Pet%0Apet%20bunny%0Atitle%20Cookie%0Ascore%20Love%0Abutton%20Feed%20%2B1%0Abutton%20Play%20%2B2%0Abutton%20Start%20over%20reset%3C%2Fcode%3E%3C%2Fpre%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3ECommand%3C%2Fth%3E%3Cth%3EPurpose%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etheme%20mint%3C%2Ftd%3E%3Ctd%3EAlso%20sky%2C%20peach%2C%20lemon%20or%20ink%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Escene%20meadow%3C%2Ftd%3E%3Ctd%3EAlso%20sunset%20or%20night%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Epet%20cat%3C%2Ftd%3E%3Ctd%3EAlso%20bunny%20or%20fox%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etitle%2C%20text%2C%20note%3C%2Ftd%3E%3Ctd%3EHeading%2C%20paragraph%20or%20small%20note%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Elist%20One%2C%20Two%3C%2Ftd%3E%3Ctd%3EDisplay%20a%20list%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Einput%20Your%20name%3C%2Ftd%3E%3Ctd%3EOne%20text%20field%20per%20page%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Hi%20show%20Hello%20%7Binput%7D%3C%2Ftd%3E%3Ctd%3EDisplay%20the%20field%20value%20in%20a%20greeting%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Escore%20Points%3C%2Ftd%3E%3Ctd%3ECreate%20a%20counter%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Score%20add%204%3C%2Ftd%3E%3Ctd%3EIncrease%20points%20by%20four%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Undo%20take%204%3C%2Ftd%3E%3Ctd%3EDecrease%20points%20by%20four%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Home%20open%20Start%3C%2Ftd%3E%3Ctd%3ESwitch%20to%20a%20named%20page%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Elink%20Read%20visit%20https%3A%2F%2Fexample.org%3C%2Ftd%3E%3Ctd%3EOpen%20an%20HTTPS%20page%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etasks%20My%20list%3C%2Ftd%3E%3Ctd%3EAdd%2C%20tick%20and%20remove%20tasks%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EEach%20page%20allows%20one%20scene%2C%20pet%2C%20score%2C%20input%20and%20checklist.%20Up%20to%2040%20pages%20and%20120%20content%20lines%20per%20page%20are%20supported.%20App%20data%20lives%20in%20memory%20for%20the%20current%20run.%20Rebuilding%20resets%20it.%20Studio%20stores%20source%20files%20in%20local%20browser%20storage.%20Export%20a%20backup%20before%20clearing%20browser%20data.%20Never%20put%20secrets%20in%20a%20program.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s7%22%3E%3Ch2%3EBackend%20servers%3C%2Fh2%3E%3Cp%3ESelect%20My%20API%20in%20Studio%20to%20simulate%20requests.%20To%20listen%20on%20a%20real%20socket%2C%20run%20node%20cli.js%20serve%20examples%2Fserver.toki%203000.%20The%20default%20port%20is%203000.%20The%20server%20binds%20only%20to%20127.0.0.1.%20Use%20Ctrl%2BC%20to%20stop%20it.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eserver%20Greetings%0Aget%20%2Fapi%2Fhealth%20json%20%7B%22ok%22%3Atrue%7D%0Aget%20%2Fapi%2Fhello%2F%3Aname%20text%20Hello%2C%20%7Bname%7D!%0Aget%20%2Fapi%2Fsearch%20json%20%7B%22term%22%3A%22%7Bquery.q%7D%22%7D%0Apost%20%2Fapi%2Fgreet%20json%20%7B%22message%22%3A%22Welcome%2C%20%7Bbody.name%7D!%22%7D%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EPaths%20use%20%3Aname%20for%20a%20segment.%20Responses%20interpolate%20parameters%2C%20query%20fields%20and%20top-level%20JSON%20body%20properties%20as%20text.%20Literal%20paths%20have%20priority.%20A%20missing%20field%20produces%20empty%20text.%20The%20response%20type%20is%20text%20or%20json.%20The%20POST%20body%20must%20be%20a%20JSON%20object%20of%20at%20most%2016384%20bytes.%20Up%20to%20100%20routes%20are%20allowed.%20There%20is%20no%20database%2C%20authentication%20framework%20or%20arbitrary%20user%20code%20execution%20inside%20a%20route.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Ecurl%20http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fhello%2FSai%0Acurl%20-X%20POST%20http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fgreet%20-H%20'Content-Type%3A%20application%2Fjson'%20-d%20'%7B%22name%22%3A%22Sai%22%7D'%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EThe%20first%20request%20returns%20Hello%2C%20Sai!%20The%20second%20returns%20a%20JSON%20greeting.%20Export%20a%20module%20with%20node%20cli.js%20worker%20examples%2Fserver.toki%20worker.mjs.%20Studio%20also%20offers%20Worker%20export.%20Deploying%20a%20user's%20own%20module%20is%20a%20separate%20action.%20The%20hosted%20IDE%20runs%20the%20bundled%20example%20under%20%2Fapi%2F.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s8%22%3E%3Ch2%3ECommand%20reference%3C%2Fh2%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3ECommand%3C%2Fth%3E%3Cth%3EEffect%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20file.toki%3C%2Ftd%3E%3Ctd%3ERun%20a%20script%20or%20start%20a%20server%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20check%20file.toki%3C%2Ftd%3E%3Ctd%3EParse%20and%20validate%20without%20running%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20fmt%20file.toki%3C%2Ftd%3E%3Ctd%3EPrint%20formatted%20source%20to%20stdout%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20test%20file.toki%3C%2Ftd%3E%3Ctd%3ERun%20assertions%2C%20stopping%20at%20first%20failure%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20build%20file.toki%20program%3C%2Ftd%3E%3Ctd%3ECompile%20a%20script%20or%20desktop%20app%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20wasm%20file.toki%20loop.wasm%3C%2Ftd%3E%3Ctd%3EExport%20an%20eligible%20loop%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20web%20file.toki%20index.html%3C%2Ftd%3E%3Ctd%3ECompile%20offline%20HTML%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20android%20file.toki%20app.apk%3C%2Ftd%3E%3Ctd%3EBuild%20a%20test%20APK%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20desktop%20file.toki%20app%3C%2Ftd%3E%3Ctd%3ECompile%20a%20desktop%20executable%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20serve%20file.toki%203000%3C%2Ftd%3E%3Ctd%3EStart%20a%20local%20API%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20worker%20file.toki%20api.mjs%3C%2Ftd%3E%3Ctd%3EWrite%20a%20Worker%20ES%20module%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EBuild%20commands%20refuse%20existing%20output%20paths.%20Use%20a%20fresh%20name.%20A%20failed%20command%20reports%20an%20error%20on%20stderr%20and%20exits%20with%20a%20nonzero%20status.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s9%22%3E%3Ch2%3ENative%20compilation%3C%2Fh2%3E%3Cp%3EInstall%20Node.js%20and%20a%20C%2B%2B17%20compiler%20with%20floating-point%20std%3A%3Ato_chars%20support.%20GCC%2014%20was%20used%20for%20verification.%20Set%20CXX%20to%20select%20another%20executable.%20Bounded%20integer%20loops%20retain%20the%20optimized%20C%20path%2C%20selected%20with%20CC.%20General%20scripts%20compile%20to%20C%2B%2B%20and%20then%20machine%20code.%20No%20Node%20runtime%20is%20needed%20to%20run%20the%20resulting%20program.%20Standard%20system%20libraries%20may%20be%20required.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20build%20examples%2Fnative.toki%20demo%0A.%2Fdemo%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EOn%20Windows%20use%20demo.exe%20as%20the%20output%20and%20run%20.%5Cdemo.exe%20in%20PowerShell.%20The%20native%20runtime%20supports%20functions%2C%20lists%2C%20input%2C%20charts%20and%20control%20flow.%20Native%20text%20casing%20currently%20covers%20ASCII.%20Floating-point%20formatting%2C%20numeric%20conversion%20and%20resource%20accounting%20may%20differ%20from%20JavaScript.%20Native%20recursion%20is%20capped%20at%20512%20calls.%20The%20WebAssembly%20target%20remains%20limited%20to%20single-variable%20bounded%20integer%20loops.%20Server%20routes%20use%20Node%20or%20Workers.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s10%22%3E%3Ch2%3EAndroid%20builds%3C%2Fh2%3E%3Cp%3EUse%20JDK%2017%20or%2021%2C%20SDK%20Platform%2035%20and%20Android%20Build%20Tools%2035.0.0.%20Set%20ANDROID_HOME%20to%20the%20SDK%20directory.%20The%20java%20and%20keytool%20commands%20must%20be%20on%20PATH.%20Run%20from%20the%20compiler%20repository.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20android%20examples%2Fpocket-pet.toki%20PocketPet.apk%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EThe%20compiler%20packages%20platform%20widgets%2C%20Android%20activity%20code%20and%20generated%20artwork.%20It%20uses%20aapt2%2C%20D8%2C%20zipalign%20and%20apksigner.%20The%20minimum%20API%20is%2026.%20The%20APK%20uses%20a%20temporary%20test%20key%20that%20is%20discarded%20after%20compilation.%20A%20second%20build%20with%20the%20same%20title%20cannot%20update%20an%20existing%20installation%20signed%20by%20another%20key.%20Use%20different%20titles%20for%20parallel%20tests.%20Test%20packages%20are%20not%20signed%20for%20store%20release.%20The%20compiler%20does%20not%20install%20them%20on%20devices.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s11%22%3E%3Ch2%3EDesktop%20builds%3C%2Fh2%3E%3Cp%3EInstall%20a%20C%2B%2B17%20toolchain%20and%20FLTK%201.3%20development%20files.%20On%20Linux%2C%20make%20fltk-config%20available%20on%20PATH.%20Alternatively%20set%20FLTK_ROOT%20to%20an%20installation%20with%20include%20and%20lib%20directories.%20Windows%20builds%20use%20MinGW-w64%20and%20a%20compatible%20FLTK%20build.%20The%20desktop%20target%20is%20based%20in%20part%20on%20the%20work%20of%20the%20FLTK%20project%20(https%3A%2F%2Fwww.fltk.org).%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20desktop%20examples%2Fscore-keeper.toki%20score%0A.%2Fscore%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EIn%20PowerShell%20choose%20score.exe%20and%20run%20.%5Cscore.exe.%20A%20desktop%20build%20uses%20toolkit%20controls%20and%20a%20scrollable%20window.%20It%20shares%20pages%20and%20actions%20with%20the%20browser.%20Layout%2C%20typography%2C%20artwork%20scaling%20and%20animations%20vary%20by%20platform.%20Run%20an%20executable%20with%20--smoke%20to%20construct%20controls%20and%20check%20basic%20actions%20without%20opening%20a%20window.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s12%22%3E%3Ch2%3EDiagnostics%20and%20limits%3C%2Fh2%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3EMessage%3C%2Fth%3E%3Cth%3EWhat%20to%20try%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ESet%20a%20name%20first%3C%2Ftd%3E%3Ctd%3ECheck%20the%20spelling%20or%20assign%20a%20value%20before%20using%20it%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EExpected%20end%3C%2Ftd%3E%3Ctd%3EClose%20the%20last%20block%20or%20switch%20to%20a%20one-line%20form%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EIndex%20outside%20list%3C%2Ftd%3E%3Ctd%3EStart%20at%20zero%20and%20stop%20before%20len(items)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EExpected%20a%20number%3C%2Ftd%3E%3Ctd%3EConvert%20an%20answer%20with%20number()%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EAdd%20a%20page%20named%20X%3C%2Ftd%3E%3Ctd%3EMatch%20the%20page%20name%20in%20the%20open%20command%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EOutput%20already%20exists%3C%2Ftd%3E%3Ctd%3EChoose%20another%20output%20filename%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ECannot%20find%20fltk-config%3C%2Ftd%3E%3Ctd%3EInstall%20FLTK%20development%20tools%20or%20set%20FLTK_ROOT%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EMissing%20ANDROID_HOME%3C%2Ftd%3E%3Ctd%3EPoint%20it%20at%20the%20SDK%20root%2C%20not%20the%20build-tools%20folder%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EStudio%20stops%20a%20script%20worker%20after%20three%20seconds.%20Scripts%20have%20limits%20of%2060000%20source%20units%2C%2064000%20output%20units%20and%20five%20million%20combined%20loop%20steps%20and%20function%20calls.%20range%20accepts%20up%20to%20100000.%20Partial%20allocation%20accounting%20is%20not%20a%20security%20boundary.%20Use%20trusted%20programs%20only.%20The%20desktop%20and%20Android%20builds%20are%20experimental.%20A%20successful%20package%20verification%20does%20not%20establish%20device%20compatibility.%3C%2Fp%3E%3C%2Fsection%3E%3C%2Fmain%3E%3C%2Fdiv%3E%3Cscript%3Econst%20input%3Ddocument.querySelector(%22input%22)%0Aconst%20anchors%3D%5B...document.querySelectorAll(%22nav%20a%22)%5D%0Ainput.oninput%3D()%3D%3E%7B%0A%20const%20q%3Dinput.value.trim().toLowerCase()%0A%20let%20matches%3D0%0A%20document.querySelectorAll(%22section%22).forEach((section%2Ci)%3D%3E%7B%0A%20%20%20const%20hidden%3D!section.textContent.toLowerCase().includes(q)%0A%20%20%20anchors%5Bi%5D.hidden%3Dsection.hidden%3Dhidden%0A%20%20%20if(!hidden)matches%2B%2B%0A%20%7D)%0A%20document.getElementById(%22none%22).hidden%3Dmatches%3E0%0A%20window.scrollTo(0%2C0)%0A%7D%0A%3C%2Fscript%3E%3C%2Fhtml%3E</script><script id="engine" type="text/plain">"use strict";
+<dialog id="reference" aria-label="Toki reference"><button id="referenceClose" aria-label="Close reference" data-icon="x"></button><iframe title="Toki language reference"></iframe></dialog><script type="text/plain" id="manual">%3C!doctype%20html%3E%3Chtml%20lang%3D%22en%22%3E%3Cmeta%20charset%3D%22utf-8%22%3E%3Cmeta%20name%3D%22viewport%22%20content%3D%22width%3Ddevice-width%2Cinitial-scale%3D1%22%3E%3Ctitle%3EToki%20Reference%3C%2Ftitle%3E%3Cstyle%3E*%7Bbox-sizing%3Aborder-box%7Dhtml%7Bscroll-padding-top%3A85px%7Dbody%7Bmargin%3A0%3Bfont%3A16px%2F1.65%20system-ui%2Csans-serif%3Bcolor%3A%23222921%3Bbackground%3A%23fafbf8%7Dheader%7Bheight%3A66px%3Bdisplay%3Aflex%3Bgap%3A24px%3Balign-items%3Acenter%3Bpadding%3A0%2064px%200%205%25%3Bbackground%3A%23171b17%3Bcolor%3A%23c0f68c%3Bposition%3Asticky%3Btop%3A0%3Bz-index%3A1%7Dheader%20b%7Bwhite-space%3Anowrap%3Bfont-size%3A20px%3Bletter-spacing%3A-1px%7Dinput%7Bpadding%3A10px%2012px%3Bwidth%3Amin(370px%2C60%25)%3Bmin-width%3A0%3Bborder%3A1px%20solid%20%23505950%3Bbackground%3A%23282f27%3Bcolor%3Awhite%3Bborder-radius%3A6px%3Bfont%3Ainherit%7Dinput%3A%3Aplaceholder%7Bcolor%3A%23ccd4c9%7D.layout%7Bmax-width%3A1160px%3Bmargin%3Aauto%3Bdisplay%3Agrid%3Bgrid-template-columns%3A220px%20minmax(0%2C1fr)%3Bgap%3A5%25%3Bpadding%3A32px%204%25%7Dnav%7Bposition%3Asticky%3Btop%3A90px%3Bmax-height%3Acalc(100vh%20-%20104px)%3Boverflow%3Aauto%3Balign-self%3Astart%7Da%7Bdisplay%3Ablock%3Bcolor%3A%233a4b37%3Btext-decoration%3Anone%3Bfont-size%3A14px%3Bpadding%3A6px%209px%3Bborder-left%3A2px%20solid%20%23d5dbd1%7Da%3Ahover%2Ca%3Afocus%7Bbackground%3A%23def2c9%3Bborder-color%3A%23366222%7Dh1%2Ch2%7Bline-height%3A1.15%3Bletter-spacing%3A-.045em%7Dh1%7Bfont-size%3Aclamp(32px%2C4vw%2C50px)%3Bmargin%3A0%7Dh2%7Bfont-size%3A28px%7Dsection%7Bmargin%3A34px%200%3Bborder-top%3A1px%20solid%20%23d4dcd2%7Dpre%7Bbackground%3A%23182019%3Bcolor%3A%23cbf3a4%3Bpadding%3A20px%3Bborder-radius%3A9px%3Boverflow%3Aauto%3Bfont%3A15px%2F1.7%20monospace%7Dp%7Boverflow-wrap%3Aanywhere%7D.scroll%7Boverflow%3Aauto%7Dtable%7Bborder-collapse%3Acollapse%3Bwidth%3A100%25%3Bfont-size%3A15px%7Dtd%2Cth%7Btext-align%3Aleft%3Bvertical-align%3Atop%3Bborder-bottom%3A1px%20solid%20%23dae0d7%3Bpadding%3A10px%7Dtd%3Afirst-child%7Bfont%3A14px%2F1.5%20monospace%3Bcolor%3A%23315927%7Dth%7Bbackground%3A%23e9efe4%7D%5Bhidden%5D%7Bdisplay%3Anone!important%7D%40media(max-width%3A740px)%7B.layout%7Bdisplay%3Ablock%7Dnav%7Bposition%3Astatic%3Bdisplay%3Aflex%3Boverflow%3Aauto%3Bmargin-bottom%3A20px%7Dnav%20a%7Bwhite-space%3Anowrap%7Dheader%7Bgap%3A10px%7Dheader%20b%7Bfont-size%3A17px%7Dinput%7Bfont-size%3A16px%7Dpre%7Bfont-size%3A14px%7D%7D%0A%3C%2Fstyle%3E%3Cheader%3E%3Cb%3EToki%20%2F%20Docs%3C%2Fb%3E%3Cinput%20type%3D%22search%22%20aria-label%3D%22Search%20the%20reference%22%20placeholder%3D%22Search%20documentation%22%3E%3C%2Fheader%3E%3Cdiv%20class%3D%22layout%22%3E%3Cnav%3E%3Ca%20href%3D%22%23s0%22%3EYour%20first%20minute%3C%2Fa%3E%3Ca%20href%3D%22%23s1%22%3EChoose%20a%20target%3C%2Fa%3E%3Ca%20href%3D%22%23s2%22%3EValues%20and%20names%3C%2Fa%3E%3Ca%20href%3D%22%23s3%22%3EOperators%20and%20control%20flow%3C%2Fa%3E%3Ca%20href%3D%22%23s4%22%3EFunctions%20and%20modules%3C%2Fa%3E%3Ca%20href%3D%22%23s5%22%3EStandard%20library%3C%2Fa%3E%3Ca%20href%3D%22%23s6%22%3EWebsites%20and%20apps%3C%2Fa%3E%3Ca%20href%3D%22%23s7%22%3EBackend%20servers%3C%2Fa%3E%3Ca%20href%3D%22%23s8%22%3ECommand%20reference%3C%2Fa%3E%3Ca%20href%3D%22%23s9%22%3ENative%20compilation%3C%2Fa%3E%3Ca%20href%3D%22%23s10%22%3EAndroid%20builds%3C%2Fa%3E%3Ca%20href%3D%22%23s11%22%3EDesktop%20builds%3C%2Fa%3E%3Ca%20href%3D%22%23s12%22%3EDiagnostics%20and%20limits%3C%2Fa%3E%3Ca%20href%3D%22%23s13%22%3EStudio%20Workshop%3C%2Fa%3E%3Ca%20href%3D%22%23s14%22%3EInteractive%20web%20pages%3C%2Fa%3E%3Ca%20href%3D%22%23s15%22%3ETyped%20functions%20and%20LLVM%3C%2Fa%3E%3Ca%20href%3D%22%23s16%22%3ELocal%20packages%20and%20databases%3C%2Fa%3E%3Ca%20href%3D%22%23s17%22%3ENetwork%20access%20and%20AI%3C%2Fa%3E%3Ca%20href%3D%22%23s18%22%3EAndroid%20release%20configuration%3C%2Fa%3E%3C%2Fnav%3E%3Cmain%3E%3Ch1%3EToki%20language%20reference%3C%2Fh1%3E%3Cp%3EToki%20Studio%201.0.0-rc.4%20%E2%80%A2%20A%20practical%20guide%20to%20scripts%2C%20apps%20and%20HTTP%20services.%0A%3C%2Fp%3E%3Cp%20hidden%20id%3D%22none%22%3ENo%20matches.%20Try%20a%20command%20like%20show%20or%20build.%3C%2Fp%3E%3Csection%20id%3D%22s0%22%3E%3Ch2%3EYour%20first%20minute%3C%2Fh2%3E%3Cp%3EOpen%20Studio%20and%20choose%20First%20words.%20Type%20one%20instruction%20per%20line.%20A%20green%20Run%20button%20starts%20the%20program.%20Ctrl%20or%20Command%20plus%20Enter%20also%20works.%20The%20browser%20needs%20no%20installation%20for%20these%20examples.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eshow%20Hello%2C%20Sai!%0Acount%20to%205%0Arepeat%202%20show%20Go!%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EThe%20first%20line%20prints%20text.%20The%20second%20prints%20%5B1%2C%202%2C%203%2C%204%2C%205%5D.%20The%20last%20prints%20Go!%20twice.%20Use%20show%20for%20plain%20words%20and%20say%20for%20expressions.%20A%20comment%20starts%20with%20%23.%20Keep%20comments%20on%20separate%20lines%20for%20show%20and%20page%20commands.%3C%2Fp%3E%3Cp%3EUse%20Insert%20to%20choose%20a%20command%20without%20typing.%20On%20phones%2C%20switch%20between%20Code%20and%20Preview%20at%20the%20bottom.%20Select%20My%20API%20for%20an%20HTTP%20example.%20Open%20Commands%20to%20search%20files%20and%20actions%20or%20reduce%20motion.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s1%22%3E%3Ch2%3EChoose%20a%20target%3C%2Fh2%3E%3Cp%3EThe%20first%20meaningful%20line%20selects%20the%20language%20mode.%20app%2C%20site%2C%20website%20and%20page%20begin%20a%20page%20program.%20server%20begins%20a%20route%20file.%20Other%20programs%20run%20as%20scripts.%20These%20modes%20are%20separate.%20Each%20file%20has%20one%20entry%20point.%3C%2Fp%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3ETarget%3C%2Fth%3E%3Cth%3EInput%3C%2Fth%3E%3Cth%3EOutput%3C%2Fth%3E%3Cth%3ERun%20with%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EBrowser%3C%2Ftd%3E%3Ctd%3EScript%3C%2Ftd%3E%3Ctd%3EConsole%20or%20chart%3C%2Ftd%3E%3Ctd%3ERun%20in%20Studio%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ENative%3C%2Ftd%3E%3Ctd%3EScript%3C%2Ftd%3E%3Ctd%3EMachine%20executable%3C%2Ftd%3E%3Ctd%3Ebuild%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EWebAssembly%3C%2Ftd%3E%3Ctd%3EBounded%20loop%3C%2Ftd%3E%3Ctd%3EModule%20exporting%20run()%3C%2Ftd%3E%3Ctd%3Ewasm%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EWebsite%3C%2Ftd%3E%3Ctd%3EPages%3C%2Ftd%3E%3Ctd%3EStandalone%20HTML%3C%2Ftd%3E%3Ctd%3Eweb%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EDesktop%3C%2Ftd%3E%3Ctd%3EPages%3C%2Ftd%3E%3Ctd%3EFLTK%20executable%3C%2Ftd%3E%3Ctd%3Edesktop%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EAndroid%3C%2Ftd%3E%3Ctd%3EPages%3C%2Ftd%3E%3Ctd%3ETest%20APK%3C%2Ftd%3E%3Ctd%3Eandroid%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EServer%3C%2Ftd%3E%3Ctd%3ERoutes%3C%2Ftd%3E%3Ctd%3ELocal%20HTTP%20process%3C%2Ftd%3E%3Ctd%3Eserve%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ECloudflare%3C%2Ftd%3E%3Ctd%3ERoutes%3C%2Ftd%3E%3Ctd%3EWorker%20module%3C%2Ftd%3E%3Ctd%3Eworker%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EAll%20command%20examples%20assume%20you%20are%20in%20the%20repository%20root.%20The%20compiler%20uses%20Node.js%2020%20or%20later%20with%20no%20npm%20dependencies.%20Use%20node%20cli.js%20--version%20to%20confirm%20your%20copy.%20Build%20the%20offline%20Studio%20with%20node%20build.js.%20Open%20dist%2Findex.html%20in%20a%20modern%20browser.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s2%22%3E%3Ch2%3EValues%20and%20names%3C%2Fh2%3E%3Cp%3ENames%20begin%20with%20a%20letter%20or%20underscore.%20Digits%20and%20combining%20marks%20can%20follow.%20Assignment%20creates%20a%20name%20in%20the%20current%20block%20or%20updates%20the%20nearest%20existing%20name.%20Blocks%20use%20end.%20Indentation%20improves%20readability.%20Put%20text%20in%20double%20quotes%20for%20expressions.%20The%20text%20after%20show%20is%20already%20literal.%20Interpolation%20inserts%20a%20scalar%20name%20in%20either%20form.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eplayer%20%3D%20%22Sai%22%0Aruns%20%3D%206%0Aruns%20%2B%3D%204%0Ashow%20Welcome%2C%20%24%7Bplayer%7D!%0Asay%20%22Score%22%2C%20runs%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EUse%20number%2C%20text%2C%20bool%20or%20list%20after%20a%20colon%20to%20check%20assignments.%20Literal%20mismatches%20may%20be%20detected%20during%20compilation.%20Other%20checks%20happen%20at%20runtime.%20Lists%20may%20contain%20mixed%20types.%20Numbers%20use%20double%20precision.%20Use%20integers%20within%20%C2%B19007199254740991%20for%20exact%20integer%20values.%20Division%20by%20zero%20and%20nonfinite%20arithmetic%20are%20errors.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Etotal%3A%20number%20%3D%200%0Aready%3A%20bool%20%3D%20true%0Aplayers%3A%20list%20%3D%20%5B%22Sai%22%2C%20%22Asha%22%5D%0Asay%20players%5B0%5D%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EIndices%20start%20at%20zero.%20Lists%20compare%20by%20identity.%20Builtins%20return%20fresh%20lists%20when%20transforming%20them.%20Boolean%20conditions%20treat%20zero%2C%20empty%20text%2C%20false%20and%20null%20as%20false.%20Lists%20are%20truthy.%20A%20function%20with%20no%20explicit%20return%20produces%20null.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s3%22%3E%3Ch2%3EOperators%20and%20control%20flow%3C%2Fh2%3E%3Cp%3EFrom%20low%20precedence%20to%20high%2C%20operators%20are%20or%2C%20and%2C%20equality%20(%3D%3D%20and%20!%3D)%2C%20comparisons%20(%26lt%3B%20%26lt%3B%3D%20%26gt%3B%20%26gt%3B%3D)%2C%20addition%20and%20subtraction%2C%20multiplication%2C%20division%20and%20remainder%2C%20then%20unary%20not%20and%20minus.%20Parentheses%20override%20precedence.%20Logical%20operations%20short%20circuit%20and%20return%20the%20selected%20operand.%20Use%20%2B%20to%20join%20two%20strings.%20Use%20%2B%3D%2C%20-%3D%20or%20*%3D%20to%20update%20a%20name.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Escore%20%3D%200%0Afor%20ball%20in%20%5B4%2C%201%2C%200%2C%206%2C%202%2C%206%5D%0A%20%20score%20%2B%3D%20ball%0Aend%0Aif%20score%20%26gt%3B%3D%2018%0A%20%20show%20You%20won!%0Aelse%0A%20%20say%20%22Still%20needed%22%2C%2018%20-%20score%0Aend%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3Erepeat%20accepts%20a%20nonnegative%20whole%20number.%20The%20word%20times%20is%20optional.%20A%20one-line%20repeat%20can%20use%20say%20or%20a%20literal%20count%20with%20show.%20A%20one-line%20if%20accepts%20say.%20Use%20while%20for%20a%20condition%20that%20changes%20during%20the%20loop.%3C%2Fp%3E%3Cpre%3E%3Ccode%3En%20%3D%203%0Awhile%20n%20%26gt%3B%200%0A%20%20say%20n%0A%20%20n%20-%3D%201%0Aend%0Aif%20n%20%3D%3D%200%20say%20%22Done%22%0A%3C%2Fcode%3E%3C%2Fpre%3E%3C%2Fsection%3E%3Csection%20id%3D%22s4%22%3E%3Ch2%3EFunctions%20and%20modules%3C%2Fh2%3E%3Cp%3EDefine%20a%20function%20before%20calling%20it.%20Functions%20see%20their%20own%20parameters%20and%20locals.%20Recursion%20is%20supported.%20A%20one-line%20definition%20returns%20its%20expression.%20Use%20return%20in%20longer%20functions.%20assert%20stops%20on%20a%20false%20condition.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Efn%20double(n)%20%3D%20n%20*%202%0Afn%20cost(price%2C%20quantity)%0A%20%20return%20price%20*%20quantity%0Aend%0Aassert%20double(5)%20%3D%3D%2010%0Asay%20cost(20%2C%203)%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EIn%20scripts%20on%20the%20CLI%2C%20use%20a%20top-level%20import%20at%20the%20left%20margin.%20The%20loader%20expands%20files%20once%20within%20the%20main%20program%20directory.%20It%20limits%20a%20project%20to%2050%20source%20files.%20Error%20locations%20refer%20to%20the%20expanded%20text.%20Studio%20files%20are%20independent.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Euse%20%22math.toki%22%0Aassert%20square(9)%20%3D%3D%2081%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3ERun%20node%20cli.js%20test%20examples%2Ftests.toki%20to%20try%20the%20module%20example.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s5%22%3E%3Ch2%3EStandard%20library%3C%2Fh2%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3EFunction%3C%2Fth%3E%3Cth%3EMeaning%3C%2Fth%3E%3Cth%3EExample%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Erange(n)%3C%2Ftd%3E%3Ctd%3EIntegers%201%20through%20n%3C%2Ftd%3E%3Ctd%3Erange(3)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Elen(value)%3C%2Ftd%3E%3Ctd%3EList%20size%20or%20Unicode%20code%20points%3C%2Ftd%3E%3Ctd%3Elen(%22Sai%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Esum%2C%20mean%2C%20median%3C%2Ftd%3E%3Ctd%3ETotal%2C%20average%20or%20midpoint%3C%2Ftd%3E%3Ctd%3Emean(%5B2%2C%204%5D)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Emin%2C%20max%3C%2Ftd%3E%3Ctd%3ESmallest%20or%20largest%20number%3C%2Ftd%3E%3Ctd%3Emax(%5B2%2C%204%5D)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Esorted%2C%20reverse%2C%20unique%3C%2Ftd%3E%3Ctd%3ESort%20numbers%2C%20reverse%20or%20remove%20repeats%3C%2Ftd%3E%3Ctd%3Eunique(%5B4%2C%204%2C%206%5D)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etake%2C%20drop%3C%2Ftd%3E%3Ctd%3EFirst%20n%20items%20or%20everything%20after%20them%3C%2Ftd%3E%3Ctd%3Etake(%5B1%2C%202%5D%2C%201)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eappend%3C%2Ftd%3E%3Ctd%3ECopy%20with%20an%20extra%20item%3C%2Ftd%3E%3Ctd%3Eappend(%5B1%5D%2C%202)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Econtains%3C%2Ftd%3E%3Ctd%3EMembership%20or%20substring%3C%2Ftd%3E%3Ctd%3Econtains(%22Toki%22%2C%20%22ok%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ejoin%2C%20split%3C%2Ftd%3E%3Ctd%3EConvert%20between%20text%20and%20a%20list%3C%2Ftd%3E%3Ctd%3Ejoin(%5B1%2C%202%5D%2C%20%22%2C%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eupper%2C%20lower%3C%2Ftd%3E%3Ctd%3EChange%20letter%20case%3C%2Ftd%3E%3Ctd%3Eupper(%22hello%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eabs%2C%20sqrt%3C%2Ftd%3E%3Ctd%3EMagnitude%20or%20square%20root%3C%2Ftd%3E%3Ctd%3Esqrt(16)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Efloor%2C%20ceil%2C%20round%3C%2Ftd%3E%3Ctd%3ERound%20down%2C%20up%20or%20to%20nearest%3C%2Ftd%3E%3Ctd%3Eround(4.6)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etext%2C%20number%3C%2Ftd%3E%3Ctd%3EConvert%20a%20scalar%20or%20numeric%20text%3C%2Ftd%3E%3Ctd%3Enumber(%2242%22)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Eask%3C%2Ftd%3E%3Ctd%3ERead%20one%20answer%3C%2Ftd%3E%3Ctd%3Eask(%22Name%3F%22)%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EUse%20the%20Input%20tab%20in%20Studio.%20Separate%20answers%20with%20a%20vertical%20bar.%20A%20terminal%20reads%20one%20line%20per%20question.%20chart%20accepts%201%20to%2080%20numbers.%20The%20browser%20shows%20the%20last%20chart%20and%20the%20CLI%20uses%20text%20bars.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Ename%20%3D%20ask%20%22Your%20name%3F%22%0Asay%20%22Welcome%2C%22%2C%20name%0Achart%20%5B4%2C%201%2C%200%2C%206%2C%202%2C%206%5D%0A%3C%2Fcode%3E%3C%2Fpre%3E%3C%2Fsection%3E%3Csection%20id%3D%22s6%22%3E%3Ch2%3EWebsites%20and%20apps%3C%2Fh2%3E%3Cp%3EStart%20with%20website%20or%20app.%20Write%20words%20directly%20after%20each%20command.%20A%20page%20starts%20another%20view%20in%20the%20same%20file.%20Link%20names%20are%20case%20sensitive.%20Export%20as%20HTML%20for%20a%20standalone%20file.%20An%20external%20link%20needs%20an%20HTTPS%20address.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Ewebsite%20Home%0Ascene%20meadow%0Atitle%20Hello%20from%20Toki%0Atext%20This%20is%20my%20first%20site.%0Abutton%20About%20open%20About%3C%2Fcode%3E%3C%2Fpre%3E%3Cpre%3E%3Ccode%3Epage%20About%0Atheme%20sky%0Atitle%20About%20me%0Alist%20Cricket%2C%20Reading%2C%20Coding%0Abutton%20Back%20open%20Home%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3ETry%20this%20app.%20Each%20button%20changes%20the%20current%20score.%20The%20shorter%20%2B1%20form%20means%20add%201.%20Use%20-1%20to%20take%20a%20point%20away.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eapp%20My%20Pet%0Apet%20bunny%0Atitle%20Cookie%0Ascore%20Love%0Abutton%20Feed%20%2B1%0Abutton%20Play%20%2B2%0Abutton%20Start%20over%20reset%3C%2Fcode%3E%3C%2Fpre%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3ECommand%3C%2Fth%3E%3Cth%3EPurpose%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etheme%20mint%3C%2Ftd%3E%3Ctd%3EAlso%20sky%2C%20peach%2C%20lemon%20or%20ink%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Escene%20meadow%3C%2Ftd%3E%3Ctd%3EAlso%20sunset%20or%20night%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Epet%20cat%3C%2Ftd%3E%3Ctd%3EAlso%20bunny%20or%20fox%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etitle%2C%20text%2C%20note%3C%2Ftd%3E%3Ctd%3EHeading%2C%20paragraph%20or%20small%20note%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Elist%20One%2C%20Two%3C%2Ftd%3E%3Ctd%3EDisplay%20a%20list%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Einput%20Your%20name%3C%2Ftd%3E%3Ctd%3EOne%20text%20field%20per%20page%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Hi%20show%20Hello%20%7Binput%7D%3C%2Ftd%3E%3Ctd%3EDisplay%20the%20field%20value%20in%20a%20greeting%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Escore%20Points%3C%2Ftd%3E%3Ctd%3ECreate%20a%20counter%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Score%20add%204%3C%2Ftd%3E%3Ctd%3EIncrease%20points%20by%20four%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Undo%20take%204%3C%2Ftd%3E%3Ctd%3EDecrease%20points%20by%20four%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Ebutton%20Home%20open%20Start%3C%2Ftd%3E%3Ctd%3ESwitch%20to%20a%20named%20page%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Elink%20Read%20visit%20https%3A%2F%2Fexample.org%3C%2Ftd%3E%3Ctd%3EOpen%20an%20HTTPS%20page%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Etasks%20My%20list%3C%2Ftd%3E%3Ctd%3EAdd%2C%20tick%20and%20remove%20tasks%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EEach%20page%20allows%20one%20scene%2C%20pet%2C%20score%2C%20input%20and%20checklist.%20Up%20to%2040%20pages%20and%20120%20content%20lines%20per%20page%20are%20supported.%20App%20data%20lives%20in%20memory%20for%20the%20current%20run.%20Rebuilding%20resets%20it.%20Studio%20stores%20source%20files%20in%20local%20browser%20storage.%20Export%20a%20backup%20before%20clearing%20browser%20data.%20Never%20put%20secrets%20in%20a%20program.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s7%22%3E%3Ch2%3EBackend%20servers%3C%2Fh2%3E%3Cp%3ESelect%20My%20API%20in%20Studio%20to%20simulate%20requests.%20To%20listen%20on%20a%20real%20socket%2C%20run%20node%20cli.js%20serve%20examples%2Fserver.toki%203000.%20The%20default%20port%20is%203000.%20The%20server%20binds%20only%20to%20127.0.0.1.%20Use%20Ctrl%2BC%20to%20stop%20it.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eserver%20Greetings%0Aget%20%2Fapi%2Fhealth%20json%20%7B%22ok%22%3Atrue%7D%0Aget%20%2Fapi%2Fhello%2F%3Aname%20text%20Hello%2C%20%7Bname%7D!%0Aget%20%2Fapi%2Fsearch%20json%20%7B%22term%22%3A%22%7Bquery.q%7D%22%7D%0Apost%20%2Fapi%2Fgreet%20json%20%7B%22message%22%3A%22Welcome%2C%20%7Bbody.name%7D!%22%7D%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EPaths%20use%20%3Aname%20for%20a%20segment.%20Responses%20interpolate%20parameters%2C%20query%20fields%20and%20top-level%20JSON%20body%20properties%20as%20text.%20Literal%20paths%20have%20priority.%20A%20missing%20field%20produces%20empty%20text.%20The%20response%20type%20is%20text%20or%20json.%20The%20POST%20body%20must%20be%20a%20JSON%20object%20of%20at%20most%2016384%20bytes.%20Up%20to%20100%20routes%20are%20allowed.%20There%20is%20no%20database%2C%20authentication%20framework%20or%20arbitrary%20user%20code%20execution%20inside%20a%20route.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Ecurl%20http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fhello%2FSai%0Acurl%20-X%20POST%20http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fgreet%20-H%20'Content-Type%3A%20application%2Fjson'%20-d%20'%7B%22name%22%3A%22Sai%22%7D'%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EThe%20first%20request%20returns%20Hello%2C%20Sai!%20The%20second%20returns%20a%20JSON%20greeting.%20Export%20a%20module%20with%20node%20cli.js%20worker%20examples%2Fserver.toki%20worker.mjs.%20Studio%20also%20offers%20Worker%20export.%20Deploying%20a%20user's%20own%20module%20is%20a%20separate%20action.%20The%20hosted%20IDE%20runs%20the%20bundled%20example%20under%20%2Fapi%2F.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s8%22%3E%3Ch2%3ECommand%20reference%3C%2Fh2%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3ECommand%3C%2Fth%3E%3Cth%3EEffect%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20file.toki%3C%2Ftd%3E%3Ctd%3ERun%20a%20script%20or%20start%20a%20server%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20check%20file.toki%3C%2Ftd%3E%3Ctd%3EParse%20and%20validate%20without%20running%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20fmt%20file.toki%3C%2Ftd%3E%3Ctd%3EPrint%20formatted%20source%20to%20stdout%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20test%20file.toki%3C%2Ftd%3E%3Ctd%3ERun%20assertions%2C%20stopping%20at%20first%20failure%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20build%20file.toki%20program%3C%2Ftd%3E%3Ctd%3ECompile%20a%20script%20or%20desktop%20app%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20wasm%20file.toki%20loop.wasm%3C%2Ftd%3E%3Ctd%3EExport%20an%20eligible%20loop%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20web%20file.toki%20index.html%3C%2Ftd%3E%3Ctd%3ECompile%20offline%20HTML%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20android%20file.toki%20app.apk%3C%2Ftd%3E%3Ctd%3EBuild%20a%20test%20APK%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20desktop%20file.toki%20app%3C%2Ftd%3E%3Ctd%3ECompile%20a%20desktop%20executable%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20serve%20file.toki%203000%3C%2Ftd%3E%3Ctd%3EStart%20a%20local%20API%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3Enode%20cli.js%20worker%20file.toki%20api.mjs%3C%2Ftd%3E%3Ctd%3EWrite%20a%20Worker%20ES%20module%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EBuild%20commands%20refuse%20existing%20output%20paths.%20Use%20a%20fresh%20name.%20A%20failed%20command%20reports%20an%20error%20on%20stderr%20and%20exits%20with%20a%20nonzero%20status.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s9%22%3E%3Ch2%3ENative%20compilation%3C%2Fh2%3E%3Cp%3EInstall%20Node.js%20and%20a%20C%2B%2B17%20compiler%20with%20floating-point%20std%3A%3Ato_chars%20support.%20GCC%2014%20was%20used%20for%20verification.%20Set%20CXX%20to%20select%20another%20executable.%20Bounded%20integer%20loops%20retain%20the%20optimized%20C%20path%2C%20selected%20with%20CC.%20General%20scripts%20compile%20to%20C%2B%2B%20and%20then%20machine%20code.%20No%20Node%20runtime%20is%20needed%20to%20run%20the%20resulting%20program.%20Standard%20system%20libraries%20may%20be%20required.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20build%20examples%2Fnative.toki%20demo%0A.%2Fdemo%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EOn%20Windows%20use%20demo.exe%20as%20the%20output%20and%20run%20.%5Cdemo.exe%20in%20PowerShell.%20The%20native%20runtime%20supports%20functions%2C%20lists%2C%20input%2C%20charts%20and%20control%20flow.%20Native%20text%20casing%20currently%20covers%20ASCII.%20Floating-point%20formatting%2C%20numeric%20conversion%20and%20resource%20accounting%20may%20differ%20from%20JavaScript.%20Native%20recursion%20is%20capped%20at%20512%20calls.%20The%20WebAssembly%20target%20remains%20limited%20to%20single-variable%20bounded%20integer%20loops.%20Server%20routes%20use%20Node%20or%20Workers.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s10%22%3E%3Ch2%3EAndroid%20builds%3C%2Fh2%3E%3Cp%3EUse%20JDK%2017%20or%2021%2C%20SDK%20Platform%2035%20and%20Android%20Build%20Tools%2035.0.0.%20Set%20ANDROID_HOME%20to%20the%20SDK%20directory.%20The%20java%20and%20keytool%20commands%20must%20be%20on%20PATH.%20Run%20from%20the%20compiler%20repository.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20android%20examples%2Fpocket-pet.toki%20PocketPet.apk%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EThe%20compiler%20packages%20platform%20widgets%2C%20Android%20activity%20code%20and%20generated%20artwork.%20It%20uses%20aapt2%2C%20D8%2C%20zipalign%20and%20apksigner.%20The%20minimum%20API%20is%2026.%20The%20APK%20uses%20a%20temporary%20test%20key%20that%20is%20discarded%20after%20compilation.%20A%20second%20build%20with%20the%20same%20title%20cannot%20update%20an%20existing%20installation%20signed%20by%20another%20key.%20Use%20different%20titles%20for%20parallel%20tests.%20Test%20packages%20are%20not%20signed%20for%20store%20release.%20The%20compiler%20does%20not%20install%20them%20on%20devices.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s11%22%3E%3Ch2%3EDesktop%20builds%3C%2Fh2%3E%3Cp%3EInstall%20a%20C%2B%2B17%20toolchain%20and%20FLTK%201.3%20development%20files.%20On%20Linux%2C%20make%20fltk-config%20available%20on%20PATH.%20Alternatively%20set%20FLTK_ROOT%20to%20an%20installation%20with%20include%20and%20lib%20directories.%20Windows%20builds%20use%20MinGW-w64%20and%20a%20compatible%20FLTK%20build.%20The%20desktop%20target%20is%20based%20in%20part%20on%20the%20work%20of%20the%20FLTK%20project%20(https%3A%2F%2Fwww.fltk.org).%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20desktop%20examples%2Fscore-keeper.toki%20score%0A.%2Fscore%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EIn%20PowerShell%20choose%20score.exe%20and%20run%20.%5Cscore.exe.%20A%20desktop%20build%20uses%20toolkit%20controls%20and%20a%20scrollable%20window.%20It%20shares%20pages%20and%20actions%20with%20the%20browser.%20Layout%2C%20typography%2C%20artwork%20scaling%20and%20animations%20vary%20by%20platform.%20Run%20an%20executable%20with%20--smoke%20to%20construct%20controls%20and%20check%20basic%20actions%20without%20opening%20a%20window.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s12%22%3E%3Ch2%3EDiagnostics%20and%20limits%3C%2Fh2%3E%3Cdiv%20class%3D%22scroll%22%3E%3Ctable%3E%3Ctr%3E%3Cth%3EMessage%3C%2Fth%3E%3Cth%3EWhat%20to%20try%3C%2Fth%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ESet%20a%20name%20first%3C%2Ftd%3E%3Ctd%3ECheck%20the%20spelling%20or%20assign%20a%20value%20before%20using%20it%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EExpected%20end%3C%2Ftd%3E%3Ctd%3EClose%20the%20last%20block%20or%20switch%20to%20a%20one-line%20form%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EIndex%20outside%20list%3C%2Ftd%3E%3Ctd%3EStart%20at%20zero%20and%20stop%20before%20len(items)%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EExpected%20a%20number%3C%2Ftd%3E%3Ctd%3EConvert%20an%20answer%20with%20number()%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EAdd%20a%20page%20named%20X%3C%2Ftd%3E%3Ctd%3EMatch%20the%20page%20name%20in%20the%20open%20command%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EOutput%20already%20exists%3C%2Ftd%3E%3Ctd%3EChoose%20another%20output%20filename%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3ECannot%20find%20fltk-config%3C%2Ftd%3E%3Ctd%3EInstall%20FLTK%20development%20tools%20or%20set%20FLTK_ROOT%3C%2Ftd%3E%3C%2Ftr%3E%3Ctr%3E%3Ctd%3EMissing%20ANDROID_HOME%3C%2Ftd%3E%3Ctd%3EPoint%20it%20at%20the%20SDK%20root%2C%20not%20the%20build-tools%20folder%3C%2Ftd%3E%3C%2Ftr%3E%3C%2Ftable%3E%3C%2Fdiv%3E%3Cp%3EStudio%20stops%20a%20script%20worker%20after%20three%20seconds.%20Scripts%20have%20limits%20of%2060000%20source%20units%2C%2064000%20output%20units%20and%20five%20million%20combined%20loop%20steps%20and%20function%20calls.%20range%20accepts%20up%20to%20100000.%20Partial%20allocation%20accounting%20is%20not%20a%20security%20boundary.%20Use%20trusted%20programs%20only.%20The%20desktop%20and%20Android%20builds%20are%20experimental.%20A%20successful%20package%20verification%20does%20not%20establish%20device%20compatibility.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s13%22%3E%3Ch2%3EStudio%20Workshop%3C%2Fh2%3E%3Cp%3EOpen%20Workshop%20from%20the%20toolbar.%20Try%20Calculator%2C%20choose%20Visual%20page%20builder%20and%20edit%20its%20title.%20Drag%20a%20row%20or%20use%20the%20arrows%20to%20reorder%20it.%20Close%20the%20builder%20to%20see%20the%20source.%20Create%20a%20file%20called%20games%2Fscore%20to%20group%20it%20in%20a%20folder.%20Ctrl%20Space%20suggests%20commands%20using%20the%20current%20prefix.%20Local%20history%20keeps%20up%20to%20ten%20recent%20snapshots%20per%20filename%20when%20storage%20allows.%20Restore%20creates%20a%20copy.%3C%2Fp%3E%3Cp%3EOpen%20First%20words%20and%20choose%20Script%20debugger.%20Step%20pauses%20before%20each%20instruction.%20Set%20a%20line%20number%20and%20continue%20to%20inspect%20variables.%20The%20debugger%20replays%20the%20script%20from%20the%20start%20with%20the%20same%20Input%20field.%20It%20limits%20each%20replay%20to%2010%2C000%20statements%20or%20three%20seconds.%20The%20Toki%20terminal%20accepts%20ls%2C%20open%20filename%2C%20run%2C%20debug%2C%20build%20and%20clear.%20It%20has%20no%20system%20shell%20access.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s14%22%3E%3Ch2%3EInteractive%20web%20pages%3C%2Fh2%3E%3Cpre%3E%3Ccode%3Eapp%20Calculator%0Aanimate%20rise%0Aask%20First%20number%20as%20a%0Aask%20Second%20number%20as%20b%0Abutton%20Add%0A%20%20show%20a%20%2B%20b%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EUse%20two%20named%20fields%20with%20%2B%2C%20-%2C%20*%20or%20%2F.%20The%20line%20after%20a%20button%20can%20also%20open%20another%20page.%20Add%20page%20Contact%20before%20linking%20to%20it.%20Use%20image%20profile.png%20with%20an%20offline%20export%20and%20put%20that%20file%20next%20to%20the%20HTML.%20Hosted%20Studio%20shows%20a%20filename%20hint.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Eapp%20Orbit%0Atheme%20ink%0Aanimate%20slide%0Acube%20Coral%0Atitle%20Catch%20the%20comet%0Agame%20comet%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EMotion%20choices%20include%20rise%2C%20slide%2C%20fade%20and%20none.%20The%20rotating%20CSS%20cube%20accepts%20Coral%2C%20Sky%20and%20Mint.%20Reduced%20motion%20stops%20the%20rotation.%20Named%20fields%2C%20images%2C%20games%20and%20cubes%20are%20web%20features.%20The%20phone%20layout%20previews%20web%20content.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s15%22%3E%3Ch2%3ETyped%20functions%20and%20LLVM%3C%2Fh2%3E%3Cpre%3E%3Ccode%3Efn%20calculate(a%3A%20number%2C%20b%3A%20number)%0A%20%20return%20a%20%2B%20b%0Aend%0Asay%20calculate(10%2C%2020)%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EParameters%20optionally%20check%20number%2C%20text%2C%20bool%20or%20list%20at%20runtime.%20The%20LLVM%20path%20lowers%20scripts%20through%20generated%20C%2B%2B17%20and%20Clang%20with%20optimization.%20Install%20clang%2B%2B%20or%20set%20CLANGXX%20to%20its%20path.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20llvm%20examples%2Ftyped.toki%20typed.ll%0Aclang%2B%2B%20typed.ll%20-o%20typed%0A.%2Ftyped%0A%3C%2Fcode%3E%3C%2Fpre%3E%3C%2Fsection%3E%3Csection%20id%3D%22s16%22%3E%3Ch2%3ELocal%20packages%20and%20databases%3C%2Fh2%3E%3Cp%3EUse%20Node.js%2022.13%20or%20later.%20From%20the%20project%20folder%20run%20node%20cli.js%20pack%20examples%2Fmath.toki%20to%20copy%20a%20checked%20local%20module%20into%20packages.%20Reference%20it%20from%20a%20script%20in%20that%20folder.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Euse%20%22packages%2Fmath.toki%22%0Asay%20square(7)%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3ETry%20the%20data%20command%20with%20examples%2Fstudents.toki.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Edatabase%20Students%0Asave%20name%2C%20age%0Ashow%20all%20Students%3C%2Fcode%3E%3C%2Fpre%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20data%20examples%2Fstudents.toki%20name%3DSai%20age%3D22%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EEach%20run%20appends%20a%20record%20to%20Students.sqlite%20beside%20the%20source%20and%20prints%20all%20records.%20Remove%20save%20to%20read%20only.%20Values%20are%20text.%20Do%20not%20commit%20database%20files.%20For%20PostgreSQL%2C%20install%20pg%20locally%2C%20configure%20DATABASE_URL%20in%20the%20environment%20and%20append%20--postgres.%20The%20driver%20uses%20a%20shared%20toki_records%20table%20and%20groups%20rows%20by%20collection.%20Database%20commands%20run%20separately%20from%20scripts%20and%20the%20hosted%20IDE.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s17%22%3E%3Ch2%3ENetwork%20access%20and%20AI%3C%2Fh2%3E%3Cp%3ESet%20TOKI_TOKEN%20on%20the%20local%20Node%20server%20to%20require%20a%20matching%20Bearer%20token.%20This%20option%20does%20not%20protect%20exported%20Workers.%20Keep%20secrets%20out%20of%20source%20and%20browser%20storage.%20The%20following%20commands%20require%20permission%20for%20the%20exact%20origin.%3C%2Fp%3E%3Cpre%3E%3Ccode%3Enode%20cli.js%20http%20http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fhealth%20--allow%3Dhttp%3A%2F%2F127.0.0.1%3A3000%0Anode%20cli.js%20socket%20ws%3A%2F%2F127.0.0.1%3A9000%20--allow%3Dws%3A%2F%2F127.0.0.1%3A9000%0Anode%20cli.js%20ai%20%22Explain%20a%20loop%22%20--allow%3Dhttp%3A%2F%2F127.0.0.1%3A11434%3C%2Fcode%3E%3C%2Fpre%3E%3Cp%3EHTTP%20fetches%20text.%20Socket%20reads%20one%20message%20from%20an%20existing%20WebSocket%20service.%20AI%20requires%20a%20local%20Ollama%20server%20and%20TOKI_MODEL%20set%20to%20an%20installed%20model.%20These%20are%20CLI%20tools.%20No%20prompt%20is%20sent%20by%20Studio.%0A%3C%2Fp%3E%3C%2Fsection%3E%3Csection%20id%3D%22s18%22%3E%3Ch2%3EAndroid%20release%20configuration%3C%2Fh2%3E%3Cp%3EFor%20a%20signed%20build%2C%20append%20--release%20after%20the%20output%20APK%20name.%20Set%20TOKI_KEYSTORE%20to%20the%20keystore%20path%2C%20TOKI_ALIAS%20to%20its%20alias%2C%20TOKI_STORE_PASS%20through%20a%20private%20environment%2C%20TOKI_APP_ID%20to%20a%20dotted%20lowercase%20identifier%20and%20TOKI_VERSION_CODE%20to%20an%20increasing%20positive%20integer.%20This%20path%20assumes%20a%20shared%20key%20and%20store%20password.%20Back%20up%20your%20signing%20key%20securely.%20Without%20--release%20the%20compiler%20uses%20the%20disposable%20test%20key%20described%20earlier.%20Release%20signing%20still%20requires%20device%20and%20update%20tests.%3C%2Fp%3E%3C%2Fsection%3E%3C%2Fmain%3E%3C%2Fdiv%3E%3Cscript%3Econst%20input%3Ddocument.querySelector(%22input%22)%0Aconst%20anchors%3D%5B...document.querySelectorAll(%22nav%20a%22)%5D%0Ainput.oninput%3D()%3D%3E%7B%0A%20const%20q%3Dinput.value.trim().toLowerCase()%0A%20let%20matches%3D0%0A%20document.querySelectorAll(%22section%22).forEach((section%2Ci)%3D%3E%7B%0A%20%20%20const%20hidden%3D!section.textContent.toLowerCase().includes(q)%0A%20%20%20anchors%5Bi%5D.hidden%3Dsection.hidden%3Dhidden%0A%20%20%20if(!hidden)matches%2B%2B%0A%20%7D)%0A%20document.getElementById(%22none%22).hidden%3Dmatches%3E0%0A%20window.scrollTo(0%2C0)%0A%7D%0A%3C%2Fscript%3E%3C%2Fhtml%3E</script><script id="engine" type="text/plain">"use strict";
 // Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
 function compile(source,target="js") {
   const cpp=target==="cpp"
@@ -316,6 +343,8 @@ function compile(source,target="js") {
         break
       }
       const n=line(),outer=scope
+      if(target==="trace")code+="trace("+n+",["+Array.from(scope,([k,v])=>'["'+k+'",'+v+']').join(",")+"]);"
+
       const body=(inner=new Map(outer),fn=inFn)=>{
         need("\n");scope=inner
         const result=block(depth+1,fn);scope=outer;return result
@@ -351,13 +380,26 @@ function compile(source,target="js") {
         if(depth)fail("Define functions at the top level.",n)
         const key=name(),id="f"+serial++
         if(functions.has(key))fail(key+" is already defined.",n)
-        need("(");const params=items(")",name)
+        need("(");const annotations=new Map()
+        const params=items(")",()=>{
+          const k=name()
+          if(eat(":")){
+            if(!["number","text","bool","list"].includes(peek()))fail("Choose number, text, bool or list.")
+            annotations.set(k,peek());p++
+          }
+          return k
+        })
         const local=new Map(params.map(k=>[k,"v"+serial++]))
         if(local.size!==params.length)fail("Use different parameter names.",n)
         functions.set(key,{id,count:params.length})
+        let checks=""
+        for(const [k,type] of annotations){
+          const slot=local.get(k);types.set(slot,type)
+          checks+='typed('+slot+',"'+type+'",'+n+');'
+        }
         if(cpp){
           const decl=[...local.values()].map((v,i)=>"V "+v+"=args["+i+"];").join("")
-          code+="std::function<V(List)> "+id+"=[&](List args)->V{Frame guard;tick();"+decl
+          code+="std::function<V(List)> "+id+"=[&](List args)->V{Frame guard;tick();"+decl+checks
           if(eat("=")){
             scope=local;code+="return "+expr()+";};";scope=outer;need("\n");continue
           }
@@ -365,10 +407,10 @@ function compile(source,target="js") {
         }
         if(eat("=")){
           scope=local
-          code+="function "+id+"("+[...local.values()].join(",")+"){tick();return "+expr()+";}"
+          code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+expr()+";}"
           scope=outer;need("\n");continue
         }
-        code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+body(local,true)+"return null;}"
+        code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+body(local,true)+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
@@ -536,8 +578,8 @@ function run(source,opts={}){
     write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
   }
   function say(...args){args.forEach((a,i)=>{if(i)write(" ");show(a)});write("\n")}
-  const api={typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
-  new Function(...Object.keys(api),'"use strict";\n'+compile(source))(...Object.values(api))
+  const api={trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  new Function(...Object.keys(api),'"use strict";\n'+compile(source,opts.trace?'trace':'js'))(...Object.values(api))
   return output
 }
 // Lower a bounded integer kernel to a small typed IR. Reject uncertain bounds.
@@ -649,6 +691,19 @@ else if(typeof document==="undefined")onmessage=e=>{
   const t=performance.now(),{source,input}=e.data
   let chart
   try{
+    if(e.data.debug){
+      const frames=[],until=e.data.until
+      let step=0,output="",error
+      const pause={}
+      try{output=run(source,{ask:()=>input.shift(),trace:(line,vars)=>{
+        if(++step>10000)throw Error("Debug limit reached.")
+        if(step>=e.data.start&&(!until||line===until)){
+          frames.push({step,line,vars:vars.slice(0,40).map(([k,v])=>[k,Array.isArray(v)?"List ("+v.length+")":String(v).slice(0,120)])})
+          throw pause
+        }
+      }})}catch(err){if(err!==pause)error=err.message}
+      postMessage({frame:frames[0],output,error});return
+    }
     const result=execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
     postMessage({...result,chart,ms:performance.now()-t})
   }catch(err){postMessage({error:err.message})}
@@ -671,6 +726,11 @@ function studio(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
+  for(let i=1;i<lines.length;i++){
+    if(/^button /i.test(lines[i-1][0])&&/^(open|show) /i.test(lines[i][0])){
+      lines[i-1][0]+=" "+lines[i][0];lines.splice(i--,1)
+    }
+  }
   const pages=[],names=new Set()
   let page
   const themes=["mint","peach","ink","lemon","sky"]
@@ -687,6 +747,18 @@ function studio(source) {
       pages.push(page);continue
     }
     const part={op,v,line}
+    if(op==="animate"){
+      if(!["rise","fade","slide","none"].includes(v))fail("Choose rise, slide, fade or none.")
+      page.motion=v;continue
+    }
+    if(op==="ask"){
+      const field=v.match(/^(.+) as ([a-zA-Z_]\w*)$/)
+      if(!field||page.parts.some(a=>a.key===field[2]))fail("Try ask Your number as a with a new name.")
+      part.key=field[2];part.v=field[1]
+    }
+    if(op==="image"&&!/^[a-zA-Z0-9_-]+\.(png|jpg|webp|jpeg)$/i.test(v))fail("Use a local filename like profile.png.")
+    if(op==="game"&&v!=="comet")fail("Try game comet.")
+    if(op==="cube"&&!["Coral","Sky","Mint"].includes(v))fail("Try cube Coral, Sky or Mint.")
     if(op==="theme"){
       if(!themes.includes(v))fail("Choose mint, peach, ink, lemon or sky.")
       page.theme=v;continue
@@ -702,7 +774,7 @@ function studio(source) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -800,6 +872,7 @@ function render(pages,root,notify=()=>{}){
       if(text!=null)node.textContent=text
       parent.append(node);return node
     }
+    const fields=new Map()
     let doll,stage,score,field,buttons
     if(scene||pet){
       stage=el("div",root,null,"scene")
@@ -823,6 +896,14 @@ function render(pages,root,notify=()=>{}){
         notify(x.v,x.line);return
       }
       if(x.action==="show"){
+        const sum=x.arg.match(/^(\w+)\s*([+*/-])\s*(\w+)$/)
+        if(sum&&fields.has(sum[1])&&fields.has(sum[3])){
+          const vals=[sum[1],sum[3]].map(k=>fields.get(k).value.trim())
+          const [a,b]=vals.map(Number),op=sum[2]
+          const result=op==="+"?a+b:op==="-"?a-b:op==="*"?a*b:a/b
+          message.textContent=vals.includes("")||!Number.isFinite(a)||!Number.isFinite(b)?"Enter two numbers.":op==="/"&&!b?"Cannot divide by zero.":Number.isFinite(result)?String(result):"Result too large."
+          notify(x.v,x.line);return
+        }
         const value=field?.value||""
         if(value.length*x.arg.split("{input}").length>250000){message.textContent="Please use a shorter answer.";return}
         message.textContent=x.arg.replaceAll("{input}",()=>value)
@@ -843,6 +924,33 @@ function render(pages,root,notify=()=>{}){
     for(const x of p.parts){
       if(!["button","link"].includes(x.op))buttons=null
       switch(x.op){
+        case "ask":{
+          const label=el("label",box,x.v,"numberField"),f=el("input",label)
+          f.inputMode="decimal";f.maxLength=64;fields.set(x.key,f);break
+        }
+        case "image":{
+          const img=el("img",box);img.alt=x.v;img.style.maxWidth="100%"
+          if(location.protocol==="file:")img.src=x.v
+          else img.alt="Place "+x.v+" beside the exported HTML."
+          break
+        }
+        case "cube":{
+          const stage=el("div",box,null,"orbit"),cube=el("div",stage,null,"solid "+x.v)
+          for(let i=0;i<6;i++)el("i",cube)
+          break
+        }
+        case "game":{
+          const board=el("div",box,null,"arena"),hit=el("button",board,"✦"),label=el("strong",box,"0 / 10")
+          let points=0
+          hit.setAttribute("aria-label","Catch comet")
+          hit.onclick=()=>{
+            if(points===10){points=0;hit.textContent="✦";hit.setAttribute("aria-label","Catch comet")}
+            else if(++points===10){hit.textContent="↻";hit.setAttribute("aria-label","Play again")}
+            hit.style.left=Math.random()*75+"%";hit.style.top=Math.random()*68+"%"
+            label.textContent=points===10?"You won! Tap ↻ to restart.":points+" / 10"
+          }
+          break
+        }
         case "title":el("h1",box,x.v);break
         case "text":el("p",box,x.v);break
         case "note":el("small",box,x.v);break
@@ -892,6 +1000,8 @@ function render(pages,root,notify=()=>{}){
         }
       }
     }
+    if(p.motion&&p.motion!=="none"&&!matchMedia("(prefers-reduced-motion:reduce)").matches&&!document.body.classList.contains("quiet"))
+      Array.from(box.children).forEach((child,i)=>child.animate([{opacity:0,transform:p.motion==="fade"?"none":p.motion==="rise"?"translateY(15px)":"translateX(-20px)"},{opacity:1,transform:"none"}],{duration:390,delay:Math.min(i,8)*48,fill:"backwards",easing:"cubic-bezier(.2,.8,.2,1)"}))
     box.append(message)
     if(!p.parts.length)el("h1",box,p.title)
     root.scrollTop=0
@@ -993,6 +1103,8 @@ function serve(table,port=3000){
   const http=require("node:http")
   const server=http.createServer(async(req,res)=>{
     try{
+      const token=process.env.TOKI_TOKEN
+      if(token&&req.headers.authorization!=="Bearer "+token){res.writeHead(401,{"WWW-Authenticate":"Bearer"});res.end("Unauthorized");return}
       const options={method:req.method}
       if(req.method==="POST"){options.body=req;options.duplex="half"}
       const request=new Request("http://127.0.0.1"+req.url,options)
@@ -1028,6 +1140,9 @@ function icon(name){
 
 ;
 const samples={
+ "Calculator":["app Calculator\ntheme ink\nanimate rise\ntitle Calculator\nask First number as a\nask Second number as b\n\nbutton Add\n  show a + b\nbutton Subtract show a - b\nbutton Multiply show a * b\nbutton Divide show a / b\n","Try changing the theme."],
+ "Orbit":["app Orbit\ntheme ink\nanimate rise\ncube Coral\ntitle Catch the comet\ntext Catch the comet ten times.\ngame comet\n","Try changing the theme."],
+
  "My API":["server Greetings\nget /api/health json {\"ok\":true,\"language\":\"Toki\"}\nget /api/hello/:name text Hello, {name}!\nget /api/search json {\"term\":\"{query.q}\"}\npost /api/greet json {\"message\":\"Welcome, {body.name}!\"}\n","Try a request.","","terminal"],
  "Pocket pet":[`# My first app
 app Pocket Pet
@@ -1272,8 +1387,18 @@ function schedule(){
 function renderFiles(){
  for(const [id,names] of [["files",files.keys()],["tabs",tabs]]){
    $(id).replaceChildren()
+   const folders=new Map()
    for(const name of names){
-     const b=button($(id),name,"code",()=>select(name))
+     let parent=$(id),label=name
+     if(id==="files"&&name.includes("/")){
+       const folder=name.slice(0,name.lastIndexOf("/"))
+       if(!folders.has(folder)){
+         const group=element("details",parent);group.open=true
+         element("summary",group,folder);folders.set(folder,group)
+       }
+       parent=folders.get(folder);label=name.slice(folder.length+1)
+     }
+     const b=button(parent,label,"code",()=>select(name))
      b.title=name
      if(name===current){b.classList.add("selected");b.setAttribute("aria-current","true")}
    }
@@ -1308,7 +1433,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Pocket pet","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -1317,6 +1442,7 @@ function openModal(title){
 }
 function fileName(rename=false){
  const b=openModal(rename?"Rename file":"New file"),form=element("form",b),input=element("input",form)
+ element("p",b,"Use a slash for folders, like games/score.")
  input.value=rename?current:unique("untitled");input.required=true;input.maxLength=72;input.setAttribute("aria-label","File name")
  element("button",form,rename?"Rename":"Create","primary")
  input.oninput=()=>input.setCustomValidity("")
@@ -1324,8 +1450,8 @@ function fileName(rename=false){
    e.preventDefault()
    const name=input.value.trim().replace(/\.toki$/i,"")
    const key=name+".toki"
-   if(!name||/[\\/]/.test(name)||files.has(key)&&(!rename||key!==current)){
-     input.setCustomValidity("Choose a unique file name without slashes.");input.reportValidity();return
+   if(!name||name.includes("\\")||name.split("/").some(x=>!x.trim()||x==="."||x==="..")||files.has(key)&&(!rename||key!==current)){
+     input.setCustomValidity("Try a unique path like games/score.");input.reportValidity();return
    }
    if(rename){
      if(unreviewed.delete(current))unreviewed.add(key)
@@ -1384,7 +1510,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Pocket pet","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -1485,9 +1611,10 @@ $("format").onclick=()=>{
  if(result.length>60000)return status("File too large",true)
  code.value=result;code.oninput();code.focus()
 }
-code.oninput=()=>{draw();storeFiles();schedule()}
+code.oninput=()=>{remember();draw();storeFiles();schedule()}
 code.onscroll=sync;code.onkeyup=code.onclick=code.onselect=cursor
 code.onkeydown=e=>{
+ if(e.ctrlKey&&e.code==="Space"){e.preventDefault();complete();return}
  if(e.key==="Tab"&&!e.shiftKey&&code.selectionStart!==code.selectionEnd&&code.value.length<59999){
    e.preventDefault();code.setRangeText("  ",code.selectionStart,code.selectionEnd,"end");code.oninput()
  }
@@ -1504,4 +1631,102 @@ document.addEventListener("keydown",e=>{
 $("referenceClose").onclick=()=>$("reference").close()
 $("reference").querySelector("iframe").srcdoc=decodeURIComponent($("manual").textContent)
 select(current)
+
+function snapshots(){
+ try{return JSON.parse(localStorage.getItem("revisions:"+current))||[]}catch{return []}
+}
+function remember(){
+ const old=files.get(current),past=snapshots()
+ if(old===undefined||old===code.value||old===past[0]?.source)return
+ if(past.length&&Date.now()-past[0].time<3000)return
+ try{localStorage.setItem("revisions:"+current,JSON.stringify([{source:old,time:Date.now()},...past].slice(0,10)))}catch{}
+}
+function historyMenu(){
+ const b=openModal("Local history")
+ if(!snapshots().length)element("p",b,"Edit this file to create a restore point.")
+ for(const rev of snapshots())button(b,new Date(rev.time).toLocaleString()+" · "+rev.source.slice(0,28),"code",()=>{
+   modal.close();create("restored",rev.source,"",false)
+ })
+}
+function debugMenu(){
+ const b=openModal("Script debugger")
+ const line=element("input",b);line.type="number";line.min=1;line.placeholder="Breakpoint line";line.setAttribute("aria-label",line.placeholder)
+ const report=element("pre",b,"Step through a script or stop before a line runs.")
+ let start=1,running=false
+ function step(until){
+   if(running)return
+   const w=new Worker(workerURL)
+   running=true
+   const timer=setTimeout(()=>finish("Stopped after 3 seconds."),3000)
+   function finish(t){clearTimeout(timer);running=false;w.terminate();report.textContent=t}
+   w.onmessage=({data:d})=>{
+     if(!d.frame){start=1;return finish(d.error||"Finished.\n"+d.output)}
+     const f=d.frame;start=f.step+1
+     finish("Line "+f.line+"   ·   Step "+f.step+"\n"+code.value.split("\n")[f.line-1]+"\n\n"+f.vars.map(([k,v])=>k+" = "+v).join("\n"))
+   }
+   w.postMessage({source:code.value,debug:true,start,until,input:$("input").value.split("|").map(x=>x.trim())})
+ }
+ button(b,"Step","arrow",()=>step(0))
+ button(b,"Continue to breakpoint","run",()=>line.valueAsNumber>0?step(line.valueAsNumber):report.textContent="Enter a line number.")
+ button(b,"Restart","code",()=>{if(!running){start=1;step(0)}})
+}
+function complete(){
+ const end=code.selectionStart,prefix=code.value.slice(0,end).match(/\w*$/)[0]
+ const b=openModal("Complete · Ctrl Space")
+ const words=/^\s*(app|site|page|website) /m.test(code.value)?["title ","text ","theme ink","animate rise","cube Mint","ask Number as a","button More +1","score Points","game comet","scene night","pet fox","tasks Today"]:["show ","say ","repeat 3 show Hello","count to 5","fn double(x: number) = x * 2","chart ","assert ","sum(","range(","upper(",...Array.from(code.value.matchAll(/^(\w+)\s*=/gm),m=>m[1])]
+ for(const word of new Set(words))if(word.startsWith(prefix))button(b,word,"code",()=>{
+   modal.close();code.setRangeText(word,end-prefix.length,end,"end");code.oninput();code.focus()
+ })
+ if(!b.children.length)element("p",b,"No matches for "+prefix)
+}
+function builder(){
+ const b=openModal("Page builder")
+ if(!/^\s*(app|website|site|page) /m.test(code.value)){
+   button(b,"Create a page","plus",()=>{modal.close();create("page","app My page\ntitle Welcome");builder()});return
+ }
+ const rows=code.value.split("\n")
+ const commit=()=>{code.value=rows.join("\n");code.oninput();run();builder()}
+ element("p",b,"Drag rows or use arrows to change the order. Edit labels directly.")
+ let drag
+ rows.forEach((s,i)=>{
+   if(!s.trim()||s.trim().startsWith("#"))return
+   const row=element("div",b,null,"builderRow")
+   row.draggable=true;row.ondragstart=()=>drag=i;row.ondragover=e=>e.preventDefault()
+   row.ondrop=e=>{e.preventDefault();if(drag!=null){rows.splice(i,0,rows.splice(drag,1)[0]);commit()}}
+   const field=element("input",row);field.value=s;field.setAttribute("aria-label","Line "+(i+1))
+   field.oninput=()=>{rows[i]=field.value;code.value=rows.join("\n");code.oninput()}
+   for(const [label,j] of [["↑",i-1],["↓",i+1],["×",i]]){
+     const ctrl=element("button",row,label);ctrl.disabled=j<0||j>=rows.length
+     ctrl.setAttribute("aria-label",label+" line "+(i+1))
+     ctrl.onclick=()=>{rows.splice(i,1);if(j!==i)rows.splice(j,0,field.value);commit()}
+   }
+ })
+ for(const s of ["title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
+   button(b,s,"plus",()=>{rows.push(s);commit()})
+}
+function shell(){
+ const b=openModal("Toki terminal"),out=element("pre",b,"Try ls, run, open filename, build, debug or clear.")
+ const input=element("input",b);input.setAttribute("aria-label","Command");input.focus()
+ input.onkeydown=e=>{
+   if(e.key!=="Enter")return
+   const s=input.value.trim();input.value=""
+   if(s==="clear"){out.textContent="";return}
+   out.textContent+="\n› "+s+"\n"
+   if(s==="ls")out.textContent+=[...files.keys()].join("\n")
+   else if(s==="run"){modal.close();run(true)}
+   else if(s==="build")exportMenu()
+   else if(s==="debug")debugMenu()
+   else if(s.startsWith("open ")&&files.has(s.slice(5))){modal.close();select(s.slice(5))}
+   else out.textContent+="Unknown command or file."
+ }
+}
+$("lab").onclick=()=>{
+ const b=openModal("Workshop")
+ for(const [name,fn] of [["Visual page builder",builder],["Script debugger",debugMenu],["Complete code · Ctrl Space",complete],["Toki terminal",shell],["Local history · restore a copy",historyMenu],["Learn · three lessons",()=>{
+   const list=openModal("Learn by changing code")
+   for(const [name,task] of [["First words","Print your own greeting"],["Calculator","Add a new operation"],["Functions","Change squares to cubes"]])
+     button(list,task,"arrow",()=>{modal.close();example(name)})
+ }],["Switch editor theme",()=>{document.body.classList.toggle("day");modal.close();try{localStorage.setItem("day",String(document.body.classList.contains("day")))}catch{}}]])button(b,name,"arrow",fn)
+}
+try{document.body.classList.toggle("day",localStorage.getItem("day")==="true")}catch{}
 </script></body></html>

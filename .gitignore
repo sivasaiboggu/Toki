@@ -1,0 +1,7 @@
+dist/
+
+*.sqlite
+*.jks
+*.p12
+node_modules/
+.env

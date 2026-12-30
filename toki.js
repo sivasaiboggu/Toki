@@ -101,6 +101,8 @@ function compile(source,target="js") {
         break
       }
       const n=line(),outer=scope
+      if(target==="trace")code+="trace("+n+",["+Array.from(scope,([k,v])=>'["'+k+'",'+v+']').join(",")+"]);"
+
       const body=(inner=new Map(outer),fn=inFn)=>{
         need("\n");scope=inner
         const result=block(depth+1,fn);scope=outer;return result
@@ -136,13 +138,26 @@ function compile(source,target="js") {
         if(depth)fail("Define functions at the top level.",n)
         const key=name(),id="f"+serial++
         if(functions.has(key))fail(key+" is already defined.",n)
-        need("(");const params=items(")",name)
+        need("(");const annotations=new Map()
+        const params=items(")",()=>{
+          const k=name()
+          if(eat(":")){
+            if(!["number","text","bool","list"].includes(peek()))fail("Choose number, text, bool or list.")
+            annotations.set(k,peek());p++
+          }
+          return k
+        })
         const local=new Map(params.map(k=>[k,"v"+serial++]))
         if(local.size!==params.length)fail("Use different parameter names.",n)
         functions.set(key,{id,count:params.length})
+        let checks=""
+        for(const [k,type] of annotations){
+          const slot=local.get(k);types.set(slot,type)
+          checks+='typed('+slot+',"'+type+'",'+n+');'
+        }
         if(cpp){
           const decl=[...local.values()].map((v,i)=>"V "+v+"=args["+i+"];").join("")
-          code+="std::function<V(List)> "+id+"=[&](List args)->V{Frame guard;tick();"+decl
+          code+="std::function<V(List)> "+id+"=[&](List args)->V{Frame guard;tick();"+decl+checks
           if(eat("=")){
             scope=local;code+="return "+expr()+";};";scope=outer;need("\n");continue
           }
@@ -150,10 +165,10 @@ function compile(source,target="js") {
         }
         if(eat("=")){
           scope=local
-          code+="function "+id+"("+[...local.values()].join(",")+"){tick();return "+expr()+";}"
+          code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+expr()+";}"
           scope=outer;need("\n");continue
         }
-        code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+body(local,true)+"return null;}"
+        code+="function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+body(local,true)+"return null;}"
         need("end")
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
@@ -321,8 +336,8 @@ function run(source,opts={}){
     write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
   }
   function say(...args){args.forEach((a,i)=>{if(i)write(" ");show(a)});write("\n")}
-  const api={typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
-  new Function(...Object.keys(api),'"use strict";\n'+compile(source))(...Object.values(api))
+  const api={trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  new Function(...Object.keys(api),'"use strict";\n'+compile(source,opts.trace?'trace':'js'))(...Object.values(api))
   return output
 }
 // Lower a bounded integer kernel to a small typed IR. Reject uncertain bounds.
@@ -434,6 +449,19 @@ else if(typeof document==="undefined")onmessage=e=>{
   const t=performance.now(),{source,input}=e.data
   let chart
   try{
+    if(e.data.debug){
+      const frames=[],until=e.data.until
+      let step=0,output="",error
+      const pause={}
+      try{output=run(source,{ask:()=>input.shift(),trace:(line,vars)=>{
+        if(++step>10000)throw Error("Debug limit reached.")
+        if(step>=e.data.start&&(!until||line===until)){
+          frames.push({step,line,vars:vars.slice(0,40).map(([k,v])=>[k,Array.isArray(v)?"List ("+v.length+")":String(v).slice(0,120)])})
+          throw pause
+        }
+      }})}catch(err){if(err!==pause)error=err.message}
+      postMessage({frame:frames[0],output,error});return
+    }
     const result=execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
     postMessage({...result,chart,ms:performance.now()-t})
   }catch(err){postMessage({error:err.message})}
