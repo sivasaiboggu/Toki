@@ -1,9 +1,14 @@
 "use strict";
 // Toki 1.0 candidate. Compile only parsed tokens to JS. Names are mapped to fresh slots.
-function compile(source) {
+function compile(source,target="js") {
+  const cpp=target==="cpp"
+  const literal=text=>cpp?"V(std::string("+Array.from(new TextEncoder().encode(text),v=>"char("+v+")").join(",").replace(/^(.+)$/,"{$1}")+"))":JSON.stringify(text)
+  const values=parts=>cpp?"List{"+parts.join(",")+"}":"["+parts.join(",")+"]"
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
   const tokens=[]
   source.split(/\r?\n/).forEach((row,i)=>{
+    const simple=row.match(/^\s*count\s+to\s+(\d+)\s*$/i)
+    if(simple)row="say range("+simple[1]+")"
     const plain=row.match(/^(\s*(?:repeat\s+\d+\s+(?:times\s+)?)?)show\s+(.+)$/)
     if(plain&&!/^[=:(]/.test(plain[2].trim()))row=plain[1]+"say "+JSON.stringify(plain[2].trim())
     for(const [s] of row.matchAll(/#[^\n]*|"(?:\\.|[^"\\])*"|\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{M}_0-9]*|\+=|-=|\*=|==|!=|<=|>=|\S/gu)){
@@ -40,21 +45,21 @@ function compile(source) {
     const s=peek(),n=line()
     let x
     if(eat("(")){x=expr();need(")")}
-    else if(eat("["))x="array(["+items("]",()=>expr()).join(",")+"],"+n+")"
-    else if(eat("not"))x="(!"+expr(7)+")"
+    else if(eat("["))x="array("+values(items("]",()=>expr()))+","+n+")"
+    else if(eat("not"))x=(cpp?"V(!":"(!")+expr(7)+")"
     else if(eat("-"))x="num(-numeric("+expr(7)+","+n+"),"+n+")"
-    else if(eat("true")||eat("false"))x=s
-    else if(/^\d/.test(s)){p++;if(!Number.isFinite(+s))fail("Number too large.",n);x=String(+s)}
+    else if(eat("true")||eat("false"))x=cpp?"V("+s+")":s
+    else if(/^\d/.test(s)){p++;if(!Number.isFinite(+s))fail("Number too large.",n);x=cpp?"V("+Number(s).toExponential()+")":String(+s)}
     else if(s?.startsWith('"')){
       try{x=JSON.stringify(JSON.parse(s))}catch{fail('Check the closing quote and escapes.')}
       if(x.includes("${")){
         const parts=JSON.parse(s).split(/\$\{([\p{L}_][\p{L}\p{M}_0-9]*)\}/gu)
-        x="interpolate(["+parts.map((v,i)=>{
-          if(i%2===0)return JSON.stringify(v)
+        x="interpolate("+values(parts.map((v,i)=>{
+          if(i%2===0)return literal(v)
           if(!scope.has(v))fail("Set "+v+" first."+suggestion(v))
           return scope.get(v)
-        }).join(",")+"],"+n+")"
-      }
+        })) +","+n+")"
+      }else if(cpp)x=literal(JSON.parse(s))
       p++
     }else if(s && /^[_\p{L}]/u.test(s)){
       p++
@@ -63,23 +68,25 @@ function compile(source) {
         if(built.includes(s)&&!functions.has(s)){
           const arity=["join","split","append","contains","take","drop"].includes(s)?2:1
           if(args.length!==arity)fail(s+" needs "+arity+" argument(s).",n)
-          x='builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
+          x=cpp?'call("'+s+'",'+values(args)+','+n+')':'builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
         }else{
           const f=functions.get(s)
           if(!f)fail("Define "+s+" with fn before calling it.",n)
           if(f.count!==args.length)fail(s+" needs "+f.count+" arguments.",n)
-          x=f.id+"("+args.join(",")+")"
+          x=f.id+"("+(cpp?values(args):args.join(","))+")"
         }
       }else{
         if(!scope.has(s))fail("Set "+s+" first."+suggestion(s),n)
         x=scope.get(s)
       }
     }else fail("Expected a number, text, name or list.")
-    while(eat("[")){x="at("+x+","+expr()+","+n+")";need("]")}
+    while(eat("[")){const index=expr();x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";need("]")}
     while(ops.get(peek())>min){
       const op=peek();p++
       const y=expr(ops.get(op))
-      if(op==="and"||op==="or")x="("+x+(op==="and"?"&&":"||")+y+")"
+      if(cpp&&(op==="and"||op==="or"))x="([&](){V result="+x+";return "+(op==="and"?"!":"")+"result?result:"+y+";}())"
+      else if(cpp)x='binary("'+op+'",'+values([x,y])+','+n+')'
+      else if(op==="and"||op==="or")x="("+x+(op==="and"?"&&":"||")+y+")"
       else x='binary("'+op+'",'+x+','+y+','+n+')'
     }
     return x
@@ -99,7 +106,7 @@ function compile(source) {
         const result=block(depth+1,fn);scope=outer;return result
       }
       if(peek()==="assert"&&tokens[p+1]?.[0]!=="="){
-        p++;code+="check("+expr()+","+n+",'Assertion failed.');"
+        p++;code+=cpp?"ensure(bool("+expr()+"),"+n+",\"Assertion failed.\");":"check("+expr()+","+n+",'Assertion failed.');"
       }else if(peek()==="chart"&&tokens[p+1]?.[0]!=="="){
         p++;code+="chart("+expr()+","+n+");"
       }else if(peek()==="while"&&tokens[p+1]?.[0]!=="="){
@@ -108,7 +115,7 @@ function compile(source) {
       }else if(eat("say")||(peek()==="print"&&tokens[p+1]?.[0]!=="="&&eat("print"))){
         const parts=[expr()]
         while(eat(","))parts.push(expr())
-        code+="say("+parts.join(",")+");"
+        code+="say("+(cpp?values(parts):parts.join(","))+");"
       }else if(eat("if")){
         const condition=expr()
         if(eat("say")){code+="if("+condition+")say("+expr()+");";need("\n");continue}
@@ -118,11 +125,12 @@ function compile(source) {
       }else if(eat("repeat")){
         const count=expr(),id=serial++;eat("times")
         const inline=eat("say")
-        code+="for(let i"+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+(inline?"say("+expr()+");":body())+"}"
+        code+=(cpp?"for(long long i":"for(let i")+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+(inline?"say("+expr()+");":body())+"}"
         if(!inline)need("end")
       }else if(eat("for")){
         const key=name(),id="v"+serial++;need("in")
-        code+="for(let "+id+" of list("+expr()+","+n+")){tick();"+body(new Map(outer).set(key,id))+"}"
+        const seq=expr()
+        code+=(cpp?"for(V "+id+" : sequence("+seq+","+n+"))":"for(let "+id+" of list("+seq+","+n+"))")+"{tick();"+body(new Map(outer).set(key,id))+"}"
         need("end")
       }else if(eat("fn")){
         if(depth)fail("Define functions at the top level.",n)
@@ -132,6 +140,14 @@ function compile(source) {
         const local=new Map(params.map(k=>[k,"v"+serial++]))
         if(local.size!==params.length)fail("Use different parameter names.",n)
         functions.set(key,{id,count:params.length})
+        if(cpp){
+          const decl=[...local.values()].map((v,i)=>"V "+v+"=args["+i+"];").join("")
+          code+="std::function<V(List)> "+id+"=[&](List args)->V{Frame guard;tick();"+decl
+          if(eat("=")){
+            scope=local;code+="return "+expr()+";};";scope=outer;need("\n");continue
+          }
+          code+=body(local,true)+"return V();};";need("end");need("\n");continue
+        }
         if(eat("=")){
           scope=local
           code+="function "+id+"("+[...local.values()].join(",")+"){tick();return "+expr()+";}"
@@ -155,14 +171,15 @@ function compile(source) {
         let value
         if(["+=","-=","*="].includes(op)){
           if(!scope.has(key))fail("Set "+key+" before updating it.")
-          p++;value='binary("'+op[0]+'",'+scope.get(key)+','+expr()+','+n+')'
+          p++;const pair=[scope.get(key),expr()]
+          value='binary("'+op[0]+'",'+(cpp?values(pair):pair.join(","))+','+n+')'
         }else{
           need("=")
           if(peek()==="ask"&&tokens[p+1]?.[0]?.startsWith('"')){
-            p++;value='builtin("ask",'+expr()+','+n+')'
+            p++;value=cpp?'call("ask",'+values([expr()])+','+n+')':'builtin("ask",'+expr()+','+n+')'
           }else value=expr()
         }
-        if(!scope.has(key)){scope.set(key,"v"+serial++);code+="let "}
+        if(!scope.has(key)){scope.set(key,"v"+serial++);code+=cpp?"V ":"let "}
         const slot=scope.get(key)
         if(annotation)types.set(slot,annotation)
         if(types.has(slot)){

@@ -2,7 +2,7 @@
 // Toki's page compiler. Only data crosses the boundary into the app renderer.
 function studio(source) {
   if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
-  const lines=source.split(/\r?\n/).map((s,i)=>[s.trim(),i+1]).filter(([s])=>s&&!s.startsWith("#"))
+  const lines=source.split(/\r?\n/).map((s,i)=>[s.trim().replace(/^website\s+/i,"site ").replace(/^(button\s+.+?)\s+([+-])(\d+)$/i,(_,b,op,n)=>b+(op==="+"?" add ":" take ")+n),i+1]).filter(([s])=>s&&!s.startsWith("#"))
   if(!/^(site|app|page)\s+(?![=:(])/i.test(lines[0]?.[0]||""))return null
   const pages=[],names=new Set()
   let page
@@ -238,4 +238,4 @@ function web(source,css){
   const title=pages[0].title.replaceAll("&","&amp;").replaceAll("<","&lt;")
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+css+'body{margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
 }
-if(typeof module!=="undefined")module.exports={studio,web}
+if(typeof module!=="undefined")module.exports={studio,web,landscape,sprite}

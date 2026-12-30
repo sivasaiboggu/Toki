@@ -70,7 +70,7 @@ function draw(){
  $("nums").textContent=s.split("\n").map((_,i)=>i+1).join("\n")
  paint.replaceChildren()
  let start=0
- const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:app|site|page|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
+ const token=/"(?:\\.|[^"\\\n])*"|#[^\n]*|\b(?:app|site|website|page|server|get|post|json|count|scene|theme|pet|title|text|button|link|input|list|tasks|score|note|show|add|take|open|visit|reset|say|ask|while|print|assert|chart|repeat|times|if|else|end|for|in|fn|return|true|false|and|or|not)\b|\b\d+(\.\d+)?\b/g
  for(const m of s.matchAll(token)){
    const t=m[0]
    paint.append(s.slice(start,m.index))
@@ -105,6 +105,35 @@ function fail(message){
    jump.style.color="var(--lime)"
  }
 }
+function requestPanel(table){
+ view.className="terminal api";view.replaceChildren()
+ element("h2",view,"API tester")
+ element("p",view,"Runs locally in this tab.")
+ const select=element("select",view);select.setAttribute("aria-label","Route")
+ for(const r of table)element("option",select,r.method+" "+r.path)
+ const path=element("input",view);path.setAttribute("aria-label","Request path")
+ const payload=element("input",view);payload.setAttribute("aria-label","JSON body")
+ payload.value='{"name":"Sai"}'
+ function choose(){
+   const r=table[select.selectedIndex]
+   path.value=r.path.replace(/:\w+/g,"Sai")+(r.path.endsWith("/search")?"?q=cricket":"")
+   payload.hidden=r.method!=="POST"
+ }
+ select.onchange=choose;choose()
+ const send=button(view,"Send request","run",async()=>{
+   try{
+     const method=table[select.selectedIndex].method
+     if(!path.value.startsWith("/"))throw Error("Start a path with /")
+     const req=new Request("https://toki.invalid"+path.value,{method,body:method==="POST"?payload.value:undefined})
+     const response=await respond(table,req)
+     result.textContent=response.status+" · "+await response.text()
+     if(result.isConnected)log(method+" "+path.value+" · "+response.status)
+   }catch(e){result.textContent=e.message}
+ })
+ const result=element("pre",view)
+ result.setAttribute("aria-live","polite")
+ send.click()
+}
 function run(explicit=false){
  stop()
  const id=runtimeId,source=code.value
@@ -121,6 +150,8 @@ function run(explicit=false){
    previous=current
  }
  try{
+   const table=routes(source)
+   if(table){requestPanel(table);done("Toki Server",performance.now()-start);return}
    const pages=studio(source)
    if(pages){
      render(pages,view,(action,line)=>log("Line "+line+" · "+action))
@@ -195,7 +226,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Pocket pet","My website","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Pocket pet","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -230,6 +261,14 @@ function download(name,content,type="text/plain"){
 function exportMenu(){
  const b=openModal("Export "+current)
  button(b,"Save Toki source","code",()=>download(current,code.value))
+ if(/^\s*server\b/im.test(code.value)){
+   button(b,"Save Cloudflare Worker","terminal",()=>{
+     try{download(current+".mjs",workerSource(routes(code.value)),"text/javascript")}
+     catch(e){element("p",b,e.message)}
+   })
+   return
+ }
+ element("p",b,"Android, desktop and native builds use the CLI. See Guide → Reference.")
  button(b,"Save website or app as HTML","site",()=>{
    try{download(current.replace(/\.toki$/i,"")+".html",web(code.value,$("paper").textContent),"text/html")}
    catch(e){b.querySelector("p")?.remove();element("p",b,e.message)}
@@ -258,7 +297,7 @@ function insertMenu(){
  const b=openModal("Insert a command")
  const source=code.value,rows=source.split("\n")
  const line=source.slice(0,code.selectionStart).split("\n").length-1
- const webMode=/^\s*(app|site|page)\s+/im.test(source)
+ const webMode=/^\s*(app|site|website|page)\s+/im.test(source)
  const commands=webMode?
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
@@ -297,8 +336,9 @@ function insertMenu(){
 $("insert").onclick=insertMenu
 function guide(){
  const b=openModal("Make something with Toki")
+ button(b,"Reference and build instructions","book",()=>{modal.close();$("reference").showModal()})
  for(const [label,example] of [
-  ["Start with one line. No quotes needed.","show Hello, world!\nrepeat 3 show Hooray!"],
+  ["Start with one line. No quotes needed.","count to 5\nshow Hello, world!\nrepeat 3 show Hooray!"],
   ["Build a pet. Choose cat, bunny or fox. Try meadow, sunset or night.","app My pet\nscene night\npet bunny\ntitle Cookie\nscore Love\nbutton Hug add 1"],
   ["Make a website. Link pages by name. Export as HTML to open it anywhere.","site Home\ntitle My site\ntext I like cricket.\nbutton More open About\n\npage About\ntheme peach\ntitle About me\nbutton Back open Home"],
   ["Build a greeting app. The button uses what you type.","app Hello\ninput Your name\nbutton Go show Hi, {input}!"],
@@ -373,10 +413,12 @@ code.onkeydown=e=>{
 window.onresize=sync
 $("commands").querySelector("kbd").textContent=/Mac/.test(navigator.platform)?"⌘ K":"Ctrl K"
 document.addEventListener("keydown",e=>{
- if(modal.open)return
+ if(modal.open||$("reference").open)return
  if(e.key==="Escape"){edit();code.focus();return}
  if(!e.ctrlKey&&!e.metaKey)return
  const action={k:commands,Enter:()=>$("run").click(),s:()=>download(current,code.value)}[e.key]
  if(typeof action==="function"){e.preventDefault();action()}
 })
+$("referenceClose").onclick=()=>$("reference").close()
+$("reference").querySelector("iframe").srcdoc=decodeURIComponent($("manual").textContent)
 select(current)

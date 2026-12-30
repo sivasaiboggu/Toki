@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 "use strict"
 const fs=require("node:fs"),path=require("node:path"),os=require("node:os")
-const {compile,format,kernel,emitC,wasm,execute}=require("./toki")
-const {spawnSync}=require("node:child_process")
+const {compile,format,kernel,wasm,execute}=require("./toki")
+const {native}=require("./native")
+const {android,desktop}=require("./platforms")
+const {serve,routes,workerSource}=require("./server")
 const {studio,web}=require("./studio")
 const args=process.argv.slice(2)
 function load(file,root,seen=new Set()){
@@ -26,9 +28,22 @@ function ask(prompt){
 function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(!file||cmd==="--help")return console.log("toki run|check|test|fmt|web|build|wasm file.toki [output]")
+  if(cmd==="--help"||!cmd)return console.log("toki run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(!file)throw Error("Choose a .toki file. Try toki --help.")
   if(cmd==="fmt")return process.stdout.write(format(fs.readFileSync(file,"utf8")))
   const source=load(file,fs.realpathSync(path.dirname(file)))
+  const table=routes(source)
+  if(table){
+    if(cmd==="check")return console.log("Routes OK")
+    if(cmd==="worker")return fs.writeFileSync(args[1]||file+".mjs",workerSource(table),{flag:"wx"})
+    if(!["serve","run"].includes(cmd))throw Error("Use serve for a local API or worker for Cloudflare.")
+    const port=Number(args[1]??3000)
+    if(!Number.isInteger(port)||port<0||port>65535)throw Error("Choose a valid port.")
+    const server=serve(table,port)
+    server.on("listening",()=>console.log("Toki listening at http://127.0.0.1:"+server.address().port))
+    server.on("error",e=>{console.error(e.message);process.exitCode=1})
+    return
+  }
   if(cmd==="web"){
     const html=web(source,fs.readFileSync(path.join(__dirname,"paper.css"),"utf8"))
     return fs.writeFileSync(args[1]||file+".html",html,{flag:"wx"})
@@ -41,16 +56,22 @@ function main(){
     if(cmd==="test")console.log("Completed without assertion failures.")
     return
   }
-  if(!["wasm","build"].includes(cmd))throw Error("Unknown command. Try toki --help")
-  const ir=kernel(source)
-  if(!ir)throw Error("This build target accepts bounded integer loops only. Use toki run for the full language.")
-  const out=path.resolve(args[1]||file.replace(/\.toki$/,"")+(cmd==="wasm"?".wasm":process.platform==="win32"?".exe":".bin"))
-  if(cmd==="wasm")return fs.writeFileSync(out,wasm(ir),{flag:"wx"})
+  if(!["wasm","build","android","desktop"].includes(cmd))throw Error("Unknown command. Try toki --help")
+  const win=process.platform==="win32"||process.env.CXX?.includes("mingw")
+  const ext=cmd==="wasm"?".wasm":cmd==="android"?".apk":win?".exe":".bin"
+  const out=path.resolve(args[1]||file.replace(/\.toki$/i,"")+ext)
+  if(fs.existsSync(out))throw Error("Output already exists. Choose a new name.")
+  if(cmd==="wasm"){
+    const ir=kernel(source)
+    if(!ir)throw Error("WebAssembly needs a bounded integer loop. Use build for general scripts.")
+    return fs.writeFileSync(out,wasm(ir),{flag:"wx"})
+  }
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"toki-"))
   try{
-    const bin=path.join(dir,"program"+(process.platform==="win32"?".exe":""))
-    const r=spawnSync(process.env.CC||"cc",["-O3","-x","c","-","-o",bin],{input:emitC(ir),encoding:"utf8"})
-    if(r.status!==0)throw r.error||Error(r.stderr)
+    const bin=path.join(dir,"program"+ext)
+    if(cmd==="android")android(source,dir,bin)
+    else if(cmd==="desktop"||studio(source))desktop(source,bin)
+    else native(source,bin)
     fs.copyFileSync(bin,out,fs.constants.COPYFILE_EXCL)
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }

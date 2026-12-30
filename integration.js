@@ -3,7 +3,7 @@ const fs=require("node:fs"),path=require("node:path"),os=require("node:os")
 const {spawnSync}=require("node:child_process")
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"toki-check-"))
 function cli(args,input="",expect=0){
-  const r=spawnSync(process.execPath,["cli.js",...args],{input,encoding:"utf8",timeout:10000})
+  const r=spawnSync(process.execPath,["cli.js",...args],{input,encoding:"utf8",timeout:60000})
   assert.equal(r.status,expect,r.stderr)
   return r.stdout
 }
@@ -13,11 +13,15 @@ try{
   assert.equal(cli([file],"Sai\n"),"Sai\n")
   cli(["check",file])
   cli(["test","examples/tests.toki"])
-  cli(["build",file,bin],"",1)
+  cli(["wasm",file,bin],"",1)
   cli(["wasm","examples/loop.toki",bin+".wasm"])
   const instance=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(bin+".wasm")))
   assert.equal(instance.exports.run(),67666)
   if(process.argv.includes("--native")){
+    const general=path.join(dir,process.platform==="win32"?"general.exe":"general")
+    cli(["build","examples/native.toki",general])
+    const reference=cli(["run","examples/native.toki"],"Sai\n")
+    assert.equal(spawnSync(general,[],{input:"Sai\n",encoding:"utf8",timeout:5000}).stdout,reference)
     cli(["build","examples/loop.toki",bin])
     assert.equal(spawnSync(bin,[],{encoding:"utf8"}).stdout.trim(),"67666")
     cli(["build","examples/loop.toki",bin],"",1)

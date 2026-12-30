@@ -1,0 +1,5 @@
+server Greetings
+get /api/health json {"ok":true,"language":"Toki"}
+get /api/hello/:name text Hello, {name}!
+get /api/search json {"term":"{query.q}"}
+post /api/greet json {"message":"Welcome, {body.name}!"}

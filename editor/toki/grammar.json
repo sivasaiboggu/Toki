@@ -3,7 +3,7 @@
   "patterns":[
     {"name":"comment.line.number-sign.toki","match":"#.*$"},
     {"name":"string.quoted.double.toki","begin":"\"","end":"\"","patterns":[{"match":"\\\\.","name":"constant.character.escape.toki"},{"match":"\\$\\{[^}]+\\}","name":"variable.other.toki"}]},
-    {"name":"keyword.control.toki","match":"\\b(site|app|page|scene|theme|pet|title|text|button|input|link|tasks|list|score|note|show|add|take|open|visit|reset|if|else|end|for|in|repeat|times|while|fn|return|use|say|print|chart|ask|assert|and|or|not)\\b"},
+    {"name":"keyword.control.toki","match":"\\b(count|to|website|server|get|post|json|site|app|page|scene|theme|pet|title|text|button|input|link|tasks|list|score|note|show|add|take|open|visit|reset|if|else|end|for|in|repeat|times|while|fn|return|use|say|print|chart|ask|assert|and|or|not)\\b"},
     {"name":"constant.language.toki","match":"\\b(true|false)\\b"},
     {"name":"constant.numeric.toki","match":"\\b\\d+(\\.\\d+)?\\b"},
     {"name":"entity.name.function.toki","match":"\\b\\w+(?=\\()"}

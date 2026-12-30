@@ -1,0 +1,237 @@
+# Toki language reference
+
+Toki Studio 1.0.0-rc.3 • A practical guide to scripts, apps and HTTP services.
+
+## Your first minute
+
+Open Studio and choose First words. Type one instruction per line. A green Run button starts the program. Ctrl or Command plus Enter also works. The browser needs no installation for these examples.
+
+    show Hello, Sai!
+    count to 5
+    repeat 2 show Go!
+
+The first line prints text. The second prints [1, 2, 3, 4, 5]. The last prints Go! twice. Use show for plain words and say for expressions. A comment starts with #. Keep comments on separate lines for show and page commands.
+
+Use Insert to choose a command without typing. On phones, switch between Code and Preview at the bottom. Select My API for an HTTP example. Open Commands to search files and actions or reduce motion.
+
+## Choose a target
+
+The first meaningful line selects the language mode. app, site, website and page begin a page program. server begins a route file. Other programs run as scripts. These modes are separate. Each file has one entry point.
+
+Target | Input | Output | Run with
+--- | --- | --- | ---
+Browser | Script | Console or chart | Run in Studio
+Native | Script | Machine executable | build
+WebAssembly | Bounded loop | Module exporting run() | wasm
+Website | Pages | Standalone HTML | web
+Desktop | Pages | FLTK executable | desktop
+Android | Pages | Test APK | android
+Server | Routes | Local HTTP process | serve
+Cloudflare | Routes | Worker module | worker
+
+All command examples assume you are in the repository root. The compiler uses Node.js 20 or later with no npm dependencies. Use node cli.js --version to confirm your copy. Build the offline Studio with node build.js. Open dist/index.html in a modern browser.
+
+## Values and names
+
+Names begin with a letter or underscore. Digits and combining marks can follow. Assignment creates a name in the current block or updates the nearest existing name. Blocks use end. Indentation improves readability. Put text in double quotes for expressions. The text after show is already literal. Interpolation inserts a scalar name in either form.
+
+    player = "Sai"
+    runs = 6
+    runs += 4
+    show Welcome, ${player}!
+    say "Score", runs
+
+Use number, text, bool or list after a colon to check assignments. Literal mismatches may be detected during compilation. Other checks happen at runtime. Lists may contain mixed types. Numbers use double precision. Use integers within ±9007199254740991 for exact integer values. Division by zero and nonfinite arithmetic are errors.
+
+    total: number = 0
+    ready: bool = true
+    players: list = ["Sai", "Asha"]
+    say players[0]
+
+Indices start at zero. Lists compare by identity. Builtins return fresh lists when transforming them. Boolean conditions treat zero, empty text, false and null as false. Lists are truthy. A function with no explicit return produces null.
+
+## Operators and control flow
+
+From low precedence to high, operators are or, and, equality (== and !=), comparisons (< <= > >=), addition and subtraction, multiplication, division and remainder, then unary not and minus. Parentheses override precedence. Logical operations short circuit and return the selected operand. Use + to join two strings. Use +=, -= or *= to update a name.
+
+    score = 0
+    for ball in [4, 1, 0, 6, 2, 6]
+      score += ball
+    end
+    if score >= 18
+      show You won!
+    else
+      say "Still needed", 18 - score
+    end
+
+repeat accepts a nonnegative whole number. The word times is optional. A one-line repeat can use say or a literal count with show. A one-line if accepts say. Use while for a condition that changes during the loop.
+
+    n = 3
+    while n > 0
+      say n
+      n -= 1
+    end
+    if n == 0 say "Done"
+
+## Functions and modules
+
+Define a function before calling it. Functions see their own parameters and locals. Recursion is supported. A one-line definition returns its expression. Use return in longer functions. assert stops on a false condition.
+
+    fn double(n) = n * 2
+    fn cost(price, quantity)
+      return price * quantity
+    end
+    assert double(5) == 10
+    say cost(20, 3)
+
+In scripts on the CLI, use a top-level import at the left margin. The loader expands files once within the main program directory. It limits a project to 50 source files. Error locations refer to the expanded text. Studio files are independent.
+
+    use "math.toki"
+    assert square(9) == 81
+
+Run node cli.js test examples/tests.toki to try the module example.
+
+## Standard library
+
+Function | Meaning | Example
+--- | --- | ---
+range(n) | Integers 1 through n | range(3)
+len(value) | List size or Unicode code points | len("Sai")
+sum, mean, median | Total, average or midpoint | mean([2, 4])
+min, max | Smallest or largest number | max([2, 4])
+sorted, reverse, unique | Sort numbers, reverse or remove repeats | unique([4, 4, 6])
+take, drop | First n items or everything after them | take([1, 2], 1)
+append | Copy with an extra item | append([1], 2)
+contains | Membership or substring | contains("Toki", "ok")
+join, split | Convert between text and a list | join([1, 2], ",")
+upper, lower | Change letter case | upper("hello")
+abs, sqrt | Magnitude or square root | sqrt(16)
+floor, ceil, round | Round down, up or to nearest | round(4.6)
+text, number | Convert a scalar or numeric text | number("42")
+ask | Read one answer | ask("Name?")
+
+Use the Input tab in Studio. Separate answers with a vertical bar. A terminal reads one line per question. chart accepts 1 to 80 numbers. The browser shows the last chart and the CLI uses text bars.
+
+    name = ask "Your name?"
+    say "Welcome,", name
+    chart [4, 1, 0, 6, 2, 6]
+
+## Websites and apps
+
+Start with website or app. Write words directly after each command. A page starts another view in the same file. Link names are case sensitive. Export as HTML for a standalone file. An external link needs an HTTPS address.
+
+    website Home
+    scene meadow
+    title Hello from Toki
+    text This is my first site.
+    button About open About
+
+    page About
+    theme sky
+    title About me
+    list Cricket, Reading, Coding
+    button Back open Home
+
+Try this app. Each button changes the current score. The shorter +1 form means add 1. Use -1 to take a point away.
+
+    app My Pet
+    pet bunny
+    title Cookie
+    score Love
+    button Feed +1
+    button Play +2
+    button Start over reset
+
+Command | Purpose
+--- | ---
+theme mint | Also sky, peach, lemon or ink
+scene meadow | Also sunset or night
+pet cat | Also bunny or fox
+title, text, note | Heading, paragraph or small note
+list One, Two | Display a list
+input Your name | One text field per page
+button Hi show Hello {input} | Display the field value in a greeting
+score Points | Create a counter
+button Score add 4 | Increase points by four
+button Undo take 4 | Decrease points by four
+button Home open Start | Switch to a named page
+link Read visit https://example.org | Open an HTTPS page
+tasks My list | Add, tick and remove tasks
+
+Each page allows one scene, pet, score, input and checklist. Up to 40 pages and 120 content lines per page are supported. App data lives in memory for the current run. Rebuilding resets it. Studio stores source files in local browser storage. Export a backup before clearing browser data. Never put secrets in a program.
+
+## Backend servers
+
+Select My API in Studio to simulate requests. To listen on a real socket, run node cli.js serve examples/server.toki 3000. The default port is 3000. The server binds only to 127.0.0.1. Use Ctrl+C to stop it.
+
+    server Greetings
+    get /api/health json {"ok":true}
+    get /api/hello/:name text Hello, {name}!
+    get /api/search json {"term":"{query.q}"}
+    post /api/greet json {"message":"Welcome, {body.name}!"}
+
+Paths use :name for a segment. Responses interpolate parameters, query fields and top-level JSON body properties as text. Literal paths have priority. A missing field produces empty text. The response type is text or json. The POST body must be a JSON object of at most 16384 bytes. Up to 100 routes are allowed. There is no database, authentication framework or arbitrary user code execution inside a route.
+
+    curl http://127.0.0.1:3000/api/hello/Sai
+    curl -X POST http://127.0.0.1:3000/api/greet -H 'Content-Type: application/json' -d '{"name":"Sai"}'
+
+The first request returns Hello, Sai! The second returns a JSON greeting. Export a module with node cli.js worker examples/server.toki worker.mjs. Studio also offers Worker export. Deploying a user's own module is a separate action. The hosted IDE runs the bundled example under /api/.
+
+## Command reference
+
+Command | Effect
+--- | ---
+node cli.js file.toki | Run a script or start a server
+node cli.js check file.toki | Parse and validate without running
+node cli.js fmt file.toki | Print formatted source to stdout
+node cli.js test file.toki | Run assertions, stopping at first failure
+node cli.js build file.toki program | Compile a script or desktop app
+node cli.js wasm file.toki loop.wasm | Export an eligible loop
+node cli.js web file.toki index.html | Compile offline HTML
+node cli.js android file.toki app.apk | Build a test APK
+node cli.js desktop file.toki app | Compile a desktop executable
+node cli.js serve file.toki 3000 | Start a local API
+node cli.js worker file.toki api.mjs | Write a Worker ES module
+
+Build commands refuse existing output paths. Use a fresh name. A failed command reports an error on stderr and exits with a nonzero status.
+
+## Native compilation
+
+Install Node.js and a C++17 compiler with floating-point std::to_chars support. GCC 14 was used for verification. Set CXX to select another executable. Bounded integer loops retain the optimized C path, selected with CC. General scripts compile to C++ and then machine code. No Node runtime is needed to run the resulting program. Standard system libraries may be required.
+
+    node cli.js build examples/native.toki demo
+    ./demo
+
+On Windows use demo.exe as the output and run .\demo.exe in PowerShell. The native runtime supports functions, lists, input, charts and control flow. Native text casing currently covers ASCII. Floating-point formatting, numeric conversion and resource accounting may differ from JavaScript. Native recursion is capped at 512 calls. The WebAssembly target remains limited to single-variable bounded integer loops. Server routes use Node or Workers.
+
+## Android builds
+
+Use JDK 17 or 21, SDK Platform 35 and Android Build Tools 35.0.0. Set ANDROID_HOME to the SDK directory. The java and keytool commands must be on PATH. Run from the compiler repository.
+
+    node cli.js android examples/pocket-pet.toki PocketPet.apk
+
+The compiler packages platform widgets, Android activity code and generated artwork. It uses aapt2, D8, zipalign and apksigner. The minimum API is 26. The APK uses a temporary test key that is discarded after compilation. A second build with the same title cannot update an existing installation signed by another key. Use different titles for parallel tests. Test packages are not signed for store release. The compiler does not install them on devices.
+
+## Desktop builds
+
+Install a C++17 toolchain and FLTK 1.3 development files. On Linux, make fltk-config available on PATH. Alternatively set FLTK_ROOT to an installation with include and lib directories. Windows builds use MinGW-w64 and a compatible FLTK build. The desktop target is based in part on the work of the FLTK project (https://www.fltk.org).
+
+    node cli.js desktop examples/score-keeper.toki score
+    ./score
+
+In PowerShell choose score.exe and run .\score.exe. A desktop build uses toolkit controls and a scrollable window. It shares pages and actions with the browser. Layout, typography, artwork scaling and animations vary by platform. Run an executable with --smoke to construct controls and check basic actions without opening a window.
+
+## Diagnostics and limits
+
+Message | What to try
+--- | ---
+Set a name first | Check the spelling or assign a value before using it
+Expected end | Close the last block or switch to a one-line form
+Index outside list | Start at zero and stop before len(items)
+Expected a number | Convert an answer with number()
+Add a page named X | Match the page name in the open command
+Output already exists | Choose another output filename
+Cannot find fltk-config | Install FLTK development tools or set FLTK_ROOT
+Missing ANDROID_HOME | Point it at the SDK root, not the build-tools folder
+
+Studio stops a script worker after three seconds. Scripts have limits of 60000 source units, 64000 output units and five million combined loop steps and function calls. range accepts up to 100000. Partial allocation accounting is not a security boundary. Use trusted programs only. The desktop and Android builds are experimental. A successful package verification does not establish device compatibility.

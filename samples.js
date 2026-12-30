@@ -1,4 +1,5 @@
 const samples={
+ "My API":["server Greetings\nget /api/health json {\"ok\":true,\"language\":\"Toki\"}\nget /api/hello/:name text Hello, {name}!\nget /api/search json {\"term\":\"{query.q}\"}\npost /api/greet json {\"message\":\"Welcome, {body.name}!\"}\n","Try a request.","","terminal"],
  "Pocket pet":[`# My first app
 app Pocket Pet
 scene meadow
