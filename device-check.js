@@ -19,8 +19,15 @@ function verify(apk,serial,env=process.env,exec=execFileSync){
   const sha256=createHash("sha256").update(fs.readFileSync(apk)).digest("hex")
   if(adb("shell","sha256sum",installed.slice(8)).split(/\s+/)[0]!==sha256)throw Error("Installed APK differs from the release.")
   const start=adb("shell","am","start","-W","-n",id+"/dev.toki.generated.MainActivity")
-  if(!/^Status: ok\s*$/m.test(start)||!adb("shell","pidof",id))throw Error("Startup check failed.")
-  return {id,model:adb("shell","getprop","ro.product.model"),sha256,certificate:pin,startup:"passed"}
+  const pid=adb("shell","pidof",id)
+  if(!/^Status: ok\s*$/m.test(start)||!/^\d+$/.test(pid))throw Error("Startup check failed.")
+  adb("shell","sleep","3")
+  if(adb("shell","pidof",id)!==pid)throw Error("App exited or restarted during startup.")
+  const activity=id+"/dev.toki.generated.MainActivity"
+  const foreground=adb("shell","dumpsys","activity","activities").split(/\r?\n/)
+  if(!foreground.some(line=>/ResumedActivity|topResumedActivity/.test(line)&&line.trim().split(/\s+/).includes(activity)))
+    throw Error("Could not verify that the app is in the foreground.")
+  return {id,activity,observedSeconds:3,model:adb("shell","getprop","ro.product.model"),sha256,certificate:pin,startup:"passed"}
 }
 module.exports=verify
 if(require.main===module)console.log(JSON.stringify(verify(...process.argv.slice(2,4)),null,2))

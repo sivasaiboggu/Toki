@@ -28,7 +28,7 @@ function ask(prompt){
 async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki hub|registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|publish|pwa|ios|macos|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki hub|registry|bundle|unbundle|add|packages|lock|verify|types|new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|wasm-hosted|run-wasm|publish|pwa|ios|macos|android|desktop|serve|worker file.toki [output or port]")
   if(["packages","lock","verify"].includes(cmd))return require("./catalog")(cmd)
   if(cmd==="hub"){
     const hub=require("./hub")(process.env.TOKI_HUB_DB||"hub.sqlite")
@@ -68,6 +68,12 @@ async function main(){
   if(cmd==="web"){
     const html=web(source,fs.readFileSync(path.join(__dirname,"paper.css"),"utf8"))
     return fs.writeFileSync(args[1]||file+".html",html,{flag:"wx"})
+  }
+  if(cmd==="run-wasm"||cmd==="wasm-hosted"){
+    const {managed,link}=require("./compiler/managed")
+    const bytes=managed(source)
+    if(cmd==="run-wasm")return process.stdout.write(await link(bytes,{ask}).execute())
+    return fs.writeFileSync(args[1]||file+".wasm",bytes,{flag:"wx"})
   }
   if(cmd==="types"){
     const report=[]

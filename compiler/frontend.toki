@@ -1,0 +1,268 @@
+# The lexer supplies rows of tokens terminated by empty strings.
+# Parse expressions with precedence climbing. Return the tree and next position.
+fn priority(op)
+  if op == "or"
+    return 1
+  end
+  if op == "and"
+    return 2
+  end
+  if contains(["==", "!="], op)
+    return 3
+  end
+  if contains(["<", ">", "<=", ">="], op)
+    return 4
+  end
+  if contains(["+", "-"], op)
+    return 5
+  end
+  if contains(["*", "/", "%"], op)
+    return 6
+  end
+  return 0
+end
+
+fn expression(row, pos, minimum)
+  token = row[pos]
+  pos += 1
+  assert token != ""
+  tree = ["atom", token]
+  if token == "-" or token == "not"
+    right = expression(row, pos, 7)
+    tree = ["unary", token, right[0]]
+    pos = right[1]
+  end
+  if token == "(" or token == "[" or token == "{"
+    close = ")"
+    if token == "["
+      close = "]"
+    end
+    if token == "{"
+      close = "}"
+    end
+    parts = []
+    while row[pos] != close
+      if token == "{"
+        parts = append(parts, ["key", row[pos]])
+        assert row[pos + 1] == ":"
+        pos += 2
+      end
+      result = expression(row, pos, 0)
+      parts = append(parts, result[0])
+      pos = result[1]
+      if row[pos] != close
+        assert row[pos] == ","
+        pos += 1
+      end
+    end
+    pos += 1
+    tree = ["group", token, parts]
+    if token == "(" and len(parts) == 1
+      tree = parts[0]
+    end
+  end
+  while contains(["(", "[", "."], row[pos])
+    marker = row[pos]
+    pos += 1
+    if marker == "."
+      tree = ["field", tree, row[pos]]
+      pos += 1
+    end
+    if marker == "["
+      item = expression(row, pos, 0)
+      tree = ["index", tree, item[0]]
+      pos = item[1]
+      assert row[pos] == "]"
+      pos += 1
+    end
+    if marker == "("
+      args = []
+      while row[pos] != ")"
+        item = expression(row, pos, 0)
+        args = append(args, item[0])
+        pos = item[1]
+        if row[pos] != ")"
+          assert row[pos] == ","
+          pos += 1
+        end
+      end
+      pos += 1
+      tree = ["call", tree, args]
+    end
+  end
+  while priority(row[pos]) > minimum
+    op = row[pos]
+    result = expression(row, pos + 1, priority(op))
+    tree = ["binary", op, tree, result[0]]
+    pos = result[1]
+  end
+  return [tree, pos]
+end
+
+fn argumentsOf(row, start)
+  parts = []
+  pos = start
+  while row[pos] != ""
+    item = expression(row, pos, 0)
+    parts = append(parts, item[0])
+    pos = item[1]
+    if row[pos] != ""
+      assert row[pos] == ","
+      pos += 1
+    end
+  end
+  return parts
+end
+
+fn signature(row)
+  params = []
+  pos = 2
+  generic = ""
+  if row[pos] == "<"
+    generic = row[pos + 1]
+    pos += 3
+  end
+  assert row[pos] == "("
+  pos += 1
+  while row[pos] != ")"
+    key = row[pos]
+    pos += 1
+    tag = ""
+    if row[pos] == ":"
+      tag = row[pos + 1]
+      pos += 2
+    end
+    params = append(params, [key, tag])
+    if row[pos] != ")"
+      assert row[pos] == ","
+      pos += 1
+    end
+  end
+  return [params, generic, pos + 1]
+end
+
+fn lower(lines, start)
+  nodes = []
+  cursor = start
+  while cursor < len(lines)
+    row = lines[cursor]
+    line = cursor + 1
+    op = row[0]
+    cursor += 1
+    if op == "end" or op == "else" or op == "catch" and row[1] != "="
+      return [nodes, cursor, row]
+    end
+    if op != ""
+      node = []
+      statements = []
+      if contains(["=", "+=", "-=", "*=", ":"], row[1])
+        pos = 1
+        tag = ""
+        if row[pos] == ":"
+          tag = row[pos + 1]
+          pos += 2
+        end
+        if row[pos] == ""
+          node = ["property", line, op, tag]
+        else
+          value = []
+          assign = row[pos]
+          pos += 1
+          if row[pos] == "ask" and row[pos + 1] != "(" and row[pos + 1] != ""
+            value = ["call", ["atom", "ask"], [expression(row, pos + 1, 0)[0]]]
+          else
+            value = expression(row, pos, 0)[0]
+          end
+          node = ["store", line, op, tag, assign, value]
+        end
+      else
+        if contains(["print", "say", "assert", "chart", "return"], op)
+          node = [op, line, argumentsOf(row, 1)]
+        end
+        if op == "class" or op == "try"
+          body = lower(lines, cursor)
+          cursor = body[1]
+          if op == "class"
+            node = [op, line, row[1], body[0]]
+          else
+            assert body[2][0] == "catch"
+            handler = lower(lines, cursor)
+            node = [op, line, body[0], body[2][1], handler[0]]
+            cursor = handler[1]
+          end
+        end
+        if op == "fn"
+          sig = signature(row)
+          pos = sig[2]
+          if row[pos] == "="
+            statements = [["return", line, [expression(row, pos + 1, 0)[0]]]]
+          else
+            body = lower(lines, cursor)
+            cursor = body[1]
+            statements = body[0]
+          end
+          node = [op, line, row[1], sig[0], sig[1], statements]
+        end
+        if contains(["if", "while", "repeat", "for"], op)
+          pos = 1
+          if op == "for"
+            pos = 3
+          end
+          condition = expression(row, pos, 0)
+          pos = condition[1]
+          if row[pos] == "times"
+            pos += 1
+          end
+          other = []
+          if row[pos] == "say"
+            statements = [["say", line, argumentsOf(row, pos + 1)]]
+          else
+            body = lower(lines, cursor)
+            statements = body[0]
+            cursor = body[1]
+            if body[2][0] == "else"
+              alternate = lower(lines, cursor)
+              other = alternate[0]
+              cursor = alternate[1]
+            end
+          end
+          node = [op, line, condition[0], statements, other, row[1]]
+        end
+      end
+      assert len(node) > 0
+      nodes = append(nodes, node)
+    end
+  end
+  return [nodes, cursor, [""]]
+end
+
+# Encode Wasm lengths and indices as unsigned LEB128.
+fn unsigned(value)
+  assert value >= 0 and value == floor(value)
+  bytes = []
+  while value >= 128
+    bytes = append(bytes, 128 + value % 128)
+    value = floor(value / 128)
+  end
+  return append(bytes, value)
+end
+
+# Return chunks so the host can allocate and copy the module in one pass.
+fn wasmSection(id, entries)
+  count = unsigned(len(entries))
+  size = len(count)
+  for entry in entries
+    size += len(entry)
+  end
+  return [[id], unsigned(size), count, entries]
+end
+
+fn assemble(types, imports, functions, exports, code)
+  assert len(functions) == len(code)
+  chunks = [[0,97,115,109,1,0,0,0]]
+  chunks = append(chunks, wasmSection(1, types))
+  chunks = append(chunks, wasmSection(2, imports))
+  chunks = append(chunks, wasmSection(3, functions))
+  chunks = append(chunks, wasmSection(7, exports))
+  return append(chunks, wasmSection(10, code))
+end

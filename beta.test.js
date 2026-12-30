@@ -59,8 +59,11 @@ const env={ANDROID_HOME:"test-sdk",TOKI_APP_ID:"dev.toki.test",TOKI_CERT_SHA256:
 const fingerprint=require("node:crypto").createHash("sha256").update(fs.readFileSync(__filename)).digest("hex")
 function mock(cmd,args){
  if(cmd==="java")return "Signer #1 certificate SHA-256 digest: "+env.TOKI_CERT_SHA256
- return ({"get-state":"device","shell getprop ro.kernel.qemu":"0","shell pm path dev.toki.test":"package:/app/base.apk","shell sha256sum /app/base.apk":fingerprint,"shell am start -W -n dev.toki.test/dev.toki.generated.MainActivity":"Status: ok","shell pidof dev.toki.test":"101","shell getprop ro.product.model":"fixture"})[args.slice(2).join(" ")]
+ return ({"get-state":"device","shell getprop ro.kernel.qemu":"0","shell pm path dev.toki.test":"package:/app/base.apk","shell sha256sum /app/base.apk":fingerprint,"shell am start -W -n dev.toki.test/dev.toki.generated.MainActivity":"Status: ok","shell pidof dev.toki.test":"101","shell sleep 3":"","shell dumpsys activity activities":"mResumedActivity: ActivityRecord{abc u0 dev.toki.test/dev.toki.generated.MainActivity t8}","shell getprop ro.product.model":"fixture"})[args.slice(2).join(" ")]
 }
 assert.equal(device(__filename,"device-id",env,mock).startup,"passed")
 assert.throws(()=>device(__filename,"emulator-5554",env,mock),/physical/)
 assert.throws(()=>device(__filename,"device-id",{...env,TOKI_CERT_SHA256:"b".repeat(64)},mock),/certificate/)
+assert.throws(()=>device(__filename,"device-id",env,(cmd,args)=>args.includes("dumpsys")?"other":mock(cmd,args)),/foreground/)
+let checks=0
+assert.throws(()=>device(__filename,"device-id",env,(cmd,args)=>args.includes("pidof")&&checks++?"102":mock(cmd,args)),/restarted/)

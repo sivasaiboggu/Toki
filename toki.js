@@ -24,12 +24,7 @@ function simplify(source){
   }).join("\n")
 }
 
-function compile(source,target="js",report=null) {
-  source=simplify(source)
-  const cpp=target==="cpp",asyncMode=target==="async"||target==="asyncTrace"
-  const literal=text=>cpp?"V(std::string("+Array.from(new TextEncoder().encode(text),v=>"char("+v+")").join(",").replace(/^(.+)$/,"{$1}")+"))":JSON.stringify(text)
-  const values=parts=>cpp?"List{"+parts.join(",")+"}":"["+parts.join(",")+"]"
-  if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
+function lexScript(source){
   const tokens=[]
   source.split(/\r?\n/).forEach((row,i)=>{
     const simple=row.match(/^\s*count\s+to\s+(\d+)\s*$/i)
@@ -42,6 +37,16 @@ function compile(source,target="js",report=null) {
     }
     tokens.push(["\n",i+1])
   })
+  return tokens
+}
+
+function compile(source,target="js",report=null) {
+  source=simplify(source)
+  const cpp=target==="cpp",asyncMode=target==="async"||target==="asyncTrace"
+  const literal=text=>cpp?"V(std::string("+Array.from(new TextEncoder().encode(text),v=>"char("+v+")").join(",").replace(/^(.+)$/,"{$1}")+"))":JSON.stringify(text)
+  const values=parts=>cpp?"List{"+parts.join(",")+"}":"["+parts.join(",")+"]"
+  if(source.length>60000) throw Error("Keep programs under 60,000 characters.")
+  const tokens=lexScript(source)
   let p=0,serial=0
   const peek=()=>tokens[p]?.[0], line=()=>tokens[p]?.[1]||tokens.at(-1)[1]
   function fail(msg,n=line()){throw Error("Line "+n+" · "+msg)}
@@ -54,7 +59,7 @@ function compile(source,target="js",report=null) {
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
   }
-  let returns=null,finalReturn=-1
+  let returns=null,childReturns=false
   const inferred=new Map(),expressions=new Map(),shapes=new Map()
   function infer(value){
     if(expressions.has(value))return expressions.get(value)
@@ -70,6 +75,12 @@ function compile(source,target="js",report=null) {
     if(value.startsWith("tuple("))return "tuple"
     if(/^binary\("[-*/%]"/.test(value))return "number"
     return "unknown"
+  }
+  // Specialize nested return types per call without mutating the generic declaration.
+  function specialize(shape,generic,actual){
+    if(!shape||!generic||shape.methods)return shape
+    const field=f=>({kind:f.kind===generic?(actual||"unknown"):f.kind,shape:specialize(f.shape,generic,actual)})
+    return Array.isArray(shape)?shape.map(field):new Map([...shape].map(([k,v])=>[k,field(v)]))
   }
   const functions=new Map(),types=new Map(),readonly=new Set()
   let scope=new Map()
@@ -120,7 +131,10 @@ function compile(source,target="js",report=null) {
       x="array("+values(elements)+","+n+")"
       if(report)shapes.set(x,elements.map(value=>({kind:infer(value),shape:shapes.get(value)})))
     }
-    else if(eat("not"))x=(cpp?"V(!":"(!")+expr(7)+")"
+    else if(eat("not")){
+      x=(cpp?"V(!":"(!")+expr(7)+")"
+      if(report)expressions.set(x,"bool")
+    }
     else if(eat("-"))x="num(-numeric("+expr(7)+","+n+"),"+n+")"
     else if(eat("true")||eat("false"))x=cpp?"V("+s+")":s
     else if(/^\d/.test(s)){p++;if(!Number.isFinite(+s))fail("Number too large.",n);x=cpp?"V("+Number(s).toExponential()+")":String(+s)}
@@ -175,8 +189,8 @@ function compile(source,target="js",report=null) {
           x=f.id+"("+(cpp?values(args):args.join(","))+")"
           if(asyncMode)x="(await "+x+")"
           if(report&&f.result){
-            expressions.set(x,f.result===f.generic?(shared||"unknown"):f.result)
-            const shape=f.returnArg>=0?shapes.get(args[f.returnArg]):f.shape
+            expressions.set(x,f.returnArg>=0?infer(args[f.returnArg]):f.result===f.generic?(shared||"unknown"):f.result)
+            const shape=f.returnArg>=0?shapes.get(args[f.returnArg]):specialize(f.shape,f.generic,shared)
             if(shape)shapes.set(x,shape)
           }
         }
@@ -193,8 +207,18 @@ function compile(source,target="js",report=null) {
       const index=dot?JSON.stringify(name()):expr()
       if(dot&&eat("(")){
         const args=items(")",()=>expr())
+        const methods=report&&shapes.get(x)?.methods
+        const key=JSON.parse(index),method=methods?.get(key)
+        if(methods&&!method)fail("Unknown method "+key+".",n)
+        if(method&&method.count!==args.length)fail(key+" needs "+method.count+" arguments.",n)
         x="invoke("+x+","+index+","+values(args)+","+n+")"
         if(asyncMode)x="(await "+x+")"
+        if(method){
+          const arg=args[method.arg]
+          expressions.set(x,arg?infer(arg):method.result)
+          const resultShape=arg?shapes.get(arg):method.shape
+          if(resultShape)shapes.set(x,resultShape)
+        }
         continue
       }
       const shape=report&&shapes.get(x)
@@ -216,18 +240,27 @@ function compile(source,target="js",report=null) {
       else if(cpp)x='binary("'+op+'",'+values([x,y])+','+n+')'
       else if(op==="and"||op==="or")x="("+x+(op==="and"?"&&":"||")+y+")"
       else x='binary("'+op+'",'+x+','+y+','+n+')'
+      if(report&&["-","*","/","%","<",">","<=",">="].includes(op)){
+        for(const kind of [infer(left),infer(y)]){
+          if(!["unknown","number"].includes(kind)&&!/^[A-Z]$/.test(kind))fail(op+" expects numbers, got "+kind+".",n)
+        }
+      }
       if(report&&["+", "and", "or"].includes(op)){
         const a=infer(left),b=infer(y)
         if(op==="+"&&a!=="unknown"&&b!=="unknown"&&(a!==b||!["number","text"].includes(a)))
           fail("Cannot add "+a+" and "+b+".",n)
         if(a===b)expressions.set(x,a)
+        else if(op==="+"&&[a,b].includes("unknown")){
+          const known=a==="unknown"?b:a
+          if(["text","number"].includes(known))expressions.set(x,known)
+        }
       }
     }
     return x
   }
   function block(depth=0,inFn=false){
     if(depth>100)fail("Use fewer nested blocks.")
-    let code=""
+    let code="",guaranteed=false
     while(peek()){
       if(eat("\n"))continue
       if((["else","end"].includes(peek())||(peek()==="catch"&&tokens[p+1]?.[0]!=="="))){
@@ -240,6 +273,16 @@ function compile(source,target="js",report=null) {
       const body=(inner=new Map(outer),fn=inFn)=>{
         need("\n");scope=inner
         const result=block(depth+1,fn);scope=outer;return result
+      }
+      // A loop may execute zero times. Merge assignments with the entry state.
+      const loopBody=inner=>{
+        const entry=report&&[...outer.values()].map(id=>[id,infer(id),shapes.get(id)])
+        const text=body(inner)
+        if(report)for(const [id,type,shape] of entry){
+          if(type!==infer(id))inferred.set(id,"unknown")
+          if(shape!==shapes.get(id))shapes.delete(id)
+        }
+        return text
       }
       if(peek()==="try"&&tokens[p+1]?.[0]==="\n"){
         if(cpp)fail("Use the JavaScript runtime for try.")
@@ -254,7 +297,7 @@ function compile(source,target="js",report=null) {
       }else if(peek()==="chart"&&tokens[p+1]?.[0]!=="="){
         p++;code+="chart("+expr()+","+n+");"
       }else if(peek()==="while"&&tokens[p+1]?.[0]!=="="){
-        p++;code+="while("+expr()+"){tick();"+body()+"}"
+        p++;code+="while("+expr()+"){tick();"+loopBody()+"}"
         need("end")
       }else if(eat("say")||(peek()==="print"&&tokens[p+1]?.[0]!=="="&&eat("print"))){
         const parts=[expr()]
@@ -265,13 +308,16 @@ function compile(source,target="js",report=null) {
         if(eat("say")){code+="if("+condition+")say("+expr()+");";need("\n");continue}
         const before=report&&new Map(inferred),initialShapes=report&&new Map(shapes)
         code+="if("+condition+"){"+body()+"}"
-        const then=report&&new Map(inferred),leftShapes=report&&new Map(shapes)
+        const thenReturns=childReturns,then=report&&new Map(inferred),leftShapes=report&&new Map(shapes)
         if(report)for(const slot of outer.values()){
           inferred.set(slot,before.get(slot)||"unknown")
           if(initialShapes.has(slot))shapes.set(slot,initialShapes.get(slot))
           else shapes.delete(slot)
         }
-        if(eat("else"))code+="else{"+body()+"}"
+        if(eat("else")){
+          code+="else{"+body()+"}"
+          if(thenReturns&&childReturns)guaranteed=true
+        }
         if(report)for(const slot of outer.values()){
           if(then.get(slot)!==inferred.get(slot))inferred.set(slot,"unknown")
           if(leftShapes.get(slot)!==shapes.get(slot))shapes.delete(slot)
@@ -280,7 +326,7 @@ function compile(source,target="js",report=null) {
       }else if(eat("repeat")){
         const count=expr(),id=serial++;eat("times")
         const inline=eat("say")
-        code+=(cpp?"for(long long i":"for(let i")+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+(inline?"say("+expr()+");":body())+"}"
+        code+=(cpp?"for(long long i":"for(let i")+id+"=0,r"+id+"=count("+count+","+n+");i"+id+"<r"+id+";i"+id+"++){tick();"+(inline?"say("+expr()+");":loopBody())+"}"
         if(!inline)need("end")
       }else if(eat("for")){
         const key=name(),id="v"+serial++;need("in")
@@ -290,7 +336,7 @@ function compile(source,target="js",report=null) {
           if(Array.isArray(items)&&items.length&&items.every(v=>v.kind===items[0].kind))inferred.set(id,items[0].kind)
           else if(seq.startsWith('builtin("range",'))inferred.set(id,"number")
         }
-        code+=(cpp?"for(V "+id+" : sequence("+seq+","+n+"))":"for(let "+id+" of list("+seq+","+n+"))")+"{tick();"+body(new Map(outer).set(key,id))+"}"
+        code+=(cpp?"for(V "+id+" : sequence("+seq+","+n+"))":"for(let "+id+" of list("+seq+","+n+"))")+"{tick();"+loopBody(new Map(outer).set(key,id))+"}"
         need("end")
       }else if(peek()==="class"&&tokens[p+1]?.[0]!=="="){
         if(depth||cpp)fail("Define classes at top level in JavaScript mode.")
@@ -309,7 +355,13 @@ function compile(source,target="js",report=null) {
           need("\n");skip()
         }
         const local=new Map([...fields].map(([k,v])=>[k,v.slot]))
-        functions.set(key,{id,count:fields.size})
+        const shape=new Map()
+        shape.methods=new Map()
+        for(const [field,{slot,type}] of fields){
+          shape.set(field,{kind:type})
+          if(report)types.set(slot,type)
+        }
+        functions.set(key,{id,count:fields.size,result:"class "+key,shape,signature:[...fields.values()].map(f=>f.type)})
         code+="function "+id+"("+[...local.values()].join(",")+"){tick();"
         for(const {slot,type} of fields.values())code+='typed('+slot+',"'+type+'",'+n+');'
         code+="return instance("+JSON.stringify(key)+",["+[...local].map(([k,v])=>"["+JSON.stringify(k)+","+v+"]").join(",")+"],["
@@ -325,9 +377,16 @@ function compile(source,target="js",report=null) {
           })
           code+="["+JSON.stringify(method)+","+(asyncMode?"async ":"")+"("+args.join(",")+")=>{tick();"
           if(eat("=")){
-            scope=inner;code+="return "+expr()+";";scope=outer
+            scope=inner
+            const result=expr()
+            if(report)shape.methods.set(method,{count:args.length,result:infer(result),shape:shapes.get(result),arg:args.indexOf(result)})
+            code+="return "+result+";";scope=outer
           }else{
+            returns=[]
             code+=body(inner,true)+"return null;";need("end")
+            const result=childReturns&&returns.length&&returns.every(t=>t===returns[0])?returns[0]:"unknown"
+            if(report)shape.methods.set(method,{count:args.length,result})
+            returns=null
           }
           code+="}],";need("\n");skip()
         }
@@ -382,9 +441,9 @@ function compile(source,target="js",report=null) {
           code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+"return "+result+";}"
           scope=outer;need("\n");continue
         }
-        returns=[];finalReturn=-1
+        returns=[]
         const compiledBody=body(new Map(local),true)
-        if(report&&returns.length&&returns.every(t=>t===returns[0])&&finalReturn===p)
+        if(report&&returns.length&&returns.every(t=>t===returns[0])&&childReturns)
           functions.get(key).result=returns[0]
         returns=null
         code+=(asyncMode?"async ":"")+"function "+id+"("+[...local.values()].join(",")+"){tick();"+checks+compiledBody+"return null;}"
@@ -392,7 +451,7 @@ function compile(source,target="js",report=null) {
       }else if(eat("return")){
         if(!inFn)fail("Use return inside a function.",n)
         const result=expr()
-        if(report&&returns){returns.push(infer(result));if(depth===1)finalReturn=p+1}
+        if(report&&returns){returns.push(infer(result));guaranteed=true}
         code+="return "+result+";"
       }else{
         const key=name()
@@ -437,6 +496,7 @@ function compile(source,target="js",report=null) {
       }
       need("\n");code+="\n"
     }
+    childReturns=guaranteed
     return code
   }
   return block()
@@ -663,6 +723,7 @@ function run(source,opts={}){
     return output
   }
   const api={instance,invoke,kind,tuple,recover,dictionary,delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  if(opts.runtime)return {api,output:()=>output}
   if(opts.asyncMode){
     const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor
     const program=new AsyncFunction(...Object.keys(api),'"use strict";\n'+compile(source,opts.trace?"asyncTrace":"async"))
@@ -1111,7 +1172,7 @@ function execute(source,opts={}){
   }
   return {output:run(source,opts),backend:"JavaScript"}
 }
-if(typeof module!=="undefined")module.exports={simplify,run,compile,format,kernel,emitC,wasm,wasmProgram,validateSeed,usesAsync,execute}
+if(typeof module!=="undefined")module.exports={lexScript,simplify,run,compile,format,kernel,emitC,wasm,wasmProgram,validateSeed,usesAsync,execute}
 else if(typeof document==="undefined")onmessage=async e=>{
   const t=performance.now(),{source,input}=e.data
   let chart
@@ -1132,7 +1193,7 @@ else if(typeof document==="undefined")onmessage=async e=>{
       return
     }
     if(e.data.wasm){
-      const bytes=wasmProgram(source)
+      const bytes=e.data.wasm==="managed"?managedCompiler.managed(source):wasmProgram(source)
       postMessage({bytes},[bytes.buffer]);return
     }
     if(e.data.debug){
@@ -1148,7 +1209,10 @@ else if(typeof document==="undefined")onmessage=async e=>{
       }})}catch(err){if(err!==pause)error=err.message}
       postMessage({frame:frames[0],output,error});return
     }
-    const result=await execute(source,{ask:()=>input.shift(),chart:v=>{chart=v}})
+    const options={ask:()=>input.shift(),chart:v=>{chart=v}}
+    const result=e.data.useManaged?
+      {backend:"Hosted Wasm",output:await managedCompiler.link(managedCompiler.managed(source),options).execute()}:
+      await execute(source,options)
     postMessage({...result,chart,ms:performance.now()-t})
   }catch(err){postMessage({error:err.message})}
 }

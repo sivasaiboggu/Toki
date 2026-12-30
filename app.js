@@ -169,7 +169,7 @@ function projectSource(){
  }
  return load(current,code.value)
 }
-function run(explicit=false){
+function run(explicit=false,useManaged=false){
  $("inspector").hidden=true
  stop()
  const id=runtimeId,source=code.value
@@ -220,7 +220,7 @@ function run(explicit=false){
     done(data.backend,data.ms)
    }
    worker.onerror=()=>{if(id===runtimeId)fail("Unable to start the compiler. Reload and try again.")}
-   worker.postMessage({source:projectSource(),input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
+   worker.postMessage({source:projectSource(),useManaged,input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
    timer=setTimeout(()=>fail("Stopped after 3 seconds. Try a shorter loop."),3000)
  }catch(e){fail(e.message)}
 }
@@ -604,6 +604,8 @@ function compilerLab(){
    w.onerror=()=>finish("Compiler unavailable.")
    try{w.postMessage({source:projectSource(),inspect:mode,seed:$("seed").textContent})}catch(e){finish(e.message)}
  }
+ button(panel,"Run script in WebAssembly","run",()=>{modal.close();run(true,true)})
+ button(panel,"Save hosted Wasm · requires Toki runtime","code",()=>exportWasm(panel,true))
  button(panel,"Show expanded syntax","code",()=>inspect("expand"))
  button(panel,"Inspect inferred types","code",()=>inspect("types"))
  button(panel,"Inspect standard compiler","code",()=>inspect("js"))
@@ -612,7 +614,7 @@ function compilerLab(){
  element("p",panel,"Open a working example in its own file.")
  for(const name of ["Seed sum","Numeric functions","Concurrent squares"])button(panel,name,"arrow",()=>{modal.close();example(name)})
 }
-function exportWasm(panel){
+function exportWasm(panel,managed=false){
  const w=new Worker(workerURL)
  const message=element("p",panel,"Building module…")
  const done=()=>{clearTimeout(timer);w.terminate()}
@@ -625,7 +627,7 @@ function exportWasm(panel){
    download(name,data.bytes,"application/wasm")
  }
  w.onerror=()=>{done();message.textContent="Compiler unavailable."}
- try{w.postMessage({source:projectSource(),wasm:true})}catch(e){done();message.textContent=e.message}
+ try{w.postMessage({source:projectSource(),wasm:managed?"managed":true})}catch(e){done();message.textContent=e.message}
 }
 function localAssistant(){
  const panel=openModal("Local coding assistant")
@@ -758,7 +760,7 @@ function photoMenu(){
 function libraryMenu(){
  const b=openModal("Package library")
  element("p",b,"Choose a bundled Toki module to inspect its source and add it to your files.")
- const examples={backprop:'model = learn([[1,0,0],[-1,0,0]], [-1,0,1], [1,0,1], 0.08, 120)\nsay estimate(model, -0.5)',neural:'say forward([1,0], [[[1,-1,0],[-1,1,0]],[[1,1,0]]])',clustering:'say kmeans([[0,0],[2,2],[8,8],[10,10]],[[0,0],[10,10]],3)',perceptron:'say classify(train([[-1,0],[1,0]],[-1,1],10),[2,0])',learning:'say nearest([[0, 1], [9, 8]], ["near", "far"], [1, 2])',geometry:'say bezier(0, 8, 0, 0.5)',scaling:'say normalize([5, 10, 15])'}
+ const examples={classification:'model = centroids([[0,0],[2,2],[9,8]], ["near","near","far"])\nsay category(model,[1,2])',transform:'say transform([0,1,-1,0,10,0], [[1,2],[3,4]])',backprop:'model = learn([[1,0,0],[-1,0,0]], [-1,0,1], [1,0,1], 0.08, 120)\nsay estimate(model, -0.5)',neural:'say forward([1,0], [[[1,-1,0],[-1,1,0]],[[1,1,0]]])',clustering:'say kmeans([[0,0],[2,2],[8,8],[10,10]],[[0,0],[10,10]],3)',perceptron:'say classify(train([[-1,0],[1,0]],[-1,1],10),[2,0])',learning:'say nearest([[0, 1], [9, 8]], ["near", "far"], [1, 2])',geometry:'say bezier(0, 8, 0, 0.5)',scaling:'say normalize([5, 10, 15])'}
  for(const pkg of tokiPackages){
    const file="packages/"+pkg.name+".toki"
    element("p",b,pkg.name+" · "+pkg.version)

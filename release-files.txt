@@ -110,3 +110,9 @@ drizzle/0001_publishers.sql
 registry/backprop.toki
 compiler/stage0.txt
 device-check.js
+compiler/frontend.toki
+compiler/managed.js
+registry/classification.toki
+registry/transform.toki
+recovery.js
+parity.test.js

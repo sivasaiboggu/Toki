@@ -1,10 +1,25 @@
-# Toki 2.5 alpha 2
+# Toki 2.5 alpha 3
 
 Write a first program with plain words. Grow it into a script, an app, or an HTTP service.
 
 [Language reference](docs/guide.md) · [Example projects](examples) · [Release checklist](ROADMAP.md)
 
 [Open Studio](https://toki-studio.idealnook65.chatgpt.site) · [Download the offline IDE](https://toki-studio.idealnook65.chatgpt.site/offline.html)
+
+## Run a script in hosted WebAssembly
+
+Open **Workshop → Compiler lab → Run script in WebAssembly** or use Node 24 locally.
+
+```sh
+node cli.js run-wasm examples/classes.toki
+node cli.js wasm-hosted examples/classes.toki classes.wasm
+node cli.js types examples/classes.toki
+node parity.test.js
+```
+
+The [parser and binary assembler](compiler/frontend.toki) are written in Toki. The bootstrap rebuilds their Wasm module and checks byte equality. The [hosted target](docs/guide.md#hosted-webassembly) uses a matching Toki runtime. JavaScript still handles scanning, validation, instruction selection and runtime services. Async programs need JSPI.
+
+Alpha 3 also adds class and generic type inference, [multiclass classification and graphics transforms](docs/guide.md#classification-and-graphics), [SQLite recovery](docs/guide.md#database-recovery) and a foreground check for signed Android builds. See the [remaining release checks](ROADMAP.md) before using this preview in production.
 
 ## Live scene editing
 
@@ -56,7 +71,7 @@ rotate slowly
 follow mouse
 ```
 
-Use Node.js 22.13 or later for the CLI. These commands create fresh output directories.
+Use Node.js 22.16 or later for the CLI. These commands create fresh output directories.
 
 ```sh
 node cli.js new demo prism
@@ -282,7 +297,7 @@ Open Guide → Reference and build instructions to search the manual. Select My 
 
 ## Develop locally
 
-Use Node.js 22.13 or later. The CLI and web build use only Node built-ins. Run commands from the repository root. Use a new output name for each build.
+Use Node.js 22.16 or later. The CLI and web build use only Node built-ins. Run commands from the repository root. Use a new output name for each build.
 
 ```sh
 node cli.js run examples/native.toki

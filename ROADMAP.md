@@ -1,5 +1,13 @@
 # Release checklist
 
+## 2.5 alpha 3
+
+The Toki parser and Wasm section assembler reproduce their module byte for byte. Hosted Wasm runs the standalone script examples. Remaining compiler work includes moving lexical analysis, validation and instruction selection out of JavaScript, reducing host dependencies, testing resource boundaries and covering page and service programs. Inference still needs recursive constraints, full path analysis and richer generic types.
+
+The registry includes a nearest-centroid classifier, confusion matrices, affine transforms, perspective and cubic paths. Large-model training, GPU rendering and a complete graphics framework remain open.
+
+SQLite recovery tests compare restored records and reject bad digests and mismatched packages. The live catalog was copied into an isolated drill. Provider restore, failover, rollback and recovery timing on production infrastructure remain unverified. Android foreground and process stability checks have fixtures. Signed Android and Apple tests require hardware and credentials.
+
 ## 2.5 alpha 2
 
 The Seed subset regenerates from a checked-in stage zero with a JavaScript host. The main compiler is still JavaScript. Numeric and UTF-8 text WebAssembly are separate targets. Type joins, tuple indexing and field inference cover additional cases. Full language parity, sound inference and optimization still need engineering.

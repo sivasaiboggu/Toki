@@ -7,7 +7,7 @@ async function test(){
  assert.match(await (await get("/LICENSE")).text(),/MIT License/)
  assert.match((await get("/offline.html")).headers.get("Content-Disposition"),/attachment/)
  if(process.argv.includes("--release"))assert.equal(Buffer.from(await (await get("/toki-source.zip")).arrayBuffer()).compare(fs.readFileSync("dist/source.zip")),0)
- assert.equal((await (await get("/registry.json")).json()).length,7)
+ assert.equal((await (await get("/registry.json")).json()).length,9)
  assert.match(await (await get("/registry/learning@1.0.0.toki")).text(),/fn nearest/)
  assert.match(await (await get("/surface")).text(),/Surface Lab/)
  assert.match(await (await get("/pulse")).text(),/function particleField/)

@@ -1,0 +1,73 @@
+# Each row holds a label followed by its centroid vector as a second item.
+fn centroids(samples: list, labels: list)
+  assert len(samples) > 0 and len(samples) == len(labels)
+  width = len(samples[0])
+  assert width > 0
+  model = []
+  for label in unique(labels)
+    centre = []
+    for column in range(width)
+      total = 0
+      count = 0
+      for i in range(len(samples))
+        point = samples[i - 1]
+        assert len(point) == width
+        if labels[i - 1] == label
+          total += point[column - 1]
+          count += 1
+        end
+      end
+      centre = append(centre, total / count)
+    end
+    model = append(model, [label, centre])
+  end
+  return model
+end
+
+fn category(model: list, point: list)
+  assert len(model) > 0 and len(point) > 0
+  best = -1
+  found = model[0][0]
+  for row in model
+    assert len(row[1]) == len(point)
+    score = 0
+    for i in range(len(point))
+      delta = point[i - 1] - row[1][i - 1]
+      score += delta * delta
+    end
+    if best < 0 or score < best
+      best = score
+      found = row[0]
+    end
+  end
+  return found
+end
+
+# Actual labels are rows and predictions are columns, in model order.
+fn confusion(model: list, samples: list, labels: list)
+  assert len(samples) == len(labels)
+  predictions = []
+  names = []
+  for row in model
+    names = append(names, row[0])
+  end
+  for i in range(len(samples))
+    assert contains(names, labels[i - 1])
+    predictions = append(predictions, category(model, samples[i - 1]))
+  end
+  matrix = []
+  for actual in names
+    counts = []
+    for guess in names
+      hits = 0
+      for i in range(len(samples))
+        if labels[i - 1] == actual and predictions[i - 1] == guess
+          hits += 1
+        end
+      end
+      counts = append(counts, hits)
+    end
+    matrix = append(matrix, counts)
+  end
+  return matrix
+end

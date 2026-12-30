@@ -4,7 +4,7 @@ const path = require("node:path")
 const seed = fs.readFileSync(path.join(__dirname,"seed.toki"),"utf8")
 
 // Only instantiate the compiler generated from our own bundled seed.
-function instantiate(js){
+function instantiate(js,frontend=false){
   const host = {
     len:x=>Array.from(x).length,
     range:n=>{if(!Number.isInteger(n)||n<0||n>100000)throw Error("Invalid range.");return Array.from({length:n},(_,i)=>i+1)},
@@ -21,7 +21,9 @@ function instantiate(js){
   }
   const checks={number:x=>typeof x==="number",text:x=>typeof x==="string",list:Array.isArray,bool:x=>typeof x==="boolean"}
   const validators=Object.entries(checks).map(([type,test])=>value=>{if(!test(value))throw Error("Expected "+type+".")})
+  if(frontend)js+="\nreturn [t_lower,t_unsigned,t_assemble];"
   const fn = new Function(...Object.keys(checks).map(k=>"check_t_"+k),...Object.keys(host).map(k=>"t_"+k),"t_ask","t_say",'"use strict";\n'+js)
+  if(frontend)return fn(...validators,...Object.values(host),null,null)
   return source=>{
     let output=""
     fn(...validators,...Object.values(host),()=>source,(...args)=>{output+=args.join(" ")+"\n"})
