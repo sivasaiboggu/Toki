@@ -1,6 +1,6 @@
 # Toki language reference
 
-Toki Studio 1.0.0-rc.5 • A practical guide to scripts, apps and HTTP services.
+Toki Studio 1.0.0-rc.6 • A practical guide to scripts, apps and HTTP services.
 
 ## Your first minute
 
@@ -336,3 +336,50 @@ delay waits a whole number of milliseconds before returning its second argument.
 ## Local coding assistant
 
 Open Workshop → Local coding assistant. Enter an installed Ollama model and a question. Ask sends the active file and question to http://127.0.0.1:11434/api/generate on your device. Remove secrets first. The assistant displays text and never executes model suggestions. The browser or server may block local requests from the hosted IDE. Use the CLI with TOKI_MODEL set if the browser cannot connect.
+
+## Responsive websites
+
+Open Atlas journal or Developer portfolio in Examples. Expand the preview to see the wide layout, then use Phone preview. In Workshop → Visual page builder, edit rows or drag them into a new order. Export the website as HTML to run offline.
+
+    site Home
+    layout editorial
+    theme peach
+    brand My journal
+    nav About open About
+    hero Summer | The coast | Notes from the water.
+    art coast
+    section Latest
+    card 01 | Island walks | Three paths along the cliffs.
+    faq When do you publish? | Each month.
+    footer Made with Toki
+
+    page About
+    layout studio
+    theme ink
+    title Our story
+    button Home open Home
+
+Choose layout editorial or studio on each page. The optional art coast and art orbit illustrations are CSS shapes. Use a vertical bar to separate the three fields of a hero or card, or the two fields of a FAQ. Use nav Label open Page or nav Label visit https://example.org. Layout commands target HTML.
+
+## Records and recovery
+
+    person = {name: "Siva", scores: [90, 96]}
+    say person.name, mean(person["scores"])
+    say keys(person), values(person), has(person, "email")
+    try
+      say person.email
+    catch message
+      say message
+    end
+
+Dictionaries use unique text keys. Write a literal on one line. Use set(list) to remove duplicates. union, intersection and difference take two lists and return ordered lists with unique values. These operations and try/catch require the JavaScript runtime. Catch handles runtime checks such as missing keys, type mismatches and division by zero. Syntax, allocation and loop budget errors stop execution.
+
+## Studio imports and project setup
+
+Create math.toki with a function, then add use "math.toki" on its own line before calling it in another file. Studio expands reviewed files once for Run, compiler inspection and Wasm export. Errors point to the expanded script. Debugger replay still uses a single file.
+
+    node cli.js doctor
+    node cli.js new journal atlas
+    node cli.js web journal/main.toki journal.html
+
+Use atlas, folio, calculator, records or arcade as the template. Choose a new directory name. The records template is a script, so use run instead of web.

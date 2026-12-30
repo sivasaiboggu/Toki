@@ -1,0 +1,24 @@
+site Atlas
+layout editorial
+theme peach
+animate rise
+brand Atlas / Field Notes
+nav Journal open Atlas
+nav About open About
+hero Issue 01   •   The coast | Where the land meets the sea. | A small journal of slow journeys, quiet places and the people who call them home.
+art coast
+section Inside this issue
+card 01 / Travel | The last ferry | An overnight crossing to a village with no roads.
+card 02 / Design | Built by the wind | A closer look at the shapes of coastal homes.
+card 03 / Food | At the harbour | Breakfast with the first boats back from sea.
+faq When is the next issue? | A new collection arrives every season.
+button Meet the editors open About
+footer Atlas   /   Independent publishing
+
+page About
+layout editorial
+theme peach
+brand Atlas / Field Notes
+nav Journal open Atlas
+hero About | Small team, long walks. | We are two friends collecting stories from the edge of the map.
+button Back to the journal open Atlas

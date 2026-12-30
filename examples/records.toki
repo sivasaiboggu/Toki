@@ -1,0 +1,8 @@
+student = {name: "Siva", scores: [88, 96], skills: ["Python", "Toki"]}
+say student.name, mean(student.scores)
+say union(student.skills, ["Toki", "JavaScript"])
+try
+  say student.email
+catch message
+  say message
+end

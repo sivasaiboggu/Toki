@@ -152,3 +152,4 @@ body.day main{background:#faf9f4;--lime:#247449}
 #body input + input{margin-top:10px}
 #body pre:empty{display:none}
 #body pre{max-height:36vh;overflow:auto}
+#display.paper.spread{max-width:none;min-height:0}#stage.small #display.paper.spread{max-width:320px}

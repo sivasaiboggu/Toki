@@ -28,7 +28,9 @@ function ask(prompt){
 async function main(){
   if(args[0]==="--version")return console.log(require("./package.json").version)
   const cmd=args[0]?.endsWith(".toki")?"run":args.shift(),file=args[0]
-  if(cmd==="--help"||!cmd)return console.log("toki seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="--help"||!cmd)return console.log("toki new|doctor|seed|pack|data|http|socket|ai|llvm|run|check|test|fmt|web|build|wasm|android|desktop|serve|worker file.toki [output or port]")
+  if(cmd==="doctor")return require("./project").doctor()
+  if(cmd==="new"&&file)return require("./project").createProject(file,args[1])
   if(!file)throw Error("Choose a .toki file. Try toki --help.")
   if(["pack","data","ai","http","socket"].includes(cmd))return require("./services")(cmd,args)
   if(cmd==="fmt")return process.stdout.write(format(fs.readFileSync(file,"utf8")))

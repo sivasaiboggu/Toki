@@ -28,3 +28,14 @@ Workshop includes line-based page editing, script replay, local history and less
 ## Further work
 
 Evaluate type inference, compiler optimization and cross-language benchmarks. Plan iOS support, a public package registry, production authentication, graphics APIs and GitHub publishing. Explore programmable request handlers and persistent storage. Evaluate macOS builds separately.
+
+## RC6 progress and remaining milestones
+
+RC6 adds responsive HTML layouts, two illustrated templates, Studio imports, CLI project scaffolding and diagnostics. The JS backend adds dictionary literals, list-based set operations and runtime error recovery.
+
+- Core language remains open for tuples, classes, generics, pattern matching, namespaces, static inference, file access, date/time, regular expressions, threads and a broader standard library.
+- Compiler work includes a shared typed IR, whole-language self-hosting, optimizations, incremental builds, target parity and reproducible benchmarks.
+- Studio work includes semantic editing, refactoring, source maps, profiling, reversible debugging, Git integration, collaborative editing, PWA support and visual algorithm lessons.
+- Ecosystem work includes versioned packages, dependency locks, registry, permissions, release automation, installers, native interoperability and multilingual syntax.
+- Application work includes persistent authenticated backends, deployment integrations, mobile and desktop parity, iOS, device testing and signing.
+- Libraries remain open for AI agents, vision, dataframes, machine learning, 3D rendering, physics, audio and networking.

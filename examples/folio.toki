@@ -1,0 +1,21 @@
+site Portfolio
+layout studio
+theme ink
+brand Siva Sai
+nav Projects open Projects
+hero Developer   /   India | I build tools for curious people. | My work brings programming, design and machine learning together.
+art orbit
+button Browse projects open Projects
+link GitHub visit https://github.com/sivasaiboggu
+footer Made with Toki
+
+page Projects
+layout studio
+theme ink
+brand Siva Sai
+nav Home open Portfolio
+section Selected projects
+card 01 | Toki | A programming language with an interactive studio.
+card 02 | SkyGlide | A voice assistant for Windows.
+card 03 | GrievanceGrid | A platform for tracking civic issues.
+button View Toki visit https://github.com/sivasaiboggu/Toki

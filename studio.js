@@ -25,6 +25,16 @@ function studio(source) {
       pages.push(page);continue
     }
     const part={op,v,line}
+    if(op==="layout"){
+      if(!["editorial","studio"].includes(v))fail("Choose editorial or studio.")
+      page.layout=v;continue
+    }
+    if(op==="art"&&!["coast","orbit"].includes(v))fail("Choose coast or orbit.")
+    if(["hero","card","faq"].includes(op)){
+      part.fields=v.split("|").map(a=>a.trim())
+      if(part.fields.length!==(op==="faq"?2:3)||part.fields.some(a=>!a))
+        fail(op==="faq"?"Use faq Question | Answer":"Use "+op+" Label | Heading | Description")
+    }
     if(op==="animate"){
       if(!["rise","fade","slide","none"].includes(v))fail("Choose rise, slide, fade or none.")
       page.motion=v;continue
@@ -43,7 +53,7 @@ function studio(source) {
     }
     if(op==="scene"&&!["meadow","sunset","night"].includes(v))fail("Choose meadow, sunset or night.")
     if(op==="pet"&&!["cat","bunny","fox"].includes(v))fail("Try pet cat, pet bunny or pet fox.")
-    if(op==="button"||op==="link"){
+    if(op==="button"||op==="link"||op==="nav"){
       const action=v.match(/^(.+?)\s+(add|take|open|show|reset|visit)(?:\s+(.+))?$/i)
       if(!action)fail("Try button Feed add 1.")
       part.v=action[1];part.action=action[2].toLowerCase();part.arg=action[3]||""
@@ -52,7 +62,7 @@ function studio(source) {
       if(part.action==="visit"){
         try{if(new URL(part.arg).protocol!=="https:")throw Error()}catch{fail("Use a full https web address.")}
       }
-    }else if(!["ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
+    }else if(!["brand","art","hero","section","card","faq","footer","ask","cube","game","image","scene","pet","title","text","score","list","input","tasks","note"].includes(op)){
       fail("I don’t know “"+op.slice(0,40)+"”. Try title, text or button.")
     }
     if(["pet","scene","score","input","tasks"].includes(op)&&page.parts.some(x=>x.op===op))fail("Use one "+op+" per page.")
@@ -142,7 +152,7 @@ function render(pages,root,notify=()=>{}){
   const counts=new Map(),lists=new Map()
   function draw(p){
     root.replaceChildren()
-    root.className="paper "+p.theme
+    root.className="paper "+p.theme+(p.layout?" spread "+p.layout:"")
     const scene=p.parts.find(x=>x.op==="scene"),pet=p.parts.find(x=>x.op==="pet")
     function el(tag,parent,text,cls){
       const node=document.createElement(tag)
@@ -199,9 +209,43 @@ function render(pages,root,notify=()=>{}){
       }
       notify(x.v,x.line)
     }
+    let mast,grid,lead
     for(const x of p.parts){
+      if(x.op!=="card")grid=null
       if(!["button","link"].includes(x.op))buttons=null
       switch(x.op){
+        case "brand":case "nav":{
+          mast??=el("div",box,null,"mast")
+          if(x.op==="brand")el("strong",mast,x.v)
+          else{
+            const b=el(x.action==="visit"?"a":"button",mast,x.v)
+            if(x.action==="visit"){b.href=x.arg;b.target="_blank";b.rel="noopener noreferrer"}
+            else b.onclick=()=>act(x)
+          }
+          break
+        }
+        case "hero":case "card":{
+          const hero=x.op==="hero"
+          if(!hero)grid??=el("div",box,null,"tiles")
+          const parent=hero?(lead=el("div",box,null,"lead")):grid
+          const item=el("article",parent)
+          el("small",item,x.fields[0])
+          el(hero?"h1":"h3",item,x.fields[1])
+          el("p",item,x.fields[2])
+          break
+        }
+        case "art":{
+          const picture=el("div",lead||box,null,"print "+x.v)
+          picture.setAttribute("aria-hidden","true")
+          for(let i=0;i<6;i++)el("i",picture)
+          lead=null;break
+        }
+        case "section":el("h2",box,x.v);break
+        case "faq":{
+          const details=el("details",box)
+          el("summary",details,x.fields[0]);el("p",details,x.fields[1]);break
+        }
+        case "footer":el("div",box,x.v,"colophon");break
         case "ask":{
           const label=el("label",box,x.v,"numberField"),f=el("input",label)
           f.inputMode="decimal";f.maxLength=64;fields.set(x.key,f);break
@@ -291,6 +335,6 @@ function web(source,css){
   if(!pages)throw Error("Start with app or site to make a web page.")
   const data=JSON.stringify(pages).replace(/</g,"\\u003c")
   const title=pages[0].title.replaceAll("&","&amp;").replaceAll("<","&lt;")
-  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+css+'body{margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>'+css+'body{width:100%;grid-template-columns:100%;margin:0;background:#20221f;display:grid;place-items:center;min-height:100svh}</style><main></main><script>'+[landscape,sprite,render].join("\n")+'\nrender('+data+',document.querySelector("main"))<'+'/script></html>'
 }
 if(typeof module!=="undefined")module.exports={studio,web,landscape,sprite}

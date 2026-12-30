@@ -24,7 +24,7 @@ function compile(source,target="js") {
   function need(s){if(!eat(s))fail(s==="\n"?"Start the next instruction on a new line.":"Expected "+s+".")}
   const ops=new Map([["or",1],["and",2],["==",3],["!=",3],["<",4],[">",4],["<=",4],[">=",4],["+",5],["-",5],["*",6],["/",6],["%",6]])
   const reserved="say if else end repeat times for in fn return true false and or not".split(" ")
-  const built="sum len max min round abs upper lower mean median sorted unique reverse sqrt floor ceil text number range join split contains append take drop ask".split(" ")
+  const built="sum len max min round abs upper lower mean median sorted unique reverse sqrt floor ceil text number range join split contains append take drop ask keys values has set union intersection difference".split(" ")
   function suggestion(key){
     const matches=[...scope.keys()].filter(x=>x.length===key.length&&[...x].filter((c,i)=>c!==key[i]).length===1)
     return matches.length===1?" Did you mean "+matches[0]+"?":" Try "+key+" = 1"
@@ -45,6 +45,20 @@ function compile(source,target="js") {
     const s=peek(),n=line()
     let x
     if(eat("(")){x=expr();need(")")}
+    else if(eat("{")){
+      if(cpp)fail("Use the JavaScript runtime for dictionaries.")
+      const seen=new Set()
+      const entries=items("}",()=>{
+        let key
+        if(peek()?.startsWith('"')){
+          try{key=JSON.parse(tokens[p++][0])}catch{fail("Invalid dictionary key.")}
+        }else key=name()
+        if(seen.has(key))fail("Duplicate dictionary key "+key+".")
+        seen.add(key);need(":")
+        return "["+JSON.stringify(key)+","+expr()+"]"
+      })
+      x="dictionary(["+entries.join(",")+"],"+n+")"
+    }
     else if(eat("["))x="array("+values(items("]",()=>expr()))+","+n+")"
     else if(eat("not"))x=(cpp?"V(!":"(!")+expr(7)+")"
     else if(eat("-"))x="num(-numeric("+expr(7)+","+n+"),"+n+")"
@@ -78,7 +92,8 @@ function compile(source,target="js") {
           if(args.length!==2)fail("delay needs milliseconds and a value.",n)
           x="(await delay("+args.join(",")+","+n+"))"
         }else if(built.includes(s)&&!functions.has(s)){
-          const arity=["join","split","append","contains","take","drop"].includes(s)?2:1
+          if(cpp&&["keys","values","has","set","union","intersection","difference"].includes(s))fail("Use the JavaScript runtime for collections.",n)
+          const arity=["join","split","append","contains","take","drop","has","union","intersection","difference"].includes(s)?2:1
           if(args.length!==arity)fail(s+" needs "+arity+" argument(s).",n)
           x=cpp?'call("'+s+'",'+values(args)+','+n+')':'builtin("'+s+'",'+args[0]+','+n+','+(args[1]??'null')+')'
         }else{
@@ -94,7 +109,12 @@ function compile(source,target="js") {
         x=scope.get(s)
       }
     }else fail("Expected a number, text, name or list.")
-    while(eat("[")){const index=expr();x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";need("]")}
+    while(peek()==="["||peek()==="."){
+      const dot=eat(".")
+      if(dot&&cpp)fail("Use the JavaScript runtime for dictionary fields.")
+      if(!dot)need("[")
+      const index=dot?JSON.stringify(name()):expr()
+      x=cpp?"item("+values([x,index])+","+n+")":"at("+x+","+index+","+n+")";if(!dot)need("]")}
     while(ops.get(peek())>min){
       const op=peek();p++
       const y=expr(ops.get(op))
@@ -110,7 +130,7 @@ function compile(source,target="js") {
     let code=""
     while(peek()){
       if(eat("\n"))continue
-      if(["else","end"].includes(peek())){
+      if((["else","end"].includes(peek())||(peek()==="catch"&&tokens[p+1]?.[0]!=="="))){
         if(!depth)fail("No open block for "+peek()+".")
         break
       }
@@ -121,7 +141,15 @@ function compile(source,target="js") {
         need("\n");scope=inner
         const result=block(depth+1,fn);scope=outer;return result
       }
-      if(peek()==="assert"&&tokens[p+1]?.[0]!=="="){
+      if(peek()==="try"&&tokens[p+1]?.[0]==="\n"){
+        if(cpp)fail("Use the JavaScript runtime for try.")
+        p++
+        code+="try{"+body()+"}catch(err){"
+        need("catch")
+        const key=name(),slot="v"+serial++
+        code+="let "+slot+"=recover(err);"+body(new Map(outer).set(key,slot))+"}"
+        need("end")
+      }else if(peek()==="assert"&&tokens[p+1]?.[0]!=="="){
         p++;code+=cpp?"ensure(bool("+expr()+"),"+n+",\"Assertion failed.\");":"check("+expr()+","+n+",'Assertion failed.');"
       }else if(peek()==="chart"&&tokens[p+1]?.[0]!=="="){
         p++;code+="chart("+expr()+","+n+");"
@@ -231,9 +259,9 @@ function format(source){
   return source.split(/\r?\n/).map(raw=>{
     const line=raw.trim()
     const head=line.replace(/"(?:\\.|[^"\\])*"|#.*/g,"").trim()
-    if(/^(else|end)$/.test(head))depth=Math.max(0,depth-1)
+    if(/^(else|end|catch .+)$/.test(head))depth=Math.max(0,depth-1)
     const out=line?"  ".repeat(Math.min(depth,100))+line:""
-    if((/^(for|if|while|repeat|fn|else)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
+    if((/^(for|if|while|repeat|fn|else|try|catch)\b/.test(head)&&!(/^(if|repeat)\b.*\b(?:say|show)\b/.test(head)||/^fn\b.*\)\s*=/.test(head))))depth++
     return out
   }).join("\n")
 }
@@ -245,6 +273,9 @@ function run(source,opts={}){
     check(type===actual,n,"Expected "+type+", got "+actual+".")
     return x
   }
+  const recoverable=new WeakSet()
+  function recover(err){if(!recoverable.has(err))throw err;return err.message}
+  function dictionary(entries,n){spend(entries.length+1,n);return new Map(entries)}
   function array(x,n){spend(x.length+1,n);return x}
   function interpolate(parts,n){
     let result=""
@@ -265,12 +296,17 @@ function run(source,opts={}){
   }
   let budget=5000000,output=""
   function tick(){if(--budget<0)throw Error("Stopped after five million loop steps or calls.")}
-  function check(ok,n,msg){if(!ok)throw Error("Line "+n+" · "+msg)}
+  function check(ok,n,msg){
+    if(ok)return
+    const err=Error("Line "+n+" · "+msg)
+    if(allocation>=0)recoverable.add(err)
+    throw err
+  }
   function numeric(x,n){check(typeof x==="number",n,"Expected a number.");return x}
   function num(x,n){check(Number.isFinite(x),n,"Number too large.");return x}
   function count(x,n){check(Number.isSafeInteger(x)&&x>=0,n,"Repeat needs a whole number of zero or more.");return x}
   function list(x,n){check(Array.isArray(x),n,"Expected a list like [1, 2].");return x}
-  function at(x,i,n){check(count(i,n)<list(x,n).length,n,"Index outside list. Start counting at 0.");return x[i]}
+  function at(x,i,n){if(x instanceof Map){check(typeof i==="string"&&x.has(i),n,"Missing dictionary key.");return x.get(i)}check(count(i,n)<list(x,n).length,n,"Index outside list. Start counting at 0.");return x[i]}
   function binary(op,a,b,n){
     if(op==="==")return a===b
     if(op==="!=")return a!==b
@@ -293,6 +329,18 @@ function run(source,opts={}){
   }
   function builtin(k,x,n,y){
     const str=v=>{check(typeof v==="string",n,"Expected text.");return v}
+    if(k==="set"){spend(list(x,n).length+1,n);return [...new Set(x)]}
+    if(["union","intersection","difference"].includes(k)){
+      list(x,n);list(y,n);spend(x.length+y.length+1,n)
+      const a=new Set(x),b=new Set(y)
+      return k==="union"?[...new Set([...a,...b])]:[...a].filter(v=>b.has(v)===(k==="intersection"))
+    }
+    if(["keys","values","has"].includes(k)){
+      check(x instanceof Map,n,"Expected a dictionary.")
+      if(k==="has")return x.has(str(y))
+      spend(x.size+1,n);return [...x[k]()]
+    }
+    if(k==="len"&&x instanceof Map)return x.size
     if(k==="ask"){
       const answer=opts.ask?.(str(x))
       check(typeof answer==="string",n,"Add an input line for "+x)
@@ -346,6 +394,11 @@ function run(source,opts={}){
     output+=x
   }
   function show(x){
+    if(x instanceof Map){
+      write("{");let i=0
+      for(const [key,value] of x){if(i++)write(", ");write(JSON.stringify(key)+": ");show(value)}
+      return write("}")
+    }
     if(!Array.isArray(x))return write(String(x))
     write("[");x.forEach((v,i)=>{if(i)write(", ");show(v)});write("]")
   }
@@ -365,7 +418,7 @@ function run(source,opts={}){
     try{return await Promise.all(items.map(item=>fn(item)))}
     finally{pending-=size}
   }
-  const api={delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
+  const api={recover,dictionary,delay,parallel,trace:opts.trace,typed,array,chart,check,interpolate,tick,numeric,num,count,list,at,binary,builtin,say}
   if(opts.asyncMode){
     const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor
     const program=new AsyncFunction(...Object.keys(api),'"use strict";\n'+compile(source,"async"))

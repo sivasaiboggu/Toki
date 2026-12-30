@@ -134,6 +134,21 @@ function requestPanel(table){
  result.setAttribute("aria-live","polite")
  send.click()
 }
+function projectSource(){
+ const seen=new Set()
+ let total=0
+ function load(name,source){
+   if(seen.has(name))return ""
+   if(source==null)throw Error("Missing file "+name)
+   if(unreviewed.has(name))throw Error("Review and run "+name+" before importing it.")
+   total+=source.length
+   if(seen.size>=50||total>60000)throw Error("Use at most 50 files and 60,000 characters.")
+   seen.add(name)
+   const folder=name.slice(0,name.lastIndexOf("/")+1)
+   return source.replace(/^use "([\w/-]+\.toki)"[ \t]*\r?$/gm,(_,file)=>load(folder+file,files.get(folder+file)))
+ }
+ return load(current,code.value)
+}
 function run(explicit=false){
  stop()
  const id=runtimeId,source=code.value
@@ -179,7 +194,7 @@ function run(explicit=false){
     done(data.backend,data.ms)
    }
    worker.onerror=()=>{if(id===runtimeId)fail("Unable to start the compiler. Reload and try again.")}
-   worker.postMessage({source,input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
+   worker.postMessage({source:projectSource(),input:$("input").value?$("input").value.split("|").map(x=>x.trim()):[]})
    timer=setTimeout(()=>fail("Stopped after 3 seconds. Try a shorter loop."),3000)
  }catch(e){fail(e.message)}
 }
@@ -236,7 +251,7 @@ function example(name){
 function listExamples(parent,names){
  for(const name of names)button(parent,name,samples[name][3]||"code",()=>example(name))
 }
-listExamples($("examples"),["Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
+listExamples($("examples"),["Atlas journal","Developer portfolio","Pocket pet","Calculator","Orbit","My website","My API","To-do list","Score keeper","Name game","First words","Cricket dashboard"])
 function openModal(title){
  modal.scrollTop=0;$("heading").textContent=title;$("body").replaceChildren()
  document.body.classList.remove("show")
@@ -314,7 +329,7 @@ function insertMenu(){
    ["pet cat","pet bunny","pet fox","scene meadow","scene sunset","scene night","theme mint","theme peach","theme ink","theme lemon","theme sky","title Hello!","text Look what I made!","score Points","button Play add 1","button Restart reset","button Wave show Hello!","tasks My list"]:
    ["show Hello!","repeat 3 show Hello!","say 3 + 4","chart [3, 5, 2]","name = ask \"Name?\"\nsay name","for i in range(5)\n  say i\nend"]
  element("p",b,webMode?"Pick a line for this page. Choosing a pet, scene, theme or score replaces the current one.":"Choose a line to add below the cursor.")
- if(!source.trim())for(const key of ["Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
+ if(!source.trim())for(const key of ["Atlas journal","Developer portfolio","Pocket pet","Calculator","Orbit","My website","To-do list"])button(b,"Start with "+key,"site",()=>replace(samples[key][0],0,source.length))
  function replace(text,start,end){
    modal.close();edit();code.focus()
    if(source.length+text.length-(end-start)>60000)return status("File too large",true)
@@ -505,7 +520,7 @@ function builder(){
      ctrl.onclick=()=>{rows.splice(i,1);if(j!==i)rows.splice(j,0,field.value);commit()}
    }
  })
- for(const s of ["title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
+ for(const s of ["layout editorial","hero Hello | My story | Welcome to my site.","art coast","card 01 | Project | My latest work.","faq Why Toki? | It runs offline.","title Welcome","text Your story","animate rise","cube Mint","game comet","button Hello show Welcome!"])
    button(b,s,"plus",()=>{rows.push(s);commit()})
 }
 function shell(){
@@ -546,7 +561,7 @@ function compilerLab(){
    const timeout=setTimeout(()=>finish("Compilation timed out."),3000)
    w.onmessage=({data})=>finish(data.error||data.listing)
    w.onerror=()=>finish("Compiler unavailable.")
-   w.postMessage({source:code.value,inspect:mode,seed:$("seed").textContent})
+   try{w.postMessage({source:projectSource(),inspect:mode,seed:$("seed").textContent})}catch(e){finish(e.message)}
  }
  button(panel,"Inspect standard compiler","code",()=>inspect("js"))
  button(panel,"Inspect Seed · written in Toki","code",()=>inspect("seed"))
@@ -567,7 +582,7 @@ function exportWasm(panel){
    download(name,data.bytes,"application/wasm")
  }
  w.onerror=()=>{done();message.textContent="Compiler unavailable."}
- w.postMessage({source:code.value,wasm:true})
+ try{w.postMessage({source:projectSource(),wasm:true})}catch(e){done();message.textContent=e.message}
 }
 function localAssistant(){
  const panel=openModal("Local coding assistant")
